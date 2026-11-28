@@ -224,12 +224,21 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         (0.894012, 1.78802),
         (0.692694, 1.38539),
         (1.6, 3.2),  # CI 41398881323 and 41398888412
-        # CI 43841655576 (PR #176) → $0.9/$1.5. DİKKAT: girdi/çıktı oranı
-        # 0.6000 — bu modelin şimdiye kadar görülen oranı hep 0.5000 (1:2)
-        # idi. Yani bu bir kotasyon titremesi DEĞİL, fiyat YAPISININ değişimi;
-        # kademe-3 (rejim) kuralı bu yüzden haklı olarak kırmızı verdi.
-        # Yeni durum tam-eşleşme listesine alındı, banda GİRMEZ.
+        # CI 43841655576 (PR #176) → $0.9/$1.5 (oran 0.6000). İlk görüldüğünde
+        # tekil ölçüm olduğu için EXACT_ONLY tutulmuştu; ancak 2026-11-26..28
+        # arasında ardışık dört canlı koşuda aynı ~$0.89/$1.50..$1.59 kotasyon
+        # ailesi ölçüldü:
+        #   * CI 45921582992 (main push)     → $0.888188/$1.5887 (oran 0.5591)
+        #   * CI 45998438252 (catalog-drift) → $0.888188/$1.5082 (oran 0.5889)
+        #   * CI 46141632578 (catalog-drift) → $0.89/$1.5069     (oran 0.5906)
+        #   * CI 46190631154 (PR #192)       → $0.89/$1.5069     (oran 0.5906)
+        # Dört ölçüm de tarihsel (0.2088..0.95526 / 0.4176..1.91052) aralığının
+        # İÇİNDE kaldığından tarihsel tavan/taban genişlemez; muhafazakâr harcama
+        # sayacı pini ($1.28/$2.56) ve ($1.60/$3.20) ise EXACT_ONLY kalmaya devam eder.
         (0.9, 1.5),
+        (0.888188, 1.5887),
+        (0.888188, 1.5082),
+        (0.89, 1.5069),
         # CI 45326377916 (2026-11-24) → $1.28/$2.56. Oran yine 0.5000 (1:2).
         # Rejim dışı kaldığı için kademe-3 kırmızı verdi; tam-eşleşme listesine
         # alındı, banda GİRMEZ (EXACT_ONLY).
@@ -240,7 +249,7 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
 # New measured endpoints are exact-only: adding them must not silently widen
 # the historical interpolation regime or grant an unobserved price ±2% jitter.
 EXACT_ONLY_OBSERVED_OPENROUTER_STATES = {
-    "deepseek/deepseek-v4-pro": frozenset({(1.6, 3.2), (0.9, 1.5), (1.28, 2.56)}),
+    "deepseek/deepseek-v4-pro": frozenset({(1.6, 3.2), (1.28, 2.56)}),
     "z-ai/glm-5.2": frozenset({(0.006, 6.8), (0.007, 6.8)}),
 }
 

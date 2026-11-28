@@ -740,3 +740,49 @@ def test_current_pin_is_accepted_without_widening_historical_regime(monkeypatch)
     failures, _warnings, unverified = oc.verify_live_openrouter("key")
     assert unverified is None
     assert any("NOT a measured state" in failure for failure in failures)
+
+
+@pytest.mark.parametrize(
+    "pair",
+    [
+        (0.888188, 1.5887),  # CI 45921582992 (2026-11-26 main push)
+        (0.888188, 1.5082),  # CI 45998438252 (2026-11-27 catalog-drift)
+        (0.89, 1.5069),      # CI 46141632578 & 46190631154 (2026-11-28)
+        (0.89 * 0.998, 1.5069 * 1.002),  # ±%2 kotasyon titremesi
+    ],
+)
+def test_nov_26_28_ci_measured_deepseek_states_pass_with_warning(monkeypatch, pair):
+    """2026-11-26..28 canlı CI koşularında ölçülen ~$0.89/$1.50..$1.59 durumları geçmeli."""
+    monkeypatch.setattr(
+        oc.urllib.request,
+        "urlopen",
+        lambda *a, **k: _Response(
+            _payload({"deepseek/deepseek-v4-pro": pair, "z-ai/glm-5.2": (0.007, 6.8)})
+        ),
+    )
+    failures, warnings, unverified = oc.verify_live_openrouter("key")
+    assert unverified is None
+    assert failures == [], failures
+    assert any("deepseek/deepseek-v4-pro" in w for w in warnings), warnings
+    assert any("z-ai/glm-5.2" in w for w in warnings), warnings
+
+
+def test_historical_regime_bounds_do_not_widen_and_unseen_ratios_still_fail(monkeypatch):
+    """EXACT_ONLY uçlar hariç tarihsel aralık genişlemez ve yabancı oran yine reddedilir."""
+    exact_only = oc.EXACT_ONLY_OBSERVED_OPENROUTER_STATES["deepseek/deepseek-v4-pro"]
+    historical = tuple(
+        s for s in oc.OBSERVED_OPENROUTER_STATES["deepseek/deepseek-v4-pro"]
+        if s not in exact_only
+    )
+    assert oc.observed_price_regime(historical) == (0.2088, 0.95526, 0.4176, 1.91052)
+
+    # Aralık içinde ama hiç gözlenmemiş girdi/çıktı oranı (2:3 = 0.6667) yine FAIL etmeli.
+    monkeypatch.setattr(
+        oc.urllib.request,
+        "urlopen",
+        lambda *a, **k: _Response(_payload({"deepseek/deepseek-v4-pro": (0.50, 0.75)})),
+    )
+    failures, _warnings, unverified = oc.verify_live_openrouter("key")
+    assert unverified is None
+    assert any("STRUCTURE changed" in f for f in failures), failures
+

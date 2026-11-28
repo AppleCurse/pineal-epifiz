@@ -29,7 +29,7 @@ README = REPO_ROOT / "README.md"
 
 #: README'deki uç çağrı yerleri satırının kilitli biçimi.
 _ROW_RE = re.compile(
-    r"(\d+) benzersiz HTTP yolu: \*\*(\d+)\*\*'[üiıu] UI/edge worker'dan, "
+    r"(\d+) benzersiz HTTP yolu: \*\*(\d+)\*\*'s?[üiıu] UI/edge worker'dan, "
     r"\*\*(\d+)\*\*'s?[üiıu] testlerden çağrılıyor; \*\*(\d+)\*\*'[^\s]+ çağrı yeri yok"
 )
 
