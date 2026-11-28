@@ -1,7 +1,7 @@
 <script lang="ts">
   import { taskStatus } from '../store';
 
-  $: report = ($taskStatus as any)?.output_summary ?? null;
+  $: report = $taskStatus?.runs?.autonomous_verifier?.output_summary ?? null;
   $: verifications = Array.isArray(report?.verifications) ? report.verifications : [];
   $: canonicalChecks = Array.isArray(report?.canonical_observation_checks) ? report.canonical_observation_checks : [];
   $: jurors = Array.isArray(report?.jurors) ? report.jurors : [];

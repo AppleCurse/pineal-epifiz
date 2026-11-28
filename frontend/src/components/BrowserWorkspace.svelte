@@ -65,7 +65,12 @@
     return run(async () => { const r = await request('/api/browser/close', {}); updateState(await r.json().catch(() => ({}))); if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl=''; screenshot=''; });
   }
   function typeIntoPage() {
-    return run(async () => { const r = await request('/api/browser/type', { text: typedText }); updateState(await r.json()); typedText=''; });
+    return run(async () => {
+      const submittedText = typedText;
+      const r = await request('/api/browser/type', { text: submittedText });
+      updateState(await r.json());
+      if (typedText === submittedText) typedText = '';
+    });
   }
   function pressKey() { return run(async () => { const r = await request('/api/browser/press', { key }); updateState(await r.json()); await fetchShotDirect(); }); }
   function clickPoint() { return run(async () => { const r = await request('/api/browser/click', { x: Number(x), y: Number(y) }); updateState(await r.json()); await fetchShotDirect(); }); }

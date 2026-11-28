@@ -85,7 +85,8 @@
       for (const [pid, val] of Object.entries(providerInputs)) {
         if (val && val.trim()) cleanedProviders[pid] = val.trim();
       }
-      const payload: Record<string, any> = { client_id: cid, use_local: useLocal };
+      const payload: Record<string, any> = { client_id: cid };
+      if (localSettingTouched) payload.use_local = useLocal;
       if (openRouterInput.trim()) payload.api_key = openRouterInput.trim();
       if (Object.keys(cleanedProviders).length > 0) payload.provider_keys = cleanedProviders;
       if (useLocal || localUrl.trim()) payload.local_url = localUrl.trim();

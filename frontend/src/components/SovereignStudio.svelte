@@ -18,7 +18,9 @@
   };
 
   async function run() {
-    const instruction = prompt.trim();
+    const submittedDraft = prompt;
+    const submittedMode = mode;
+    const instruction = submittedDraft.trim();
     if (!instruction || busy) return;
     busy = true;
     error = '';
@@ -26,13 +28,13 @@
     history = [...history, { role: 'Sen', text: instruction }];
     try {
       let response: Response;
-      if (mode === 'aspasia') {
+      if (submittedMode === 'aspasia') {
         response = await apiFetch('/api/aspasia/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ client_id: clientId || 'default', user_message: instruction })
         });
-      } else if (mode === 'lilith') {
+      } else if (submittedMode === 'lilith') {
         response = await apiFetch('/api/lilith/strategy', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -57,14 +59,17 @@
       }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error?.message || data?.detail || `HTTP ${response.status}`);
+      if (submittedMode === 'aspasia' && data?.error) {
+        throw new Error(data.error.message || data.detail || 'İstek tamamlanamadı.');
+      }
       result = data;
-      const reply = mode === 'aspasia'
+      const reply = submittedMode === 'aspasia'
         ? (data.message || data.reply || data.response || JSON.stringify(data, null, 2))
-        : mode === 'lilith'
+        : submittedMode === 'lilith'
           ? [data.lilith?.opening_hook, data.shadow?.strategy, data.shadow?.message, data.hook_studio?.opening_message, ...(data.counter_moves || []).map((x: any) => x.our_counter_move)].filter(Boolean).join('\n\n') || JSON.stringify(data, null, 2)
           : [data.opening_message, data.rationale, ...(data.dialogue_tree || []).map((x: any) => `${x.scenario}: ${x.our_counter_move}`)].filter(Boolean).join('\n\n') || JSON.stringify(data, null, 2);
-      history = [...history, { role: mode === 'aspasia' ? 'Aspasia' : mode === 'lilith' ? 'Lilith' : 'Kanca Stüdyosu', text: reply }];
-      prompt = '';
+      history = [...history, { role: submittedMode === 'aspasia' ? 'Aspasia' : submittedMode === 'lilith' ? 'Lilith' : 'Kanca Stüdyosu', text: reply }];
+      if (prompt === submittedDraft) prompt = '';
     } catch (e: any) {
       error = e?.message || 'İstek tamamlanamadı.';
     } finally {

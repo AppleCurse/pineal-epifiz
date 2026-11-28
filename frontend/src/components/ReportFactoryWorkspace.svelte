@@ -5,6 +5,7 @@
   import { evidenceChainToReportItems } from '../lib/evidence';
 
   export let open = false;
+  export let initialTab: 'tasks' | 'reports' = 'tasks';
   export let targetUrl = '';
 
   const dispatch = createEventDispatcher();
@@ -13,8 +14,10 @@
   let tasksLoading = false;
   let tasksError = '';
   let taskHistoryList: any[] = [];
+  type ReportFormat = { format: string; available: boolean; reason?: string };
   let reportStatusLoading = false;
-  let reportStatusData: any = null;
+  let reportListLoading = false;
+  let reportStatusData: { formats: ReportFormat[]; gate: string; report_dir: string } | null = null;
   let reportListData: any[] = [];
   let reportTitle = 'Pineal Adli Analiz Raporu';
   let reportSubject = '';
@@ -22,10 +25,13 @@
   let reportBuilding = false;
   let reportBuildResult: any = null;
   let reportBuildError = '';
-  let reportCenterError = '';
+  let reportStatusError = '';
+  let reportListError = '';
+  let reportLoadId = 0;
 
   $: if (open && !wasOpen) {
     wasOpen = true;
+    historyTab = initialTab;
     reportSubject = reportSubject || targetUrl || $activeTargetUrl || $taskStatus?.target_profile?.url || '';
     void loadTaskHistory();
     void loadReportCenter();
@@ -90,35 +96,59 @@
     }
   }
 
-  async function loadReportCenter() {
+  async function loadReportStatus(loadId: number) {
     reportStatusLoading = true;
-    reportCenterError = '';
+    reportStatusError = '';
     try {
-      const cid = $clientId || 'default';
-      const [sRes, lRes] = await Promise.all([
-        apiFetch('/api/report/status'),
-        apiFetch(`/api/report/list?client_id=${encodeURIComponent(cid)}`),
-      ]);
-      if (!sRes.ok) throw new Error(`Rapor durumu HTTP ${sRes.status}`);
-      if (!lRes.ok) throw new Error(`Rapor listesi HTTP ${lRes.status}`);
-      reportStatusData = await sRes.json();
-      const lJson = await lRes.json();
-      reportListData = Array.isArray(lJson.reports) ? lJson.reports : [];
+      const res = await apiFetch('/api/report/status');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (loadId !== reportLoadId) return;
+      const formats: ReportFormat[] = Array.isArray(data.formats) ? data.formats : [];
+      const available = new Set(formats.filter(fmt => fmt.available).map(fmt => fmt.format));
+      reportFormats = Object.fromEntries(
+        Object.entries(reportFormats).map(([format, selected]) => [format, selected && available.has(format)])
+      );
+      reportStatusData = { ...data, formats };
     } catch (e: any) {
-      reportCenterError = e?.message || 'Rapor merkezi yüklenemedi';
+      if (loadId !== reportLoadId) return;
+      reportStatusError = `Rapor durumu alınamadı: ${e?.message || 'Bağlantı hatası'}`;
     } finally {
-      reportStatusLoading = false;
+      if (loadId === reportLoadId) reportStatusLoading = false;
     }
   }
 
+  async function loadReportList(loadId: number) {
+    reportListLoading = true;
+    reportListError = '';
+    try {
+      const cid = $clientId || 'default';
+      const res = await apiFetch(`/api/report/list?client_id=${encodeURIComponent(cid)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (loadId !== reportLoadId) return;
+      reportListData = Array.isArray(data.reports) ? data.reports : [];
+    } catch (e: any) {
+      if (loadId !== reportLoadId) return;
+      reportListError = `Rapor listesi alınamadı: ${e?.message || 'Bağlantı hatası'}`;
+    } finally {
+      if (loadId === reportLoadId) reportListLoading = false;
+    }
+  }
+
+  function loadReportCenter() {
+    const loadId = ++reportLoadId;
+    return Promise.all([loadReportStatus(loadId), loadReportList(loadId)]);
+  }
+
   async function buildReportFromCockpit() {
-    if (reportBuilding) return;
+    if (reportBuilding || reportStatusLoading || reportStatusError) return;
     reportBuilding = true;
     reportBuildError = '';
     reportBuildResult = null;
-    const selectedFormats = Object.entries(reportFormats)
-      .filter(([, on]) => on)
-      .map(([fmt]) => fmt);
+    const selectedFormats = (reportStatusData?.formats ?? [])
+      .filter(fmt => fmt.available && reportFormats[fmt.format])
+      .map(fmt => fmt.format);
     if (selectedFormats.length === 0) {
       reportBuildError = 'En az bir çıktı formatı seçin.';
       reportBuilding = false;
@@ -206,7 +236,7 @@
             {#if reportStatusData}
               <p class="rf-muted">Kapı: <code>{reportStatusData.gate}</code> · Dizin: <code>{reportStatusData.report_dir}</code></p>
               <div class="rf-formats">
-                {#each reportStatusData.formats || [] as fmt}
+                {#each reportStatusData.formats as fmt}
                   <label class:unavailable={!fmt.available}>
                     <input type="checkbox" bind:checked={reportFormats[fmt.format]} disabled={!fmt.available} />
                     <span>{fmt.format.toUpperCase()}</span>
@@ -217,13 +247,13 @@
             {:else if reportStatusLoading}
               <p class="rf-muted">Rapor fabrikası durumu kontrol ediliyor...</p>
             {/if}
-            {#if reportCenterError}<div class="rf-error" role="alert">{reportCenterError}</div>{/if}
+            {#if reportStatusError}<div class="rf-error" role="alert">{reportStatusError}</div>{/if}
             <div class="rf-fields">
               <label>Rapor başlığı<input bind:value={reportTitle} placeholder="Pineal Adli Analiz Raporu" /></label>
               <label>Konu / hedef<input bind:value={reportSubject} placeholder="https://instagram.com/..." /></label>
             </div>
             <p class="rf-muted">Aktif kanıt zincirinden aktarılacak kayıt: <strong>{evidenceChainToReportItems($taskStatus).length}</strong></p>
-            <button class="rf-primary" on:click={buildReportFromCockpit} disabled={reportBuilding}>{reportBuilding ? 'ÜRETİLİYOR...' : 'RAPOR PAKETİ ÜRET'}</button>
+            <button class="rf-primary" on:click={buildReportFromCockpit} disabled={reportBuilding || reportStatusLoading || !!reportStatusError}>{reportBuilding ? 'ÜRETİLİYOR...' : 'RAPOR PAKETİ ÜRET'}</button>
             {#if reportBuildError}<div class="rf-error">{reportBuildError}</div>{/if}
             {#if reportBuildResult}
               <div class="rf-success">
@@ -239,10 +269,15 @@
           <section class="rf-panel">
             <div class="rf-toolbar">
               <h4>Geçmiş Raporlar <code>GET /api/report/list</code></h4>
-              <button class="rf-secondary" on:click={loadReportCenter} disabled={reportStatusLoading}><Icon name="refresh" size={0.85} /> Yenile</button>
+              <button class="rf-secondary" on:click={loadReportCenter} disabled={reportStatusLoading || reportListLoading}><Icon name="refresh" size={0.85} /> Yenile</button>
             </div>
+            {#if reportListError}<div class="rf-error" role="alert">{reportListError}</div>{/if}
             {#if reportListData.length === 0}
-              <p class="rf-muted">Henüz üretilmiş rapor paketi bulunamadı.</p>
+              {#if reportListLoading}
+                <p class="rf-muted">Rapor listesi yükleniyor...</p>
+              {:else if !reportListError}
+                <p class="rf-muted">Henüz üretilmiş rapor paketi bulunamadı.</p>
+              {/if}
             {:else}
               <div class="rf-report-list">
                 {#each reportListData as rep}

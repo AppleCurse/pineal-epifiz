@@ -6,6 +6,7 @@
   let busy = false;
   let error = '';
   let detected: any = null;
+  let languageStatus: any = null;
   let translated: any = null;
   let speech: any = null;
   let voiceText = '';
@@ -29,7 +30,7 @@
   }
   async function loadStatus() {
     busy=true;error='';
-    try { const [language,speechState]=await Promise.all([readJson('/api/language/status?client_id='+encodeURIComponent(clientId||'default')),readJson('/api/speech/status')]); speech=speechState; detected=language; }
+    try { const [language,speechState]=await Promise.all([readJson('/api/language/status?client_id='+encodeURIComponent(clientId||'default')),readJson('/api/speech/status')]); speech=speechState; languageStatus=language; }
     catch(e:any){error=e?.message||'Durum okunamadı.';} finally{busy=false;}
   }
   async function speak() {
@@ -46,9 +47,12 @@
 </script>
 <section id="language" class="language-voice" aria-label="Dil ve ses çalışma alanı">
   <header><div><span class="kicker">PINEAL · DİL VE SES</span><h2>Dil & Ses İstasyonu</h2><p>Dil tespiti, yerel çeviri ve sunucunun gerçek ses motoru.</p></div><button on:click={loadStatus} disabled={busy}>MOTOR DURUMU</button></header>
+  {#if languageStatus?.translate}
+    <div class="output"><strong>Çeviri motoru: {languageStatus.translate.available ? 'HAZIR' : 'KULLANILAMIYOR'}</strong><small>{languageStatus.translate.engine || languageStatus.translate.reason || ''}</small></div>
+  {/if}
   <div class="language-grid">
     <article><h3>Dil ölçümü</h3><textarea bind:value={text} rows="5" placeholder="Dilini ölçmek veya çevirmek istediğin metni yaz..."></textarea><button on:click={detect} disabled={busy || !text.trim()}>DİLİ TESPİT ET</button>
-      {#if detected}<div class="output"><strong>{detected.detect?.method || detected.language || detected.detect?.available ? (detected.language || 'Dil durumu alındı') : 'Ölçüm yok'}</strong><small>{detected.available === false ? (detected.reason || detected.denied_by || 'Dil ölçümü yapılamadı') : 'Güven: ' + (typeof detected.confidence === 'number' ? Math.round(detected.confidence*100)+'%' : 'belirtilmedi')}</small></div>{/if}
+      {#if detected}<div class="output"><strong>{detected.language || 'Ölçüm yok'}</strong><small>{detected.available === false ? (detected.reason || detected.denied_by || 'Dil ölçümü yapılamadı') : 'Güven: ' + (typeof detected.confidence === 'number' ? Math.round(detected.confidence*100)+'%' : 'belirtilmedi')}</small></div>{/if}
     </article>
     <article><h3>Yerel çeviri</h3><label>HEDEF DİL<select bind:value={target}><option value="en">İngilizce</option><option value="tr">Türkçe</option><option value="de">Almanca</option><option value="fr">Fransızca</option><option value="es">İspanyolca</option><option value="ar">Arapça</option></select></label><button on:click={translate} disabled={busy || !text.trim()}>ÇEVİRİ ÜRET</button>
       {#if translated}<div class="output"><strong>{translated.available ? 'ÇEVİRİ HAZIR' : 'ÇEVİRİ ÜRETİLEMEDİ'}</strong><p>{translated.text || translated.reason || translated.denied_by || 'Motor metin döndürmedi.'}</p><small>{translated.engine || translated.reason || ''}</small></div>{/if}

@@ -4,6 +4,7 @@
 
   export let showDemo = false;
   export let showTerms = false;
+  export let opener: HTMLElement | null = null;
   export let demoReports: any[] = [];
   export let demoSelected: any = null;
   export let demoLoading = false;
@@ -11,6 +12,16 @@
   export let legalNotice: any = null;
 
   const dispatch = createEventDispatcher();
+
+  function focusOnOpen(button: HTMLButtonElement, trigger: HTMLElement | null) {
+    const previous = trigger ?? button.ownerDocument.activeElement;
+    button.focus();
+    return {
+      destroy() {
+        if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+      },
+    };
+  }
 </script>
 
 
@@ -22,7 +33,7 @@
           <p class="cockpit-modal-sub">
             Ürünün çıktı biçimini gösteren 2 SENTEİTİK örnek. Gerçek kişi/kurum taranmadı — token gerekmez.
           </p>
-          <button class="modal-close-btn" on:click={() => dispatch('close-demo')} aria-label="Kapat">
+          <button class="modal-close-btn" use:focusOnOpen={opener} on:click={() => dispatch('close-demo')} aria-label="Kapat">
             <Icon name="close" size={0.9} />
           </button>
         </div>
@@ -126,7 +137,7 @@
       <div class="cockpit-modal-card demo-modal-card">
         <div class="cockpit-modal-head">
           <h3><Icon name="warning" size={0.95} /> SORUMLULUK REDDİ VE KULLANIM KOŞULLARI</h3>
-          <button class="modal-close-btn" on:click={() => dispatch('close-terms')} aria-label="Kapat">
+          <button class="modal-close-btn" use:focusOnOpen={opener} on:click={() => dispatch('close-terms')} aria-label="Kapat">
             <Icon name="close" size={0.9} />
           </button>
         </div>

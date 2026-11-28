@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import UnifiedPinealCockpit from '../components/UnifiedPinealCockpit.svelte';
+import BrowserWorkspace from '../components/BrowserWorkspace.svelte';
+import ReportFactoryWorkspace from '../components/ReportFactoryWorkspace.svelte';
+import SovereignStudio from '../components/SovereignStudio.svelte';
 import { armEngaged, clientId, isProcessing, powerEngaged, recordEngaged, taskStatus } from '../store';
 
 type Call = { path: string; method: string; body?: any };
@@ -258,7 +261,8 @@ describe('UnifiedPinealCockpit controls and honesty', () => {
 
     await waitFor(() => {
       const post = calls.find((c) => c.method === 'POST' && c.path === '/api/vault');
-      expect(post).toBeTruthy();
+      expect(post?.body).toMatchObject({ client_id: 'test_room' });
+      expect(post?.body).not.toHaveProperty('use_local');
       expect((post?.body as any)?.provider_keys?.deepseek).toBe('sk-deepseek-real-123456');
     });
 
@@ -352,7 +356,10 @@ describe('UnifiedPinealCockpit controls and honesty', () => {
         return jsonResponse({
           gate: 'ENABLE_REPORT_FACTORY',
           report_dir: 'memory/reports',
-          formats: [{ format: 'markdown', available: true, reason: '' }],
+          formats: [
+            { format: 'markdown', available: true },
+            { format: 'pdf', available: false, reason: 'Motor yok' },
+          ],
         });
       }
       if (path.startsWith('/api/report/list')) {
@@ -392,18 +399,22 @@ describe('UnifiedPinealCockpit controls and honesty', () => {
     expect(await screen.findByText(/Geçmiş görev yüklendi: tsk-past-1/i)).toBeTruthy();
     expect(screen.getByText(/KANIT \(1\)/i)).toBeTruthy();
 
-    await fireEvent.click(histBtn);
-    const reportTab = screen.getByRole('button', { name: /Rapor Fabrikası/i });
-    await fireEvent.click(reportTab);
+    await fireEvent.click(screen.getByRole('button', { name: 'Rapor Üret' }));
 
     expect(await screen.findByText('Geçmiş Rapor 1')).toBeTruthy();
     const buildBtn = screen.getByRole('button', { name: /RAPOR PAKETİ ÜRET/i });
     await fireEvent.click(buildBtn);
 
     await waitFor(() => {
-      expect(calls.some((c) => c.method === 'POST' && c.path === '/api/report/build')).toBe(true);
+      expect(calls.find((c) => c.method === 'POST' && c.path === '/api/report/build')?.body.formats)
+        .toEqual(['markdown']);
     });
     expect(await screen.findByText(/ÜRETİLDİ/i)).toBeTruthy();
+
+    const dialog = screen.getByRole('dialog', { name: /Görev geçmişi ve rapor fabrikası/i });
+    await fireEvent.click(within(dialog).getAllByRole('button', { name: 'Kapat' })[0]!);
+    await fireEvent.click(histBtn);
+    expect(await screen.findByRole('heading', { name: /Kayıtlı Görevler/i })).toBeTruthy();
   });
 
   it('blocks /api/initiate when /api/target/preflight returns eligible=false', async () => {
@@ -520,5 +531,97 @@ describe('UnifiedPinealCockpit controls and honesty', () => {
     await waitFor(() => {
       expect(screen.getByText(/GRAF: 4 düğüm, 3 bağ/)).toBeTruthy();
     });
+  });
+});
+
+describe('Workspace request and focus behavior', () => {
+  it.each([
+    ['open-demo-btn', 'Örnek analiz raporları'],
+    ['open-terms-btn', 'Sorumluluk reddi ve kullanım koşulları'],
+  ])('moves focus into the public dialog and back to its opener (%s)', async (testId, label) => {
+    installFetch(() => undefined);
+    render(UnifiedPinealCockpit);
+    const opener = screen.getByTestId(testId);
+    await fireEvent.click(opener);
+    const close = within(screen.getByRole('dialog', { name: label })).getByRole('button', { name: 'Kapat' });
+    expect(document.activeElement).toBe(close);
+    await fireEvent.click(close);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it.each(['status', 'list'])('renders the other report panel when %s fails', async (failed) => {
+    installFetch((path) => {
+      if (path === '/api/report/status') {
+        return failed === 'status' ? jsonResponse({}, 503) : jsonResponse({
+          gate: 'ENABLE_REPORT_FACTORY', formats: [{ format: 'markdown', available: true }],
+        });
+      }
+      if (path.startsWith('/api/report/list')) {
+        if (failed === 'list') throw new Error('Ağ hatası');
+        return jsonResponse({ reports: [{ title: 'Kayıtlı Rapor' }] });
+      }
+      return undefined;
+    });
+    render(ReportFactoryWorkspace, { open: true, initialTab: 'reports' });
+    if (failed === 'status') {
+      expect(await screen.findByText('Rapor durumu alınamadı: HTTP 503')).toBeTruthy();
+      expect(await screen.findByText('Kayıtlı Rapor')).toBeTruthy();
+    } else {
+      expect(await screen.findByText('Rapor listesi alınamadı: Ağ hatası')).toBeTruthy();
+      expect((await screen.findByRole<HTMLInputElement>('checkbox', { name: /MARKDOWN/ })).checked).toBe(true);
+    }
+  });
+
+  it('keeps newer browser text on success and retains it when retry fails', async () => {
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { finish = resolve; });
+    const fetch = vi.fn().mockReturnValueOnce(pending).mockResolvedValueOnce(jsonResponse({}, 503));
+    vi.stubGlobal('fetch', fetch);
+    try {
+      render(BrowserWorkspace);
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Sayfaya metin yaz' });
+      const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'METNİ YAZ' });
+      await fireEvent.input(input, { target: { value: 'İlk metin' } });
+      await fireEvent.click(submit);
+      expect(JSON.parse(fetch.mock.calls[0][1].body).text).toBe('İlk metin');
+      await fireEvent.input(input, { target: { value: 'Yeni metin' } });
+      finish(jsonResponse({ title: 'Tarayıcı güncellendi' }));
+      expect(await screen.findByText(/Tarayıcı güncellendi/)).toBeTruthy();
+      expect(input.value).toBe('Yeni metin');
+      await fireEvent.click(submit);
+      expect((await screen.findByRole('alert')).textContent).toBe('HTTP 503');
+      expect(input.value).toBe('Yeni metin');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps the studio reply in its submitted mode and preserves a newer draft', async () => {
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { finish = resolve; });
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(pending).mockResolvedValueOnce(
+      jsonResponse({ error: { code: 'ASPASIA_UNAVAILABLE', message: 'Aspasia kullanılamıyor' } }),
+    ));
+    try {
+      render(SovereignStudio);
+      const prompt = screen.getByPlaceholderText<HTMLTextAreaElement>('Sorunu, fikrini veya kararını yaz...');
+      const submit = screen.getByRole('button', { name: /ÇALIŞTIR/ });
+      await fireEvent.input(prompt, { target: { value: '  İlk soru  ' } });
+      await fireEvent.click(submit);
+      await fireEvent.click(screen.getByRole('button', { name: /Lilith/ }));
+      await fireEvent.input(prompt, { target: { value: 'Yeni taslak' } });
+      finish(jsonResponse({ message: 'Aspasia yanıtı' }));
+      const reply = await screen.findByText('Aspasia yanıtı');
+      expect(reply.closest('article')?.querySelector('small')?.textContent).toBe('Aspasia');
+      expect(prompt.value).toBe('Yeni taslak');
+
+      await fireEvent.click(screen.getByRole('button', { name: /Aspasia/ }));
+      await fireEvent.click(submit);
+      expect((await screen.findByRole('alert')).textContent).toBe('Aspasia kullanılamıyor');
+      expect(screen.queryByText('Sunucudan gelen ham yanıtı görüntüle')).toBeNull();
+      expect(prompt.value).toBe('Yeni taslak');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

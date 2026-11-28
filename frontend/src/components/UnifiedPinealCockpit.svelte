@@ -88,6 +88,7 @@
   let selectedAgentId: string | null = 'aspasia';
   // Task history and report state live in ReportFactoryWorkspace.
   let showHistoryModal = false;
+  let reportInitialTab: 'tasks' | 'reports' = 'tasks';
 
   // Commander Override
   let injectType = 'twin_url';
@@ -210,6 +211,7 @@
   // anlayamıyordu. Artık iki SENTEİTİK örnek rapor herkese açık:
   // `/api/public/demo-reports` (auth_middleware allowlist'inde).
   let showDemoModal = false;
+  let publicModalOpener: HTMLElement | null = null;
   let demoReports: any[] = [];
   let demoSelected: any = null;
   let demoLoading = false;
@@ -596,7 +598,8 @@
     }
   }
 
-  function openHistoryModal(_tab: 'tasks' | 'reports' = 'tasks') {
+  function openHistoryModal(tab: 'tasks' | 'reports' = 'tasks') {
+    reportInitialTab = tab;
     showHistoryModal = true;
   }
 
@@ -1040,7 +1043,7 @@
       <button
         class="settings-gear-btn history-hub-btn"
         data-testid="open-demo-btn"
-        on:click={() => { showDemoModal = true; void loadPublicShowcase(); }}
+        on:click={(event) => { publicModalOpener = event.currentTarget; showDemoModal = true; void loadPublicShowcase(); }}
         title="Ürünün çıktısını gösteren 2 sentetik örnek rapor — token gerektirmez"
       >
         <Icon name="file" size={0.9} /> ÖRNEK RAPORLAR
@@ -1048,7 +1051,7 @@
       <button
         class="settings-gear-btn"
         data-testid="open-terms-btn"
-        on:click={() => { showTermsModal = true; void loadPublicShowcase(); }}
+        on:click={(event) => { publicModalOpener = event.currentTarget; showTermsModal = true; void loadPublicShowcase(); }}
         title="Sorumluluk reddi ve kullanım koşulları"
       >
         <Icon name="warning" size={0.9} /> KULLANIM KOŞULLARI
@@ -1718,6 +1721,7 @@
 
   <ReportFactoryWorkspace
     open={showHistoryModal}
+    initialTab={reportInitialTab}
     targetUrl={targetUrl}
     on:close={() => showHistoryModal = false}
     on:taskloaded={(event) => {
@@ -1741,6 +1745,7 @@
   <PublicInfoModals
     showDemo={showDemoModal}
     showTerms={showTermsModal}
+    opener={publicModalOpener}
     demoReports={demoReports}
     demoSelected={demoSelected}
     demoLoading={demoLoading}
@@ -2387,7 +2392,8 @@
   .theme-light .intro-help,.theme-light .pillars-sub,.command-deck.theme-light p,.command-deck.theme-light label { color:#625e54; }
   .theme-light .sovereign-station,.theme-light .commander-override-box,.theme-light .phone-osint-dossier-card,.theme-light .chain-of-thought-section,.theme-light .selected-agent-detail,.theme-light .aspasia-chat-section,.theme-light .telemetry-section,.theme-light .channel-status-box,.theme-light .pillar-column { background:rgba(255,255,255,.88); color:#29271f; }
   .theme-light .agent-tile { background:linear-gradient(145deg,#fff,#f2f0e9); color:#29271f; }
-  .theme-light .cassette-input-wrap,.theme-light .chat-input-area { background:#fff; }
+  .theme-light .tile-name { color:#29271f; }
+  .theme-light .cassette-input-wrap,.theme-light .chat-input-area,.theme-light .cassette-text-input,.theme-light .chat-input { background:#fff; }
   .theme-light .pool-log { background:rgba(255,255,255,.72); } .theme-light .pool-empty,.theme-light .pl-msg { color:#5d594f; }
   @media (max-width:1180px) { .master-hud-header { grid-template-columns:1fr; } .master-grid-container { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .col-center { grid-column:1/-1; grid-row:1; } }
   @media (max-width:760px) {

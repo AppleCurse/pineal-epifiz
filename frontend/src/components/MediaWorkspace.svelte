@@ -33,7 +33,7 @@
   {/if}
   <label class="source-label">MEDYA KAYNAĞI<input bind:value={source} placeholder="https://... veya sunucunun erişebildiği dosya yolu" /></label>
   <div class="mode-picks">{#each Object.entries(labels) as [id,label]}<label><input type="checkbox" checked={modes.includes(id)} on:change={(e) => modes = e.currentTarget.checked ? [...modes,id] : modes.filter(x => x !== id)} />{label}</label>{/each}</div>
-  <div class="params"><label>Kare aralığı (saniye)<input type="number" min="1" max="120" bind:value={sampleEvery} /></label><label>En yakın eşleşme sayısı<input type="number" min="1" max="20" bind:value={topK} /></label></div>
+  <div class="params"><label>Kare aralığı (kare)<input type="number" min="1" max="120" bind:value={sampleEvery} /></label><label>En yakın eşleşme sayısı<input type="number" min="1" max="20" bind:value={topK} /></label></div>
   <button class="run" on:click={analyze} disabled={busy || !source.trim() || !modes.length}>{busy ? 'ANALİZ SÜRÜYOR…' : 'MEDYA ANALİZİNİ BAŞLAT'}</button>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if result?.modes}
