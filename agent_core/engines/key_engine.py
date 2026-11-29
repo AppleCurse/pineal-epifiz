@@ -87,6 +87,6 @@ class KeyEngine:
             vectors=vectors,
             pillar_summary=summary,
             confidence=conf,
-            machine_note=f"KEY: Sentez tamamlandı · güven={conf:.2f} · {active}/6 motor aktif.",
+            machine_note=f"KEY: Sentez tamamlandı · kapsam={active}/6 motor aktif (oran={conf:.2f}).",
             evidence_refs=["key:synthesized"],
         )

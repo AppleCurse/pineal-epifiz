@@ -255,13 +255,16 @@
       {/if}
     </section>
 
-    <!-- SAĞ PANEL: LILITH BÜYÜME & STRATEJİ -->
+    <!-- SAĞ PANEL: LILITH İLETİŞİM & MESAJ KURGUSU -->
     <section class="card studio-panel">
       <div class="panel-head">
-        <h3><Icon name="sparkle" size={1} /> Lilith Büyüme &amp; Strateji Motoru</h3>
-        <span class="pill pill-pink">Lilith</span>
+        <h3><Icon name="sparkle" size={1} /> Lilith İletişim &amp; Mesaj Kurgusu</h3>
+        <span class="pill pill-pink">Taslak Üretici</span>
       </div>
-      <p class="section-intro">Profil için dikkat çekme kancası, psikolojik yaklaşım açısı ve adım adım strateji üretir.</p>
+      <p class="section-intro">
+        Profil için dikkat çekici açılış cümlesi, üslup uyumu ve olası tepkilere karşı iletişim taslakları üretir.
+        <strong>Yalnızca operatör incelemesi için taslaktır; sistem hiçbir kişiye kendiliğinden mesaj göndermez.</strong>
+      </p>
 
       <div class="preset-col">
         {#each LILITH_PRESETS as p}
@@ -325,8 +328,8 @@
               Dikkat Çekme Puanı: <strong>{lilithResult.neuro_metrics.viral_coefficient_score ?? '—'}/10</strong> ·
               Öne Çıkan İletişim Göstergesi: <strong>{communicationSignalLabel(lilithResult.neuro_metrics.dominant_neurotransmitter)}</strong>
             </div>
-            <div class="meta-line" style="font-size: 11px; opacity: 0.82;">
-              Biyolojik ölçüm değildir; paylaşım sıklığı ve metin yapısından hesaplanan iletişim göstergesidir.
+            <div class="meta-line" data-testid="lilith-methodology-note" style="font-size: 11px; opacity: 0.86;">
+              <strong>Nasıl hesaplanır?</strong> Bu göstergeler biyolojik veya beyin kimyası ölçümü değildir; cümle uzunluğu, açık uçlu merak yapısı, etkileşim oranı ve gece/gündüz paylaşım ritminden türetilen metin heuristikleridir.
             </div>
           {/if}
           {#if lilithResult.shadow?.strategy}

@@ -72,15 +72,15 @@
       id: 'lilith',
       name: 'LILITH',
       short: 'LILITH',
-      role: 'Büyüme & Nörobilim',
-      title: 'Dopamin Kancası, Amigdala Uyarımı, Maske Yırtıcı ve Viralite',
+      role: 'İletişim Taslağı & Üslup Uyumu',
+      title: 'Merak Uyandırma, Beklenti Kırma ve Sahici İlk Temas Kurgusu',
       icon: 'sparkle',
       accent: '#ec4899',
-      badge: 'BÜYÜME',
+      badge: 'İLETİŞİM',
       presets: [
-        'Dopaminerjik ödül tahmin hatasıyla beklenti kırıcı viral kanca kurgula',
-        'Hedefin vitrindeki duruşu ile bastırılmış narsistik dürtüleri analiz et',
-        'Amigdala uyarımı ve kayıptan kaçınma alışkanlığıyla hipnotik bir ilk temas yaz',
+        'Alışıldık kalıpları kıran, merak uyandırıcı bir ilk mesaj taslağı hazırla',
+        'Hedefin görünür paylaşım üslubu ile olası iletişim sınırlarını karşılaştır',
+        'Baskı kurmadan dikkat çeken, açık uçlu bir tanışma cümlesi öner',
       ],
     },
   ];
@@ -234,6 +234,7 @@
   let igCookie = '';
   let capabilityProfile = 'strict';
   let allowCrossFallback = false;
+  let retentionDays = 30;
   let useLocal = false;
   let localUrl = 'http://localhost:11434/v1';
   let localModel = 'dolphin-llama3:latest';
@@ -472,6 +473,9 @@
         if (typeof routingData.allow_cross_platform_fallback === 'boolean') {
           allowCrossFallback = routingData.allow_cross_platform_fallback;
         }
+        if (typeof routingData.retention_days === 'number' && routingData.retention_days >= 1) {
+          retentionDays = routingData.retention_days;
+        }
       }
     } catch {
       /* rota özeti isteğe bağlı */
@@ -504,6 +508,7 @@
         local_model: localModel.trim(),
         capability_profile: capabilityProfile,
         allow_cross_platform_fallback: allowCrossFallback,
+        retention_days: Number(retentionDays) || 30,
       };
       if (Object.keys(sealedProviders).length > 0) {
         body.provider_keys = sealedProviders;
@@ -1138,6 +1143,7 @@
     bind:localModel
     bind:capabilityProfile
     bind:allowCrossFallback
+    bind:retentionDays
     {settingsSaving}
     {settingsError}
     {settingsNotice}

@@ -23,6 +23,47 @@
   let sessionsLoading = false;
   let sessionsData: any = null;
 
+  let commandInput = '';
+  let commandConsent = false;
+  let commandBusy = false;
+  let commandNotice = '';
+  let commandError = '';
+
+  async function submitNaturalCommand() {
+    const msg = commandInput.trim();
+    if (!msg || commandBusy) return;
+    commandBusy = true;
+    commandNotice = '';
+    commandError = '';
+    try {
+      const res = await apiFetch('/api/aspasia/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_id: $clientId || 'default',
+          user_message: msg,
+          subject_consent: commandConsent,
+          purpose: 'aspasia_natural_language_investigation',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        commandError = formatApiError(data, `Komut reddedildi (${res.status}).`);
+      } else if (data.accepted && data.task_id) {
+        commandNotice = `İnceleme başlatıldı (Görev: ${data.task_id}). Ana ekrandan canlı takip edebilirsiniz.`;
+        commandInput = '';
+      } else {
+        commandNotice = data.reason === 'read_only'
+          ? 'Durum sorgusu alındı; yeni inceleme başlatılmadı.'
+          : `Komut işlenmedi (${data.reason || 'belirsiz hedef'}).`;
+      }
+    } catch {
+      commandError = 'Komut kanalına ulaşılamadı.';
+    } finally {
+      commandBusy = false;
+    }
+  }
+
   const STARTERS = [
     'Aktif görevi sade Türkçe ile özetle',
     'İlişki grafını çiz',
@@ -112,7 +153,7 @@
     <div>
       <h2 class="section-title">Aspasia ile Sohbet &amp; Danışman</h2>
       <p class="section-intro">
-        Analiz sonuçları hakkında normal Türkçe soru sorun; graf, hafıza veya şirket sorgularını doğrudan konuşarak yaptırın.
+        Analiz sonuçları hakkında sade Türkçe soru sorun; açık rıza onayı vererek konuşma diliyle bireysel profil incelemesi başlatın. (Kurumsal/şirket incelemesi kapsam dışıdır.)
       </p>
     </div>
 
@@ -166,6 +207,45 @@
   </div>
 
   {#if mode === 'chat'}
+    <div class="card" data-testid="aspasia-command-box" style="margin-bottom: 12px; padding: 12px 14px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+        <strong style="font-size: 13px;">Konuşma Diliyle İnceleme Başlat (Rıza Korumalı)</strong>
+        <span class="pill pill-indigo">Ana Kapı ile Aynı Güvenlik</span>
+      </div>
+      <p class="section-intro" style="margin-bottom: 8px;">
+        Doğrudan profil bağlantısı içeren doğal dil komutları da ana ekrandaki yaş, kasa ve açık rıza kurallarına tabidir.
+      </p>
+      <div class="composer-row" style="margin-bottom: 8px;">
+        <input
+          type="text"
+          class="field-input"
+          bind:value={commandInput}
+          placeholder="Örn: https://www.instagram.com/kullanici/ profilini iletişim uyumu için incele"
+          disabled={commandBusy}
+        />
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-testid="aspasia-command-submit"
+          on:click={submitNaturalCommand}
+          disabled={commandBusy || !commandInput.trim()}
+        >
+          <Icon name="play" size={0.85} />
+          <span>{commandBusy ? 'Gönderiliyor...' : 'Komutu Çalıştır'}</span>
+        </button>
+      </div>
+      <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer;">
+        <input type="checkbox" bind:checked={commandConsent} data-testid="aspasia-command-consent" />
+        <span>İncelenecek kişinin 18 yaş üstü olduğunu ve açık rızasının / hukuki dayanağının bulunduğunu beyan ediyorum</span>
+      </label>
+      {#if commandError}
+        <div class="alert-banner warn" style="margin-top: 8px;">{commandError}</div>
+      {/if}
+      {#if commandNotice}
+        <div class="alert-banner" style="margin-top: 8px;">{commandNotice}</div>
+      {/if}
+    </div>
+
     <div class="card chat-shell">
       <div class="starter-row">
         {#each STARTERS as s}

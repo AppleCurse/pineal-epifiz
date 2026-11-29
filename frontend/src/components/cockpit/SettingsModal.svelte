@@ -21,6 +21,7 @@
   export let localModel: string = 'dolphin-llama3:latest';
   export let capabilityProfile: string = 'strict';
   export let allowCrossFallback: boolean = false;
+  export let retentionDays: number = 30;
 
   export let settingsSaving: boolean = false;
   export let settingsError: string = '';
@@ -111,6 +112,21 @@
                     </small>
                   </div>
                 </div>
+              </label>
+
+              <label class="field-label key-card">
+                <div class="key-title-row">
+                  <span>Veri Saklama Süresi (Otomatik İmha)</span>
+                </div>
+                <select class="field-input" bind:value={retentionDays} aria-label="Veri saklama süresi seçimi">
+                  <option value={7}>7 gün sonra otomatik sil</option>
+                  <option value={30}>30 gün sonra otomatik sil (Önerilen)</option>
+                  <option value={90}>90 gün sonra otomatik sil</option>
+                  <option value={365}>365 gün sonra otomatik sil</option>
+                </select>
+                <small class="key-hint">
+                  Bireysel inceleme kayıtları seçilen süre sonunda diskten kendiliğinden temizlenir; rıza denetim defteri ise kişisel ham veri tutmadan korunur.
+                </small>
               </label>
             </div>
           </div>

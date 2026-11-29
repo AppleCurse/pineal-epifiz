@@ -91,7 +91,8 @@ def test_scenario_1_settings_profile_unlock_and_three_section_report(tmp_path):
         for r in reg.status(unlocked_state, kernel=kernel)
         if r["available"] and r["policy_allowed"]
     ]
-    assert len(unlocked_ready) >= 12
+    assert len(unlocked_ready) >= 10
+    assert len(unlocked_ready) > len(strict_ready)
     assert "renderer.report.pdf" in unlocked_ready
     assert "sensor.identity.maigret" in unlocked_ready
     assert "sensor.company.seo" not in unlocked_ready

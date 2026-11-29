@@ -2391,6 +2391,7 @@ class InitiatePayload(BaseModel):
     outreach_intent: str = Field(default="", max_length=32_000)
     # Kişisel veri (profil URL'si) işlenir; beyan yoksa kapı 423.
     subject_consent: bool = False
+    consent_purpose: str = Field(default="profile_investigation", max_length=256)
     # [037] fix: aggressiveness/evidence_th kabul ediliyordu ama HİÇBİR davranışa
     # bağlanmamıştı (ölü API sözleşmesi). Kaldırıldı; eşik ayarı gerekiyorsa
     # DecisionConfig üzerinden gerçek davranışla bağlanmalı. Eski istemcilerin
@@ -2964,6 +2965,22 @@ async def api_initiate(req: InitiatePayload, request: Request):
     # kayıt ile dosya arasındaki pencerede görev sahipsiz görünür ve başka bir
     # operatör sahiplenebilirdi. `_owner` oda mühründen gelir (`get_room`).
     _record_task_owner(task_id, room.get("_owner") or _get_principal())
+    try:
+        from agent_core.services.consent_ledger import record_consent_entry
+
+        record_consent_entry(
+            task_id=task_id,
+            subject=req.url,
+            client_id=req.client_id,
+            operator_id=str(room.get("_owner") or _get_principal() or "anonymous"),
+            consent_declared=True,
+            purpose=req.consent_purpose or req.outreach_intent or "profile_investigation",
+            retention_days=room.get("vault", {}).get("retention_days"),
+            channel="api_initiate",
+            storage_root=getattr(get_executor(req.client_id).memory, "storage_path", None),
+        )
+    except Exception:
+        logger.warning("Rıza defteri kaydı yazılamadı", exc_info=True)
     _lifecycle(room).transition(task_id, "processing")
     # Agent Rack: görev başladı — tüm slotlar BEKLEMEDE (Wait).
     # [RÖNTGEN 2026-09-23] Eskiden burada "tahmini plan" bahanesiyle
@@ -3007,6 +3024,7 @@ class VaultPayload(BaseModel):
     provider_keys: Optional[Dict[str, str]] = None
     capability_profile: Optional[str] = None
     allow_cross_platform_fallback: Optional[bool] = None
+    retention_days: Optional[int] = Field(default=None, ge=1, le=3650)
     
 @app.post("/api/vault")
 async def api_vault(req: VaultPayload):
@@ -3153,6 +3171,14 @@ async def api_vault(req: VaultPayload):
 
     if req.allow_cross_platform_fallback is not None:
         vault["allow_cross_platform_fallback"] = bool(req.allow_cross_platform_fallback)
+
+    if req.retention_days is not None:
+        vault["retention_days"] = int(req.retention_days)
+        os.environ["PINEAL_RETENTION_DAYS"] = str(int(req.retention_days))
+        try:
+            executor.memory.purge_expired(float(req.retention_days))
+        except Exception:
+            logger.debug("Saklama süresi temizliği atlandı", exc_info=True)
 
     # Only newly submitted key material may reopen a manually locked room.
     if credential_submitted and _room_vault_unlocked(vault):
@@ -3399,6 +3425,7 @@ async def api_llm_routing(client_id: str = "default"):
         "has_exa": bool(vault.get("exa")),
         "capability_profile": vault.get("capability_profile") or capability_profile_summary().get("profile", "strict"),
         "allow_cross_platform_fallback": bool(vault.get("allow_cross_platform_fallback", False)),
+        "retention_days": int(vault.get("retention_days") or os.environ.get("PINEAL_RETENTION_DAYS") or 30),
         "routing": snapshot,
     }
 
@@ -4361,6 +4388,8 @@ def _aspasia_command_dispatch(spec: dict) -> "str | None":
     client_id = spec["client_id"]
     if _require_minor_clearance(client_id, subject=str(spec.get("target_url") or "")) is not None:
         return None
+    if spec.get("subject_consent") is not True:
+        return None
     if _require_vault_open(client_id) is not None:
         return None
     room = get_room(client_id)
@@ -4375,6 +4404,8 @@ def _aspasia_command_dispatch(spec: dict) -> "str | None":
         rituals="",
         playlist="",
         envies="",
+        subject_consent=True,
+        consent_purpose=str(spec.get("purpose") or "aspasia_command"),
         # AMAÇ TAŞIMA (Phase 1): kullanici mesajindaki odak, görev verisiyle
         # birlikte CognitiveRouter'a kadar gider; burada planlama YAPILMAZ.
         aspasia_goals=list(spec.get("goals") or []),
@@ -4383,6 +4414,22 @@ def _aspasia_command_dispatch(spec: dict) -> "str | None":
     # GÖREV SAHİPLİĞİ KAYDI (bkz. /api/initiate): ASPASIA komutu da kanıt
     # üretir, dolayısıyla aynı kalıcı sahiplik kaydı gerekir.
     _record_task_owner(task_id, room.get("_owner") or _get_principal())
+    try:
+        from agent_core.services.consent_ledger import record_consent_entry
+
+        record_consent_entry(
+            task_id=task_id,
+            subject=spec["target_url"],
+            client_id=client_id,
+            operator_id=str(room.get("_owner") or _get_principal() or "anonymous"),
+            consent_declared=True,
+            purpose=str(spec.get("purpose") or "aspasia_command"),
+            retention_days=room.get("vault", {}).get("retention_days"),
+            channel="aspasia_command",
+            storage_root=getattr(get_executor(client_id).memory, "storage_path", None),
+        )
+    except Exception:
+        logger.warning("Aspasia komutu rıza defteri kaydı yazılamadı", exc_info=True)
     _lifecycle(room).transition(task_id, "processing")
     mission = asyncio.create_task(run_mission(req, task_id))
     room["mission_tasks"][task_id] = mission
@@ -4400,6 +4447,8 @@ def _aspasia_command_dispatch(spec: dict) -> "str | None":
 class AspasiaCommandPayload(BaseModel):
     client_id: str
     user_message: str
+    subject_consent: bool = False
+    purpose: str = Field(default="profile_investigation", max_length=256)
 
 
 @app.post("/api/aspasia/command")
@@ -4425,7 +4474,14 @@ async def aspasia_command(payload: AspasiaCommandPayload, request: Request):
             {"error": {"code": "COMMANDS_UNAVAILABLE", "message": "Aspasia komut kanalı tanımlı değil"}},
             status_code=503,
         )
-    result = await aspasia.commands.submit(payload.user_message, client_id=payload.client_id)
+    result = await aspasia.commands.submit(
+        payload.user_message,
+        client_id=payload.client_id,
+        subject_consent=payload.subject_consent,
+        purpose=payload.purpose,
+    )
+    if result.reason == "consent_required":
+        return _require_subject_consent(payload.subject_consent, "hedef profili / URL kişisel veridir")
     if result.accepted and result.task_id:
         broadcast_log(payload.client_id, "INFO",
                       f"ASPASIA KOMUT [{result.command_id}] {result.intent} → görev {result.task_id}")
@@ -5454,6 +5510,9 @@ async def api_media_analyze(req: MediaAnalyzePayload):
                 {
                     "evidence_id": item.evidence_id,
                     "epistemic_type": item.epistemic_type,
+                    "measurement_layer": (
+                        "semantic_inference" if item.epistemic_type == "inference" else "technical_measurement"
+                    ),
                     "source_engine": item.source_engine,
                     "content": item.content[:400],
                     "provenance_refs": list(item.provenance_refs)[:5],
