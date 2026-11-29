@@ -702,12 +702,12 @@ describe('Modern modular cockpit', () => {
     await fireEvent.click(homeTab!);
 
     const knowSection = await screen.findByTestId('decision-section-know');
-    expect(knowSection.textContent).toContain('@ada_ornek için 1 platform eşleşmesi bulundu.');
+    expect(knowSection.textContent).toContain('@ada_ornek için 1 olasılıklı aday platform eşleşmesi bulundu.');
     const diffBox = await screen.findByTestId('change-diff-box');
     expect(diffBox.textContent).toContain('Önceki İncelemeden Bu Yana Ne Değişti?');
     expect(diffBox.textContent).toContain('GitHub profili doğrulandı');
 
-    // 3) Lilith iletişim ekranında sahte hormon etiketi yerine dürüst Türkçe gösterge basılır
+    // 3) Lilith iletişim ekranında sahte hormon etiketi yerine dürüst Türkçe gösterge ve metodoloji notu basılır
     const lilithTab = container.querySelector<HTMLButtonElement>('button[data-tab="lilith"]');
     await fireEvent.click(lilithTab!);
     const lilithUsers = await screen.findAllByPlaceholderText(/@kullanici/i);
@@ -717,6 +717,110 @@ describe('Modern modular cockpit', () => {
     await fireEvent.click(screen.getByRole('button', { name: /STRATEJİ ÜRET/i }));
 
     expect(await screen.findByText(/Merak ve Dikkat Gücü/)).toBeTruthy();
+    expect((await screen.findByTestId('lilith-methodology-note')).textContent).toContain('beyin kimyası ölçümü değildir');
     expect(screen.queryByText(/Baskın Tetik:/)).toBeNull();
+  });
+
+  it('enforces Aspasia command consent UI, surfaces N/6 engine coverage, Life Rupture windows, and separates Media measurement from inference', async () => {
+    const calls = installFetch((path, init) => {
+      if (path.startsWith('/api/aspasia/command') && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body || '{}'));
+        if (!body.subject_consent) {
+          return jsonResponse(
+            { error: { code: 'CONSENT_REQUIRED', message: 'Açık rıza beyanı gerekli' } },
+            423,
+          );
+        }
+        return jsonResponse({ command_id: 'cmd_1', accepted: true, intent: 'run_profile_analysis', task_id: 'op_cmd_1' });
+      }
+      if (path.startsWith('/api/media/analyze') && init?.method === 'POST') {
+        return jsonResponse({
+          source: '/tmp/sample.mp4',
+          evidence_total: 2,
+          modes: {
+            frames: {
+              available: true,
+              notes: { sha256: 'abc123', fps: 30 },
+              evidence: [
+                {
+                  evidence_id: 'ev_1',
+                  epistemic_type: 'observation',
+                  measurement_layer: 'technical_measurement',
+                  content: 'Kare parlaklık ortalaması: 124.2 · sahne kesmesi: 3',
+                },
+              ],
+            },
+          },
+        });
+      }
+      return undefined;
+    });
+
+    const { container } = render(UnifiedPinealCockpit);
+
+    // Ana ekranda Lilith kartında sahte beyin kimyası başlıkları kalmamalı
+    expect(container.textContent).not.toContain('Dopamin Kancası');
+    expect(container.textContent).not.toContain('Amigdala Uyarımı');
+
+    // N/6 motor kapsamı ve Yaşam Kırılması dönem/sınır şeridi
+    taskStatus.set({
+      task_id: 'task_honesty_1',
+      status: 'completed',
+      target_profile: { username: 'deniz_k', posts_count: 14 },
+      key_report: {
+        confidence: 4 / 6,
+        pillar_summary: {
+          frequency: 'ok',
+          seismos: 'ok',
+          void: 'ok',
+          strata: 'ok',
+          gravity: 'INSUFFICIENT_DATA',
+          pulse: 'INSUFFICIENT_DATA',
+        },
+      },
+      life_rupture: {
+        status: 'RUPTURE_CONFIRMED',
+        confirmed_independent_signal_count: 3,
+        family_count: 3,
+        persistence_days: 84,
+        baseline_window_start: '2023-01-10T10:00:00+00:00',
+        baseline_window_end: '2023-04-10T10:00:00+00:00',
+        cluster_window_start: '2024-02-01T10:00:00+00:00',
+        cluster_window_end: '2024-05-01T10:00:00+00:00',
+        root_cause: 'UNKNOWN',
+        decision_summary: 'Üç bağımsız sinyalde kalıcı ritim değişimi gözlendi.',
+      },
+    } as any);
+
+    const coveragePill = await screen.findByTestId('engine-coverage-pill');
+    expect(coveragePill.textContent).toContain('Kapsam: 4/6 motor ölçüldü');
+    const ruptureCard = await screen.findByTestId('life-rupture-card');
+    expect(ruptureCard.textContent).toContain('2023-01-10 → 2023-04-10');
+    expect(ruptureCard.textContent).toContain('2024-02-01 → 2024-05-01');
+    expect((await screen.findByTestId('life-rupture-nonclinical-strip')).textContent).toContain('psikolojik teşhis değildir');
+
+    // Aspasia doğal dil komutu: rıza yoksa 423, rıza işaretlenince kabul edilir
+    const aspasiaTab = container.querySelector<HTMLButtonElement>('button[data-tab="aspasia"]');
+    await fireEvent.click(aspasiaTab!);
+    expect(container.textContent).not.toContain('şirket sorgularını doğrudan konuşarak');
+    const cmdBox = await screen.findByTestId('aspasia-command-box');
+    const cmdInput = cmdBox.querySelector('input[type="text"]') as HTMLInputElement;
+    await fireEvent.input(cmdInput, { target: { value: 'https://www.instagram.com/deniz_k/ profilini incele' } });
+    await fireEvent.click(await screen.findByTestId('aspasia-command-submit'));
+    expect(await screen.findByText(/Açık rıza beyanı gerekli/)).toBeTruthy();
+
+    await fireEvent.click(await screen.findByTestId('aspasia-command-consent'));
+    await fireEvent.click(await screen.findByTestId('aspasia-command-submit'));
+    expect(await screen.findByText(/op_cmd_1/)).toBeTruthy();
+    expect(calls.filter((c) => c.path === '/api/aspasia/command').length).toBe(2);
+
+    // Medya ekranı: kesin teknik ölçüm ile görsel yorum kutusu ayrıdır
+    const mediaTab = container.querySelector<HTMLButtonElement>('button[data-tab="media"]');
+    await fireEvent.click(mediaTab!);
+    const mediaInput = await screen.findByPlaceholderText(/video\.mp4/i);
+    await fireEvent.input(mediaInput, { target: { value: '/tmp/sample.mp4' } });
+    await fireEvent.click(screen.getByRole('button', { name: /Medyayı İncele/i }));
+    expect((await screen.findByTestId('media-technical-measurements')).textContent).toContain('Kare parlaklık ortalaması');
+    expect((await screen.findByTestId('media-semantic-inferences')).textContent).toContain('görsel anlam yorumu karıştırılmadı');
   });
 });

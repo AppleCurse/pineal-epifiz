@@ -13,7 +13,7 @@
     const out = await attachFindingToActiveTask({
       sourceLabel: 'Bağımsız Jüri Özeti',
       evidenceType: 'jury_verdict',
-      summary: `Genel hüküm: ${statusLabel(report.status)} · Güven: ${pct(report.confidence)}`,
+      summary: `Genel hüküm: ${statusLabel(report.status)} · Panel Uzlaşması: ${pct(report.confidence)}`,
       epistemicType: 'inference',
     });
     juryAttachNotice = out.message;
@@ -68,7 +68,8 @@
       <p class="atelier-kicker">BAĞIMSIZ DOĞRULAMA</p>
       <h3><Icon name="scale" size={1.05} /> Jüri Koltukları &amp; Uzlaşma Özeti</h3>
       <p class="jury-sub">
-        Aktif incelemede jüri üyelerinin verdiği oylar, elenen koltuklar ve kanıt kapısı denetimi burada görünür. Veri yoksa sonuç uydurulmaz.
+        Aktif incelemede jüri üyelerinin verdiği oylar, elenen koltuklar ve kanıt kapısı denetimi burada görünür.
+        <strong>Jüri sonucu mutlak doğruluk garantisi değildir; kullanılan modeller arasındaki tutarlılık ve kaynak eşleşme oylamasıdır.</strong>
       </p>
     </div>
     <span class="pill" class:pill-ok={Boolean(report)} class:pill-warn={!report}>
@@ -108,7 +109,7 @@
         <strong>{statusLabel(report.status)}</strong>
       </div>
       <div class="metric-card">
-        <span>Güven Oranı</span>
+        <span>Panel Uzlaşma Oranı</span>
         <strong>{pct(report.confidence)}</strong>
       </div>
       <div class="metric-card">

@@ -137,11 +137,42 @@ class ReportPackage:
 
 
 # --------------------------------------------------------------- metin üretimi
+_COMPUTED_ENGINES = frozenset({
+    "frequency",
+    "seismos",
+    "void",
+    "strata",
+    "gravity",
+    "pulse",
+    "key",
+    "key_engine",
+    "timing_forensics",
+    "media_forensics",
+    "analyzer.media.frames",
+    "analyzer.media.similarity",
+    "resonance_calculator",
+    "life_rupture",
+})
+
+
+def _epistemic_badge(entry: Any) -> str:
+    ep = str(getattr(entry, "epistemic_type", "") or "").lower()
+    eng = str(getattr(entry, "source_engine", "") or "").lower()
+    if ep == "absence":
+        return "EKSİK"
+    if ep == "inference":
+        return "YORUM"
+    if any(tok in eng for tok in _COMPUTED_ENGINES):
+        return "ÖLÇÜM"
+    return "GÖZLEM"
+
+
 def _line_text(entry: Any) -> str:
     when = entry.timeline_at.strftime("%Y-%m-%d %H:%M") if entry.timeline_at else "tarihsiz"
     sources = ", ".join(entry.provenance_refs[:4]) if entry.provenance_refs else "kaynak yok"
+    badge = _epistemic_badge(entry)
     return (
-        f"- **{when}** · `{entry.epistemic_type}` · {entry.source_engine}\n"
+        f"- **{when}** · **[{badge}]** (`{entry.epistemic_type}`) · {entry.source_engine}\n"
         f"  {entry.content}\n"
         f"  ↳ Kaynak: {sources}\n"
         f"  ↳ Not: {entry.epistemic_note}"
@@ -157,6 +188,8 @@ def render_markdown(
     channels: list[dict[str, Any]] | None = None,
 ) -> str:
     observations = [e for e in entries if getattr(e, "epistemic_type", "") == "observation"]
+    computed = [e for e in observations if _epistemic_badge(e) == "ÖLÇÜM"]
+    raw_observations = [e for e in observations if _epistemic_badge(e) == "GÖZLEM"]
     inferences = [e for e in entries if getattr(e, "epistemic_type", "") == "inference"]
     absences = [e for e in entries if getattr(e, "epistemic_type", "") == "absence"]
     blocked = [
@@ -183,16 +216,17 @@ def render_markdown(
         "## 1. Ne biliyoruz?",
         "",
         *(
-            [f"- {obs.content[:240]}" for obs in observations[:8]]
+            [f"- **[{_epistemic_badge(obs)}]** {obs.content[:240]}" for obs in observations[:8]]
             if observations
             else ["- Doğrudan doğrulanmış gözlem kaydı henüz oluşmadı."]
         ),
         "",
         "## 2. Hangi kanıtla biliyoruz?",
         "",
-        f"- **Doğrudan Gözlemler:** {len(observations)} kayıt",
-        f"- **Olası Yorumlar (kesin kanıt değildir):** {len(inferences)} kayıt",
-        f"- **Kanıtı Eksik / Çalışmayan Noktalar:** {len(absences) + len(blocked)} kayıt",
+        f"- **GÖZLEM (Kaynaktan Doğrudan Okunan):** {len(raw_observations)} kayıt",
+        f"- **ÖLÇÜM (Deterministik Motor Hesabı):** {len(computed)} kayıt",
+        f"- **YORUM (Olası Değerlendirme — kesin kanıt değildir):** {len(inferences)} kayıt",
+        f"- **EKSİK (Kanıtı Eksik / Çalışmayan Noktalar):** {len(absences) + len(blocked)} kayıt",
         "",
         "## 3. Hangi adımı atabiliriz?",
         "",

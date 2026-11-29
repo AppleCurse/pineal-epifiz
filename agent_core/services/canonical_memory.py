@@ -204,6 +204,77 @@ class CanonicalMemory:
             payload = self._serialize(task_id, merged, **carried)
             await asyncio.to_thread(self._atomic_write, profile_file, payload)
 
+        raw_ttl = os.environ.get("PINEAL_RETENTION_DAYS", "").strip()
+        if raw_ttl:
+            try:
+                ttl_val = float(raw_ttl)
+                if ttl_val > 0:
+                    await asyncio.to_thread(self.purge_expired, ttl_val)
+            except ValueError:
+                pass
+
+    def purge_expired(
+        self,
+        retention_days: Optional[float] = None,
+        *,
+        now: Optional[datetime] = None,
+    ) -> List[str]:
+        """Delete canonical task memory files older than ``retention_days`` days.
+
+        Returns the sorted list of purged ``task_id`` identifiers. Non-task files
+        (such as ``learnings.json`` or ledger subdirectories) are untouched.
+        """
+        eff_days = retention_days
+        if eff_days is None:
+            raw_env = os.environ.get("PINEAL_RETENTION_DAYS", "").strip()
+            if not raw_env:
+                return []
+            try:
+                eff_days = float(raw_env)
+            except ValueError:
+                return []
+        if eff_days <= 0:
+            return []
+
+        ref_now = now or datetime.now(timezone.utc)
+        max_age_seconds = float(eff_days) * 86400.0
+        purged: List[str] = []
+        if not os.path.isdir(self.storage_path):
+            return purged
+
+        for fname in sorted(os.listdir(self.storage_path)):
+            if not fname.endswith(".json") or fname == "learnings.json":
+                continue
+            fpath = os.path.join(self.storage_path, fname)
+            if not os.path.isfile(fpath):
+                continue
+            file_dt: Optional[datetime] = None
+            try:
+                with open(fpath, "r", encoding="utf-8") as fh:
+                    doc = json.load(fh)
+                if isinstance(doc, dict) and isinstance(doc.get("last_updated"), str):
+                    parsed = datetime.fromisoformat(doc["last_updated"].replace("Z", "+00:00"))
+                    file_dt = parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+            except Exception:
+                file_dt = None
+            if file_dt is None:
+                try:
+                    file_dt = datetime.fromtimestamp(os.path.getmtime(fpath), tz=timezone.utc)
+                except OSError:
+                    continue
+            age_seconds = (ref_now - file_dt).total_seconds()
+            if age_seconds > max_age_seconds:
+                try:
+                    os.remove(fpath)
+                    stem = fname[:-5]
+                    if stem.endswith("_profile"):
+                        stem = stem[:-8]
+                    if stem and stem not in purged:
+                        purged.append(stem)
+                except OSError:
+                    continue
+        return purged
+
     async def quarantine_and_reset(self, task_id: str) -> dict:
         """Explicitly archive corrupt bytes and install a valid empty document.
 

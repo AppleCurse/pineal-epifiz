@@ -149,15 +149,68 @@
     pillarsPreviewOpen = true;
   }
 
+  function formatWindowRange(startRaw: unknown, endRaw: unknown): string {
+    const s = typeof startRaw === 'string' && startRaw.length >= 10 ? startRaw.slice(0, 10) : '';
+    const e = typeof endRaw === 'string' && endRaw.length >= 10 ? endRaw.slice(0, 10) : '';
+    if (s && e) return `${s} → ${e}`;
+    return s || e || 'Belirtilmedi';
+  }
+
+  const COMPUTED_ENGINE_TOKENS = [
+    'frequency',
+    'seismos',
+    'void',
+    'strata',
+    'gravity',
+    'pulse',
+    'key',
+    'timing',
+    'media',
+    'resonance_calc',
+    'life_rupture',
+  ];
+
+  function epistemicBadgeLabel(item: any): 'GÖZLEM' | 'ÖLÇÜM' | 'YORUM' | 'EKSİK' {
+    const ep = String(item?.epistemic_type || item?.evidence_type || '').toLowerCase();
+    const src = String(item?.provenance?.engine || item?.source_engine || item?.agent || '').toLowerCase();
+    if (ep === 'absence') return 'EKSİK';
+    if (ep === 'inference') return 'YORUM';
+    if (COMPUTED_ENGINE_TOKENS.some((tok) => src.includes(tok))) return 'ÖLÇÜM';
+    return 'GÖZLEM';
+  }
+
+  $: keyEngineCoverageText = (() => {
+    const kr = ($taskStatus as any)?.key_report || ($taskStatus as any)?.wave2?.key || null;
+    if (!kr) return '';
+    const summaryObj = kr.pillar_summary && typeof kr.pillar_summary === 'object' ? kr.pillar_summary : null;
+    if (summaryObj) {
+      const vals = Object.values(summaryObj).map((v) => String(v || '').toLowerCase());
+      const activeCount = vals.filter((v) => v && !v.includes('insufficient') && !v.includes('yetersiz')).length;
+      return `${activeCount}/6 motor ölçüldü`;
+    }
+    if (typeof kr.confidence === 'number' && Number.isFinite(kr.confidence)) {
+      return `${Math.round(kr.confidence * 6)}/6 motor ölçüldü`;
+    }
+    return '';
+  })();
+
   function lifeRuptureStatusLabel(rawStatus: string | undefined): string {
     switch ((rawStatus || '').toUpperCase()) {
       case 'CONFIRMED_CLUSTER':
+      case 'RUPTURE_CONFIRMED':
         return 'Doğrulanmış Değişim Kümesi';
       case 'CANDIDATE_CLUSTER':
+      case 'RUPTURE_CANDIDATE':
         return 'Aday Değişim Kümesi';
+      case 'RUPTURE_CONFOUNDED_BY_MEDIUM_CHANGE':
+      case 'CONFOUNDED':
+        return 'Mecra / Üretim Biçimi Değişimiyle Karışık';
       case 'NO_CLUSTER':
+      case 'NO_RUPTURE':
         return 'Belirgin Kırılma Kümesi Yok';
       case 'INSUFFICIENT_EVIDENCE':
+      case 'INSUFFICIENT_DATA':
+      case 'INSUFFICIENT_BASELINE':
         return 'Yeterli Geçmiş Gözlem Yok';
       case 'UNAVAILABLE':
         return 'Ölçülemedi';
@@ -253,33 +306,33 @@
     const directObservations: string[] = [];
     if (typeof tp.posts_count === 'number' || Array.isArray(tp.posts)) {
       const pCount = typeof tp.posts_count === 'number' ? tp.posts_count : tp.posts.length;
-      directObservations.push(`Açık profilde ${pCount} gönderi kaydı okundu.`);
+      directObservations.push(`[GÖZLEM] Açık profilde ${pCount} gönderi kaydı okundu.`);
     }
     if (typeof tp.followers_count === 'number') {
-      directObservations.push(`Açık profilde ${tp.followers_count} takipçi bilgisi görüldü.`);
+      directObservations.push(`[GÖZLEM] Açık profilde ${tp.followers_count} takipçi bilgisi görüldü.`);
     }
     if (typeof tp.bio === 'string' && tp.bio.trim()) {
-      directObservations.push(`Biyografi metni doğrudan kaynaktan okundu.`);
+      directObservations.push(`[GÖZLEM] Biyografi metni doğrudan kaynaktan okundu.`);
     }
     if (timingForensics?.timezone_inferred || timingForensics?.hour_distribution) {
       directObservations.push(
-        `Paylaşım saatlerinin dağılımı ölçüldü${timingForensics.timezone_inferred ? ` (${timingForensics.timezone_inferred})` : ''}.`,
+        `[ÖLÇÜM] Paylaşım saatlerinin dağılımı hesaplandı${timingForensics.timezone_inferred ? ` (${timingForensics.timezone_inferred})` : ''}.`,
       );
     }
     if (Array.isArray(osintFootprint?.usernames) && osintFootprint.usernames.length > 0) {
-      directObservations.push(`Açık kaynaklarda ${osintFootprint.usernames.length} aday kullanıcı adı izi bulundu.`);
+      directObservations.push(`[GÖZLEM] Açık kaynaklarda ${osintFootprint.usernames.length} aday kullanıcı adı izi bulundu.`);
     }
     for (const c of okChannels.slice(0, 3)) {
-      directObservations.push(`${channelPlainName(c.channel)} kaynağı çalıştı ve veri döndürdü.`);
+      directObservations.push(`[GÖZLEM] ${channelPlainName(c.channel)} kaynağı çalıştı ve veri döndürdü.`);
     }
     for (const item of canonicalItems) {
       if (item.epistemic_type === 'observation' && directObservations.length < 6) {
-        directObservations.push(item.content);
+        directObservations.push(`[${epistemicBadgeLabel(item)}] ${item.content}`);
       }
     }
     for (const ev of evidenceChain) {
       if (ev?.epistemic_type === 'observation' && typeof ev?.summary === 'string' && directObservations.length < 6) {
-        directObservations.push(ev.summary);
+        directObservations.push(`[${epistemicBadgeLabel(ev)}] ${ev.summary}`);
       }
     }
 
@@ -1137,8 +1190,8 @@
                     </div>
                     <span
                       class="pill"
-                      class:pill-ok={lifeRupture.status === 'CONFIRMED_CLUSTER' || lifeRupture.status === 'NO_CLUSTER'}
-                      class:pill-warn={lifeRupture.status === 'INSUFFICIENT_EVIDENCE' || lifeRupture.status === 'CANDIDATE_CLUSTER'}
+                      class:pill-ok={['CONFIRMED_CLUSTER', 'RUPTURE_CONFIRMED', 'NO_CLUSTER', 'NO_RUPTURE'].includes(String(lifeRupture.status || '').toUpperCase())}
+                      class:pill-warn={['INSUFFICIENT_EVIDENCE', 'INSUFFICIENT_DATA', 'INSUFFICIENT_BASELINE', 'CANDIDATE_CLUSTER', 'RUPTURE_CANDIDATE', 'RUPTURE_CONFOUNDED_BY_MEDIUM_CHANGE'].includes(String(lifeRupture.status || '').toUpperCase())}
                     >
                       {lifeRuptureStatusLabel(lifeRupture.status)}
                     </span>
@@ -1149,10 +1202,17 @@
                     {#if lifeRupture.persistence_days != null}
                       <span>Süreklilik: <strong>{lifeRupture.persistence_days} gün</strong></span>
                     {/if}
+                    <span>Başlangıç Dönemi: <strong>{formatWindowRange(lifeRupture.baseline_window_start, lifeRupture.baseline_window_end)}</strong></span>
+                    <span>Sapma Dönemi: <strong>{formatWindowRange(lifeRupture.cluster_window_start || lifeRupture.target_window_start, lifeRupture.cluster_window_end || lifeRupture.target_window_end)}</strong></span>
                   </div>
                   {#if lifeRupture.decision_summary || lifeRupture.summary}
-                    <p class="rupture-summary">{lifeRupture.decision_summary || lifeRupture.summary}</p>
+                    <p class="rupture-summary">
+                      {lifeRupture.decision_summary || (Array.isArray(lifeRupture.summary) ? lifeRupture.summary.join(' ') : lifeRupture.summary)}
+                    </p>
                   {/if}
+                  <p class="ag-meta" data-testid="life-rupture-nonclinical-strip" style="margin-top: 4px;">
+                    <strong>Sınır:</strong> İçsel neden bilinemez ({lifeRupture.root_cause || 'UNKNOWN'}) · Bu görünüm tıbbi veya psikolojik teşhis değildir; yalnızca zaman damgalı açık paylaşım ritmindeki sapmayı ölçer.
+                  </p>
                 </div>
               {/if}
 
@@ -1295,9 +1355,14 @@
             <span>
               {hasActiveOrLoadedTask ? 'Ayrıntılı 7 İnceleme Alanı Kartları (Ön Göstergeler)' : '7 İnceleme Alanı Kartlarını Önizle'}
             </span>
-            {#if jurors !== null}
-              <span class="pill pill-indigo">Jüri Koltuğu: {jurors}</span>
-            {/if}
+            <span style="display: inline-flex; gap: 6px; align-items: center;">
+              {#if keyEngineCoverageText}
+                <span class="pill pill-ok" data-testid="engine-coverage-pill">Kapsam: {keyEngineCoverageText}</span>
+              {/if}
+              {#if jurors !== null}
+                <span class="pill pill-indigo">Jüri Koltuğu: {jurors}</span>
+              {/if}
+            </span>
           </summary>
 
         <p class="ag-meta" style="margin-top: 8px;">Bu özetler ön göstergedir; tek başına doğrulanmış kanıt değildir.</p>
@@ -1317,7 +1382,7 @@
               </div>
 
               <div class="pillar-meta-row">
-                <span>Güven: <strong>{summary?.confidence !== null && summary?.confidence !== undefined ? summary.confidence + '%' : 'ölçülmedi'}</strong></span>
+                <span>Kapsam: <strong>{summary?.evidenceCount ? `${summary.evidenceCount} kayıt` : (hasData ? 'ölçüldü' : 'ölçülmedi')}</strong></span>
                 <span>Kaynak: <strong>{summary?.sources?.length ? summary.sources.slice(0, 2).join(', ') : 'yok'}</strong></span>
               </div>
 
@@ -1391,14 +1456,12 @@
             {#if evidenceChain.length > 0}
               <div class="chain-list">
                 {#each evidenceChain.slice(0, 12) as item, i}
-                  {@const ep = item?.epistemic_type || item?.evidence_type || 'kayıt'}
+                  {@const badge = epistemicBadgeLabel(item)}
                   {@const src = item?.provenance?.engine || item?.source_agent || item?.agent || 'bilinmiyor'}
-                  {@const conf = item?.uncertainty?.confidence ?? item?.result?.confidence ?? item?.confidence}
                   <div class="chain-row">
                     <span class="chain-idx">{i + 1}</span>
                     <div class="chain-txt">
-                      <strong>{item?.agent || 'sistem'}</strong> · [{ep}] · kaynak: {src}
-                      {#if typeof conf === 'number'} · güven: {conf <= 1 ? Math.round(conf * 100) : Math.round(conf)}%{/if}
+                      <strong>[{badge}]</strong> · <strong>{item?.agent || 'sistem'}</strong> · kaynak: {src}
                     </div>
                   </div>
                 {/each}

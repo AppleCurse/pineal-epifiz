@@ -312,9 +312,13 @@
       {#if maigretResult}
         <div class="result-box">
           <div class="res-head">
-            <strong>Sonuç: {maigretResult.available ? `${(maigretResult.hits || maigretResult.found || []).length} eşleşme` : 'Sonuç alınamadı'}</strong>
+            <strong>Sonuç: {maigretResult.available ? `${(maigretResult.hits || maigretResult.found || []).length} aday eşleşme (olasılıklı)` : 'Sonuç alınamadı'}</strong>
+            <span class="pill pill-warn" data-testid="probabilistic-match-badge">Aday Eşleşme (Olasılıklı)</span>
             {#if maigretResult.reason}<span class="pill pill-warn">{reasonLabel(maigretResult.reason)}</span>{/if}
           </div>
+          <p class="section-intro" style="font-size: 11.5px; margin: 4px 0 6px 0;">
+            Farklı sitelerde aynı kullanıcı adının bulunması kesin aynı kişi kanıtı değildir; bağımsız doğrulama gerektiren olasılıklı aday eşleşmedir.
+          </p>
           {#if (maigretResult.hits || maigretResult.found || []).length > 0}
             <ul class="hit-list">
               {#each (maigretResult.hits || maigretResult.found || []).slice(0, 30) as hit}
@@ -338,7 +342,7 @@
                   saveToActiveInvestigation(
                     'Kullanıcı Adı Çapraz Tarama',
                     'cross_username',
-                    `@${maigretUsername.trim()} için ${(maigretResult.hits || maigretResult.found || []).length} platform eşleşmesi bulundu.`
+                    `@${maigretUsername.trim()} için ${(maigretResult.hits || maigretResult.found || []).length} olasılıklı aday platform eşleşmesi bulundu.`
                   )}
               >
                 <Icon name="check" size={0.85} />

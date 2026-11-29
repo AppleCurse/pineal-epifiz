@@ -371,15 +371,17 @@ def correlate_profiles(
         signal_text = ", ".join(m.signals)
         ev = make_evidence(
             content=(
-                f"Çapraz profil korelasyonu: {m.source_platform}/@{m.source_handle} ile "
+                f"Aday Eşleşme (Olasılıklı): Çapraz profil korelasyonu: "
+                f"{m.source_platform}/@{m.source_handle} ile "
                 f"{m.target_platform}/@{m.target_handle} eşleşti "
-                f"(sinyal: {signal_text}; kanıt kapsamı: {m.coverage:.2f} — olasılık DEĞİLDİR)"
+                f"(sinyal: {signal_text}; kanıt kapsamı: {m.coverage:.2f} — olasılık DEĞİLDİR, kesin kimlik tespiti DEĞİLDİR)"
             ),
             source_engine="cross_profiler",
             epistemic_type="inference",
             provenance_refs=ref_urls,
             scope={
                 "kind": "cross_profile_correlation",
+                "identity_certainty": "candidate_probabilistic",
                 "confidence_label": "kapsam",
                 "platform_a": m.source_platform,
                 "platform_b": m.target_platform,

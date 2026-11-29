@@ -520,7 +520,14 @@ class AspasiaCommandGateway:
         return entry
 
     # -- submit --------------------------------------------------------
-    async def submit(self, user_message: str, client_id: str = "default") -> AspasiaCommandResult:
+    async def submit(
+        self,
+        user_message: str,
+        client_id: str = "default",
+        *,
+        subject_consent: Optional[bool] = None,
+        purpose: str = "profile_investigation",
+    ) -> AspasiaCommandResult:
         command_id = uuid.uuid4().hex[:12]
         gateway = self._gateway
         if gateway is None:
@@ -585,10 +592,18 @@ class AspasiaCommandGateway:
             return AspasiaCommandResult(command_id=command_id, accepted=False,
                                         intent=intent.intent,
                                         reason="unsupported_or_missing_target")
+        if subject_consent is False:
+            self._record(command_id=command_id, status="rejected", intent=intent.intent,
+                         reason="consent_required")
+            return AspasiaCommandResult(command_id=command_id, accepted=False,
+                                        intent=intent.intent,
+                                        reason="consent_required")
         try:
             task_id = self._dispatch({
                 "client_id": client_id,
                 "target_url": url,
+                "subject_consent": subject_consent,
+                "purpose": purpose,
                 # AMAC KAYBI FIX: goal'lar dispatch'e aynen tasinir; plan
                 # yetkisi CognitiveRouter'da kalir (goal != agent listesi).
                 "goals": list(intent.goals),

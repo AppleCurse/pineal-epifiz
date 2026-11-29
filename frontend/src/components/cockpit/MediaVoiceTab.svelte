@@ -343,6 +343,9 @@
           {/if}
           {#each Object.entries(mediaResult.modes || {}) as [modeKey, info]}
             {@const detail = info as any}
+            {@const evList = Array.isArray(detail.evidence) ? detail.evidence : []}
+            {@const techItems = evList.filter((it: any) => typeof it === 'string' || (it?.measurement_layer !== 'semantic_inference' && it?.epistemic_type !== 'inference'))}
+            {@const semanticItems = evList.filter((it: any) => typeof it === 'object' && it !== null && (it.measurement_layer === 'semantic_inference' || it.epistemic_type === 'inference'))}
             <div class="sub-result">
               <div class="sub-result-head">
                 <strong>{MEDIA_MODE_LABELS[modeKey] || modeKey}</strong>
@@ -350,16 +353,35 @@
                   {detail.available ? 'Tamam' : reasonLabel(detail.denied_by || detail.reason || 'blocked')}
                 </span>
               </div>
-              {#if detail.notes}
-                <p class="small-muted">{detail.notes}</p>
+              {#if detail.notes && Object.keys(detail.notes).length > 0}
+                <p class="small-muted">
+                  Teknik Künye: {typeof detail.notes === 'string' ? detail.notes : JSON.stringify(detail.notes)}
+                </p>
               {/if}
-              {#if Array.isArray(detail.evidence) && detail.evidence.length > 0}
-                <ul class="mini-list">
-                  {#each detail.evidence.slice(0, 12) as item}
-                    <li>{typeof item === 'string' ? item : item.text || item.summary || item.path || JSON.stringify(item)}</li>
-                  {/each}
-                </ul>
-              {/if}
+              <div data-testid="media-technical-measurements" style="margin-top: 6px;">
+                <strong style="font-size: 11.5px;">[ÖLÇÜM] Kesin Teknik Ölçümler ({techItems.length}):</strong>
+                {#if techItems.length > 0}
+                  <ul class="mini-list">
+                    {#each techItems.slice(0, 12) as item}
+                      <li>{typeof item === 'string' ? item : item.content || item.text || item.summary || item.path || JSON.stringify(item)}</li>
+                    {/each}
+                  </ul>
+                {:else}
+                  <p class="small-muted">Teknik ölçüm kaydı yok.</p>
+                {/if}
+              </div>
+              <div data-testid="media-semantic-inferences" style="margin-top: 6px;">
+                <strong style="font-size: 11.5px;">[YORUM] Görsel Anlam Yorumları ({semanticItems.length}):</strong>
+                {#if semanticItems.length > 0}
+                  <ul class="mini-list">
+                    {#each semanticItems.slice(0, 8) as item}
+                      <li>{item.content || item.text || item.summary || JSON.stringify(item)}</li>
+                    {/each}
+                  </ul>
+                {:else}
+                  <p class="small-muted">Bu modda yalnızca yeniden üretilebilir teknik ölçümler alındı; görsel anlam yorumu karıştırılmadı.</p>
+                {/if}
+              </div>
             </div>
           {/each}
         </div>

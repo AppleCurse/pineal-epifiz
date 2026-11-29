@@ -594,7 +594,7 @@
       </div>
       <div class="summary-kv">
         <div><span>Sistem Durumu:</span><strong>{healthDetail?.status || 'Bilinmiyor'}</strong></div>
-        <div><span>Dış Araç Köprüsü (MCP):</span><strong>{mcpStatus?.connected_count ?? mcpStatus?.servers?.length ?? 0}</strong></div>
+        <div><span>Dış Araç Köprüsü (MCP · yalnızca yerel stdio):</span><strong>{mcpStatus?.connected_count ?? mcpStatus?.servers?.length ?? 0}</strong></div>
         <div>
           <span>Aktif Model Sağlayıcıları:</span>
           <strong>
