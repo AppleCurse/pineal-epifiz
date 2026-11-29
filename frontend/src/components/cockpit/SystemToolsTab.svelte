@@ -297,7 +297,25 @@
   let capQuery = '';
   let capFilter: 'all' | 'ready' | 'missing' = 'all';
 
+  function capabilityHonestyTier(c: CapabilityRow): 'ready' | 'gate' | 'setup' {
+    if (c.available) return 'ready';
+    const r = String(c.reason || '').toLowerCase();
+    if (r.includes('policy:') || r.includes('gate') || r.includes('vault') || r.includes('consent')) {
+      return 'gate';
+    }
+    return 'setup';
+  }
+
+  function capabilityTierLabel(c: CapabilityRow): string {
+    const tier = capabilityHonestyTier(c);
+    if (tier === 'ready') return 'Doğrudan Hazır';
+    if (tier === 'gate') return 'İzin / Kasa Bekliyor';
+    return 'Ek Kurulum Gerekiyor';
+  }
+
   $: readyCount = capabilitiesList.filter((c) => c.available).length;
+  $: gateBlockedCount = capabilitiesList.filter((c) => capabilityHonestyTier(c) === 'gate').length;
+  $: setupNeededCount = capabilitiesList.filter((c) => capabilityHonestyTier(c) === 'setup').length;
   $: missingCount = capabilitiesList.length - readyCount;
   $: filteredCapabilities = capabilitiesList.filter((c) => {
     if (capFilter === 'ready' && !c.available) return false;
@@ -359,6 +377,21 @@
     </div>
 
     {#if capabilitiesList.length > 0}
+      <div class="honesty-tier-strip" data-testid="capability-honesty-strip">
+        <div class="honesty-tier-box ok">
+          <strong>{readyCount}</strong>
+          <span>Doğrudan Hazır</span>
+        </div>
+        <div class="honesty-tier-box warn">
+          <strong>{gateBlockedCount}</strong>
+          <span>İzin / Kasa Bekliyor</span>
+        </div>
+        <div class="honesty-tier-box muted">
+          <strong>{setupNeededCount}</strong>
+          <span>Ek Kurulum Gerekiyor</span>
+        </div>
+      </div>
+
       <div class="cap-toolbar">
         <div class="search-box">
           <Icon name="search" size={0.9} />
@@ -410,7 +443,7 @@
             <div class="cap-top">
               <strong>{channelLabel(row.id)}</strong>
               <span class="pill" class:pill-ok={row.available} class:pill-warn={!row.available}>
-                {row.available ? 'Hazır' : reasonLabel(row.reason || 'blocked')}
+                {capabilityTierLabel(row)}
               </span>
             </div>
             {#if !row.available && row.reason}
@@ -764,6 +797,30 @@
 
   .summary-kv span {
     color: var(--text-muted);
+  }
+
+  .honesty-tier-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .honesty-tier-box {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  .honesty-tier-box strong {
+    font-size: 16px;
+    color: var(--text-primary);
   }
 
   .json-pre {
