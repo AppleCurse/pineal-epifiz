@@ -241,7 +241,7 @@ async def test_cognitive_router_skips_person_agents_for_bare_company_domain():
 
     plan_domain = await router.analyze({"target_profile": {"username": "ornek-sirket.com.tr"}})
     assert plan_domain.agents == []
-    assert "şirket tarama" in plan_domain.reasoning.lower()
+    assert "alan adı" in plan_domain.reasoning.lower()
 
     plan_corp_url = await router.analyze({"target_profile": {"url": "https://www.acme-holding.com/"}})
     assert plan_corp_url.agents == []

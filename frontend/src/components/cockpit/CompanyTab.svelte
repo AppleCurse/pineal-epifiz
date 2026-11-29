@@ -117,9 +117,9 @@
 <div class="tab-wrap">
   <div class="section-head">
     <div>
-      <h2 class="section-title">Şirket &amp; İnternet Sitesi Taraması</h2>
+      <h2 class="section-title">Şirket &amp; İnternet Sitesi Taraması (Temel Yüzey Kontrolü)</h2>
       <p class="section-intro">
-        Bir firmanın internet sitesini yazarak kurumsal e-postalarını, site yapısını ve açık ekip profillerini tek ekranda toplayın.
+        Bu araç tam kapsamlı bir şirket veya kurumsal itibar araştırması değildir; yalnızca girilen alan adının kendi yayınladığı sayfa etiketlerini, site haritasını ve açık iletişim bilgilerini kontrol eder.
       </p>
     </div>
     <button

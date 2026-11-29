@@ -118,8 +118,8 @@ class CognitiveRouter:
             return RoutePlan(
                 agents=[],
                 reasoning=(
-                    "Kurumsal alan adı algılandı — bireysel psikoloji ajanları "
-                    "atlandı; şirket tarama hattı (/api/company/scan) kullanılmalıdır"
+                    "Yalın alan adı algılandı — bireysel psikoloji ajanları "
+                    "atlandı; temel site yüzeyi kontrolü (/api/company/scan) kullanılmalıdır"
                 ),
                 priority=2,
             )

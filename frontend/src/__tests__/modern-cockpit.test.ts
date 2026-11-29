@@ -458,23 +458,28 @@ describe('Modern modular cockpit', () => {
     expect(container.querySelector('pre.json-pre')).toBeNull();
   });
 
-  it('keeps specialist sidebar tools grouped under Uzman Araçları and guides company domains on Home screen', async () => {
+  it('keeps specialist sidebar tools grouped under Uzman Araçları and guides bare website domains honestly on Home screen', async () => {
     installFetch(() => undefined);
     const { container } = render(UnifiedPinealCockpit);
 
     const advToggle = screen.getByTestId('toggle-advanced-nav');
     expect(advToggle.textContent).toContain('Uzman Araçları');
 
+    // Primary 3 tabs are home, cross, reports; company lives inside Uzman Araçları
+    const crossNav = container.querySelector<HTMLButtonElement>('button[data-tab="cross"]');
+    expect(crossNav?.closest('details')).toBeNull();
+    const companyNav = container.querySelector<HTMLButtonElement>('button[data-tab="company"]');
+    expect(companyNav?.closest('details')).not.toBeNull();
+
     const targetInput = screen.getByPlaceholderText(/Hedef Profil URL/i);
     await fireEvent.input(targetInput, { target: { value: 'ornek-sirket.com.tr' } });
 
     const banner = await screen.findByTestId('company-redirect-banner');
-    expect(banner.textContent).toContain('şirket veya kurum sitesi');
+    expect(banner.textContent).toContain('internet sitesi veya alan adı');
 
     const gotoBtn = screen.getByTestId('goto-company-scan-btn');
     await fireEvent.click(gotoBtn);
 
-    const companyNav = container.querySelector<HTMLButtonElement>('button[data-tab="company"]');
     expect(companyNav?.classList.contains('active')).toBe(true);
   });
 });

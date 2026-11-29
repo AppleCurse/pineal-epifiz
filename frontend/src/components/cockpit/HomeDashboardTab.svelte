@@ -384,14 +384,14 @@
       <div class="alert-banner ok" style="margin-top: 10px;" role="status" data-testid="company-redirect-banner">
         <Icon name="building" size={0.95} />
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; flex-wrap: wrap;">
-          <span>Bu adres bir şirket veya kurum sitesi gibi görünüyor. Kişi incelemesi yerine doğrudan şirket tarama bölümünü açabilirsiniz.</span>
+          <span>Bu adres bir internet sitesi veya alan adı gibi görünüyor. Kişisel profil incelemesi internet siteleri için uygun değildir; temel site yüzeyi kontrol aracını açabilirsiniz.</span>
           <button
             type="button"
             class="btn btn-primary btn-sm"
             data-testid="goto-company-scan-btn"
             on:click={() => activeTab.set('company')}
           >
-            Şirket Tarama Bölümüne Geç
+            Site Kontrol Aracını Aç
           </button>
         </div>
       </div>

@@ -1,196 +1,171 @@
+# Pineal Epifiz
 
-## 1 · Bu README nasıl okunur
+**Kanıtlı Açık Kaynak Profil Araştırması, Çoklu Platform İz Doğrulaması ve İletişim Hazırlığı Çalışma Alanı**
 
-| Sen | Burada |
+Pineal Epifiz; herkese açık sosyal medya profillerini, açık web izlerini ve paylaşım örüntülerini **kaynağıyla birlikte** toplayan, ölçen ve anlaşılır bir rapora dönüştüren tek ekranlı bir çalışma masasıdır. Sistemin temel ilkesi basittir: **kanıtı olmayan hiçbir söz olgu gibi yazılmaz; veri alınamadıysa uydurma tahmin üretilmez, neden alınamadığı açıkça söylenir.**
+
+---
+
+## Bugün Gerçekten Ne Yapar, Henüz Ne Değildir?
+
+İlk kez bakan bir kullanıcı için sistemin bugünkü gerçek sınırları şöyledir:
+
+### Bugün Hazır ve Güçlü Olan Alanlar
+1. **Açık Profil İncelemesi ve Kanıtlı Özet:** Herkese açık Instagram veya X hesaplarındaki biyografi, gönderi metinleri, görsel ipuçları ve paylaşım saatlerini toplar; yedi inceleme alanında kaynağıyla birlikte özetler.
+2. **Çoklu Platform Ayak İzi (Çapraz Tarama):** Kullanıcı adı, e-posta veya telefon numarası üzerinden herkese açık platform izlerini tek ekranda kontrol eder.
+3. **İletişim Hazırlığı ve Danışmanlık:** İncelenen profilin ilgi alanları ve iletişim üslubu üzerinden sohbet masası (**Aspasia**) ve isteğe bağlı ilk mesaj hazırlığı sunar.
+4. **Raporlama, Hafıza ve Tam Silme:** Bulguları düzenli raporlara dönüştürür; çoklu kullanıcıda herkesin çalışma alanını birbirinden ayırır ve silinen bir görevden geride hiçbir türev iz bırakmaz.
+
+### Henüz Tam Bir Ürün Olmayan Alanlar (Gelecek Yol Haritası)
+* **Kurumsal İtibar ve Şirket İncelemesi:** Sistemde bugün tam kapsamlı bir **şirket veya kurumsal itibar analizi ürünü yoktur.** Yalnızca girilen bir alan adının kendi yayınladığı sayfa etiketlerine, site haritasına ve açık iletişim adreslerine bakan sınırlı bir *Site & Alan Adı Yüzey Kontrolü* yardımcı aracı bulunur. Kapsamlı kurumsal inceleme ve yönetici raporu paketi ayrı bir ürün adımı olarak yol haritasındadır.
+
+---
+
+## 1 · Bu Kılavuz Nasıl Okunur?
+
+| Kim Okuyor? | Nereye Bakmalı? |
 |---|---|
-| Yeni misin, ne yaptığını bilmiyorsun | 2, 3, 4 ve 9. bölümler |
-| Kullanıcısın, arayüzü arıyorsun | 4 ve 10. bölümler |
-| Geliştiricisin, koda bakacaksın | 5–8 ve 11–14. bölümler |
-| "Bu gerçekten çalışıyor mu?" diye soruyorsan | 13. bölüm (ölçülen ↔ ölçülemeyen) |
+| İlk kez gelen ve ürünün ne işe yaradığını merak eden kullanıcı | Üstteki özet ile **2, 4, 9 ve 10.** bölümler |
+| Kurulum yapıp ekranı açmak isteyen operatör | **8 ve 9.** bölümler + [GO_LIVE.md](GO_LIVE.md) |
+| "Neler gerçekten ölçüldü, neler dış bağlantı bekliyor?" diyen denetçi | **7 ve 13.** bölümler |
+| Teknik mimariyi ve iç bileşenleri inceleyen geliştirici | **3, 5, 6, 11, 14 ve 15.** bölümler |
 
-Her bölümde geçen dosya yolları **gerçek kod yollarıdır**; iddiaların hepsi
-`pytest`, `ruff`, `npm run check` ve canlı komut çıktılarıyla doğrulanmıştır.
-Doğrulanamayan hiçbir şey "çalışıyor" diye yazılmamıştır.
+Bu belgede yer alan tüm sayılar, bileşen adları ve durum tabloları otomatik doğrulama testleriyle canlı sistem üzerinden kontrol edilir; doğrulanmamış hiçbir özellik "hazır" diye etiketlenmez.
 
 ---
 
-## 2 · Sistem ne işe yarar
+## 2 · Sistem Adım Adım Nasıl İşler?
 
-Bir Instagram (veya X) profilinin **herkese açık** sayfasını alırsın. Sistem:
+Herkese açık bir sosyal medya profilini veya açık kaynak izini verdiğinizde sistem beş adımda çalışır:
 
-1. **Toplar** — açık gönderiler, biyografi, fotoğraflar, paylaşım saatleri, açık web araması
-   sonuçları, varsa e-posta/kullanıcı adı ayak izleri.
-2. **Ölçer** — 7 dalga motoru zaman serisini ve metni **deterministik formüllerle** inceler
-   (yapay zeka tahmini değil; FFT/Lomb-Scargle, istatistik, sözlük ölçümleri).
-3. **Ajanlarla derinleştirir** — 14 görev ajanı sırayla çalışır; her biri kanıtını
-   üretir, kararını ve güven puanını yazar.
-4. **Doğrular** — iddialar dış kaynaklarla teyit edilir, yerel jüri oylar.
-5. **Anlatır** — Aspasia seninle konuşur, Kontrol Paneli her şeyi canlı gösterir.
-
-Çıktı bir "karakter analizi" değil, **kanıtıyla birlikte bir profil raporu**dur.
+1. **Toplar** — Açık gönderiler, biyografi, fotoğraflar, paylaşım zamanları, açık web araması sonuçları ve varsa kullanıcı adı / e-posta ayak izleri güvenlik ve açık rıza kontrolünden geçerek toplanır.
+2. **Ölçer** — **7 dalga motoru** paylaşım zamanlarını ve metin ritmini sabit matematiksel formüllerle ölçer; bu katmanda yapay zekâ tahmini yapılmaz.
+3. **Derinleştirir** — Koşullara uygun görev ajanları sırayla çalışır; her biri hangi kanıta dayandığını ve güven düzeyini açıkça yazar.
+4. **Doğrular** — İddialar kaynak metinle ve dış bulgularla karşılaştırılır; tırnak içi alıntıların gerçekten kaynakta geçip geçmediği denetlenir.
+5. **Sunar** — Sonuçlar birleşik çalışma ekranındaki yedi inceleme alanına ve konuşma masasına canlı olarak yansır.
 
 ---
 
-## 3 · Nasıl çalışıyor (akış)
+## 3 · Çalışma Akışı (Özet Şema)
 
 ```
-sen: "https://instagram.com/kullanici/ hesabını incele"
+kullanıcı: "https://instagram.com/kullanici/ hesabını incele"
   │
-  ├─ POST /api/aspasia/command  → doğal dil komutu, hedef URL doğrulanır
-  │     └─ kabul edilmezse sebep yazılır, görev UYDURULMAZ
+  ├─ POST /api/aspasia/command  → doğal dil komutu doğrulanır; geçersizse uydurma görev açılmaz
   │
   ├─ POST /api/initiate         → görev başlar (kasa açık + bireysel hedefte subject_consent=true olmalı)
   │     ├─ güvenlik/politika omurgası: MinorGate (<18 engel) + PolicyKernel ({vault, consent, budget, rate})
-  │     ├─ yetenek omurgası: IG/X/web/e-posta/kullanıcı adı (her şey kasa ve politika kapısından)
-  │     ├─ 7 dalga motoru → zaman serisi + metin ölçümleri
-  │     ├─ 14 ajan sırayla çalışır → her ajan kanıt + karar + güven yazar
-  │     └─ WS /ws/{client_id} → her an "ne oluyor" akışı
+  │     ├─ toplama kanalları: IG / X / web / e-posta / kullanıcı adı (tamamı politika kapısından geçer)
+  │     ├─ 7 dalga motoru → zaman serisi ve metin ölçümleri
+  │     ├─ uygun görev ajanları → kanıt + karar + alıntı denetimi
+  │     └─ WS /ws/{client_id} → ekrana anlık ilerleme akışı
   │
-  └─ GET /api/aspasia/state     → denetim görünümü (bütçe, kota, çağrı izi, anomali)
+  └─ GET /api/aspasia/state     → denetim görünümü (görev durumu, bütçe, kota, çağrı izi)
 ```
 
-Kod yolları: `backend/api.py` → `agent_core/task_executor.py` (görev) →
-`agent_core/services/cognitive_router.py` (ajan sırası) →
-`agent_core/capabilities/` (dış dünyaya çıkış kapısı) → `agent_core/engines/` (ölçüm).
-
-Toplanan biyografi/gönderi adresleri (`detected_urls`) görev yürütücüsünde
-`agent_core/services/deep_profile_resolver.py` → `profile_router` →
-`CapabilityRunner` zincirine girer; yani "bulundu" demek "tarandı" demektir.
+Ana akış: `backend/api.py` → `agent_core/task_executor.py` → `agent_core/services/cognitive_router.py` → `agent_core/capabilities/` → `agent_core/engines/`.
+Biyografi veya gönderilerde tespit edilen profil bağlantıları (`detected_urls`) `agent_core/services/deep_profile_resolver.py` üzerinden otomatik olarak ilgili tarama kanalına aktarılır; yalın internet sitesi / kurum alan adları ise bireysel psikoloji ajanlarına sokulmaz.
 
 ---
 
-## 4 · Ekranda ne görürsün
+## 4 · Ekranda Ne Görürsünüz?
 
-Uygulama tek sayfa (`frontend/src/App.svelte`) ve doğrudan birleşik kokpiti render eder:
+Uygulama tek sayfalık (`frontend/src/App.svelte`) sadeleştirilmiş bir çalışma ekranı (`UnifiedPinealCockpit.svelte`) sunar:
 
-* **`UnifiedPinealCockpit.svelte`** — ana operasyon kokpiti ve `frontend/src/components/cockpit/` altındaki 15 modüler çalışma alanı/penceresi (`HomeDashboardTab.svelte`, `CrossScanTab.svelte`, `CompanyTab.svelte`, `MediaVoiceTab.svelte`, `ReportsMemoryTab.svelte`, `AspasiaChatTab.svelte`, `LilithStudioTab.svelte`, `BrowserControlTab.svelte`, `SystemToolsTab.svelte`, `JuryConsensusPanel.svelte`, `CockpitHeader.svelte`, `CockpitSidebar.svelte`, `SettingsModal.svelte`, `HistoryReportModal.svelte`, `DemoAndTermsModal.svelte`): kasa mandalı, açık rıza (`subject_consent`) ve reşitlik beyanı, ajan rafı, Aspasia komut/sohbet katmanı ve canlı görev/kanal durumu.
-* **`NeuralTelemetryBoard.svelte` + `SupportPanel.svelte`** — kokpitin üzerinde açılıp kapatılabilen canlı nöral telemetri panosu ve açık operatör destek/onay talepleri paneli.
-
-`store.ts` içindeki `ViewMode` tipi geriye dönük kip adlarını korur; ancak `App.svelte` tek bir birleşik kokpit yüzeyi çizer (eski ayrı portal bileşeni kaldırılmıştır).
-
-**ASPASIA** — seninle konuşan katman (`POST /api/aspasia/chat`). Normal dille soru
-sorarsın, sistem durumu anlatır. Kokpitin serbest metin kutusu önce
-`/api/aspasia/command`'u dener (yani komut verip **görev başlatabilirsin**);
-reddedilirse sebebi söyler, sahte bir "emir alındı" cevabı üretmez.
+* **3 Temel Bölüm (Sol Menüde Doğrudan Görünür):**
+  1. **Ana Ekran (`HomeDashboardTab.svelte`):** Hedef girişi, 18+ ve açık rıza onayı, yedi inceleme alanı kartları ve genel özet.
+  2. **Çapraz Tarama (`CrossScanTab.svelte`):** Kullanıcı adı, e-posta ve telefon numarası üzerinden çoklu platform izi kontrolü.
+  3. **Raporlar & Hafıza (`ReportsMemoryTab.svelte`):** Üretilen raporlar, geçmiş görevler, kristal hafıza ve kalıntısız silme işlemleri.
+* **Katlanabilir Uzman Araçları (6 Ek Çalışma Odası):**
+  * **Aspasia Sohbet (`AspasiaChatTab.svelte`)**, **Lilith & İlk Mesaj (`LilithStudioTab.svelte`)**, **Medya & Ses (`MediaVoiceTab.svelte`)**, **Canlı Tarayıcı (`BrowserControlTab.svelte`)**, sınırlı **Site & Alan Adı Kontrolü (`CompanyTab.svelte`)** ve **Tüm Yetenekler (`SystemToolsTab.svelte`)**.
+* **Yardımcı Pencereler:** `JuryConsensusPanel.svelte`, `CockpitHeader.svelte`, `CockpitSidebar.svelte`, `SettingsModal.svelte`, `HistoryReportModal.svelte`, `DemoAndTermsModal.svelte` (okunaklı Türkçe örnek rapor kartları), `NeuralTelemetryBoard.svelte` ve `SupportPanel.svelte`.
 
 ---
 
-## 5 · Yedi dalga motoru (yapay zekasız, saf ölçüm)
+## 5 · Yedi Dalga Motoru (Sabit Ölçüm Katmanı)
 
-Sistemde **7 dalga motoru** var (`agent_core/engines/`) — hepsi deterministik formülle
-çalışır, LLM çağırmaz.
+Sistemde **7 dalga motoru** var (`agent_core/engines/`) — tamamı deterministik matematiksel ve istatistiksel kurallarla çalışır, dil modeli çağırmaz:
 
-| Motor | Ne ölçer | Dosya |
+| Motor | Ne Ölçer? | Dosya |
 |---|---|---|
-| Frequency | Paylaşım saatlerinin ritmi, gece/gündüz dağılımı, periyodisite (FFT / Lomb-Scargle) | `frequency_engine.py` |
-| Seismos | Ani durum sıçramaları, "kırılma" anları | `seismos_engine.py` |
-| Void | Profilde **hiç** bahsedilmeyen konular (para, aile, zaaf…) | `void_engine.py` |
-| Strata | Yıllar içindeki üslup kaymaları, terk edilen maskeler | `strata_engine.py` |
-| Gravity | Kişinin sürekli döndüğü ana konular | `gravity_engine.py` |
-| Pulse | Cümle ritmi, virgül/ünlem, duraksama | `pulse_engine.py` |
-| Key | Altı motorun çıktısını birleştiren rezonans vektörü | `key_engine.py` |
+| Frequency | Paylaşım saatlerinin ritmi, gece/gündüz dağılımı ve döngüsellik | `frequency_engine.py` |
+| Seismos | Ani paylaşım ve ton sıçramaları, kırılma anları | `seismos_engine.py` |
+| Void | Profilde hiç değinilmeyen boşluk alanları | `void_engine.py` |
+| Strata | Zaman içindeki üslup ve odak değişimleri | `strata_engine.py` |
+| Gravity | Kişinin sürekli geri döndüğü ana temalar | `gravity_engine.py` |
+| Pulse | Cümle uzunluğu, noktalama ritmi ve anlatım temposu | `pulse_engine.py` |
+| Key | Altı motorun çıktısını tek uyum vektöründe birleştiren özet | `key_engine.py` |
 
 ---
 
-## 6 · On dört görev ajanı
+## 6 · On Dört Görev Ajanı
 
-Sistemde **14 görev ajanı** var (`agent_core/task_executor.py:220`) — hepsi aynı süreç içinde, kural tabanlı
-`CognitiveRouter` sırasıyla çalıştırır. (Docker'daki `beacon-*` servisleri yalnızca
-canlılık işaretidir, analiz yapmaz.)
+Sistemde **14 görev ajanı** var (`agent_core/task_executor.py`) — tamamı eldeki verinin yeterliliğine göre `CognitiveRouter` tarafından seçilerek sırayla çalıştırılır:
 
-| Ajan | Ne yapar |
+| Ajan | Görevi |
 |---|---|
-| `osint_investigator` | Kullanıcı adı (Maigret) ve e-posta (Holehe) ile açık kaynak ayak izi |
-| `autonomous_verifier` | Profildeki iddiaları dış kaynaklarla teyit eder |
-| `authenticity_auditor` | Beyan edilen ile görülenin tutarlılığını denetler |
-| `human_behavior` | İlgi alanları ve davranış kalıpları |
-| `passion_mapper` | Tutku, yaratıcılık ve entelektüel ilgi haritası |
-| `friction_detector` | Sınırlar, hassasiyetler, yorulma ve şikâyet noktaları |
-| `cognitive_profiler` | Dil tonu, iletişim üslubu, karmaşıklık düzeyi |
-| `mirror_truth` | Kör noktalar ve derin ayna refleksiyonu |
-| `resonance_calc` | İki profil arasındaki benzerliği **kanıt alanlarında** karşılaştırır |
-| `pattern_interrupt` | Beklenti kırma ve temas stratejisi |
-| `resonance_synthesizer` | İlk temas ve rezonans köprüsü sentezi |
+| `osint_investigator` | Kullanıcı adı ve e-posta ile açık kaynak ayak izi taraması |
+| `autonomous_verifier` | Profildeki somut iddiaları açık kaynaklarla teyit eder |
+| `authenticity_auditor` | Söylenen ile gözlenen paylaşım örüntüsü arasındaki tutarlılığı inceler |
+| `human_behavior` | Günlük alışkanlık ve davranış örüntülerini özetler |
+| `passion_mapper` | İlgi alanları, üretim ve merak başlıklarını haritalar |
+| `friction_detector` | Hassasiyet, yorulma ve gerilim noktalarını belirler |
+| `cognitive_profiler` | İletişim tonu ve anlatım yapısını çözümler |
+| `mirror_truth` | Kör noktaları ve çelişkili beklentileri özetler |
+| `resonance_calc` | İki profil arasındaki ortak zemini kanıt alanlarında karşılaştırır |
+| `pattern_interrupt` | Sıradan kalıpları aşan doğal iletişim açılışları önerir |
+| `resonance_synthesizer` | İlk temas ve ortak zemin özetini birleştirir |
 | `depth_analyst` | 7 sütunlu derinlik çıktısının adli analizi |
-| `shadow_executor` | Gölge arketip ve bastırılmış motivasyon (kanıt zinciri dışı strateji hattı) |
-| `lilith_growth` | 360° profil + motor çıktılarından nörobilişsel strateji ve karşı-hamle paketi; nöro formülü yalnız motor ölçümü eksiksizse üretilir, motor sinyali yoksa `metrics_source="engine_signals_missing"` yazılır ve sabit değer UYDURULMAZ (`status.lilith_report`, kanıt zincirini kirletmez) |
+| `shadow_executor` | Kanıt zincirine karışmayan yardımcı strateji yorumu üretir |
+| `lilith_growth` | Motor ve profil özetinden strateji paketi üretir; tarihsel P3 kararı uyarınca `run_lilith.py` CLI-only hattıyla da tek kaynaktan çalışır ve `status.lilith_report` alanı kanıt zincirini kirletmez |
 
-`ENABLE_INTERPRETER=true` ile 15. ajan (`interpreter`) devreye girer.
-`LilithGrowthAgent` hem `run_lilith.py` CLI'si hem de `PinealExecutor` + `POST /api/lilith/strategy` hattından tek kaynak olarak çalışır.
+`ENABLE_INTERPRETER=true` ayarıyla isteğe bağlı 15. yardımcı (`interpreter`) açılabilir.
 
 ---
 
-## 7 · Veri toplama kanalları (28 yetenek)
+## 7 · Veri Toplama ve Sunum Kanalları (28 Yetenek)
 
-Sistemde **28 yetenek** var. `agent_core/capabilities/` — dış dünyaya **tek kapı**.
-Hiçbir yetenek dış servise doğrudan gitmez; önce politika ve kasa kapısından geçer.
-Canlı liste: `GET /api/telemetry` → 28 yetenek · 2-profil özeti: `GET /api/brain/capabilities`.
+Sistemde **28 yetenek** var (`agent_core/capabilities/`). Hiçbir kanal güvenlik ve izin kapısından geçmeden dış ağa çıkamaz:
 
-> **Kapı Kuralı (`PINEAL_CAPABILITY_PROFILE`):** Varsayılan `strict` (fail-closed; tüm `ENABLE_*` kapıları kapalı). `PINEAL_CAPABILITY_PROFILE=local_core` ücretli API anahtarı istemeyen **7** modülü tek şalterde açar — ancak **"anahtarsız" = "ağsız" değildir**: kasa kilitliyken dışarı çıkış olmaz, fakat kasa açıldığı anda bu modüller dış ağa (`egress`) aktif tarama yapar. Kapalı tutmak için `strict` profilinde kalın (tekil `ENABLE_*=false` satırları her zaman baskındır). `ENABLE_CROSS_PLATFORM` profile **bağlı değildir**: yalnız görev bazlı açık operatör onayı (`with_operator_consent`) veya `.env`'de açık `ENABLE_CROSS_PLATFORM=true` açar (`CONSENT_ONLY_FLAGS`; `GET /api/brain/capabilities` → `profiles.consent_only`).
+* **4 temel yetenek** kutudan çıktığı haliyle hazırdır;
+* **+11 yetenek (toplam 15)** ilgili izin bayrağı ve açık rıza ile devreye girer;
+* **13 uzman yetenek** ek kütüphane veya dış servis bağlantısı gerektirir; kurulu değilse uydurma sonuç üretmez, açıkça yapılandırma uyarısı döner.
 
-| Grup | Yetenekler |
+| Grup | Kayıtlı Yetenek Kimlikleri |
 |---|---|
-| Toplama (sensör) | `sensor.ig.instagrapi` (Instagram) · `sensor.x.twscrape` (X) · `sensor.search.searxng` (web arama) · `sensor.web.agent_reach` · `sensor.identity.holehe` (e-posta) · `sensor.identity.maigret` (kullanıcı adı) · `sensor.identity.handle_probe` (çapraz platform: IG/FB/Threads/X/TikTok…) · `sensor.identity.phone_probe` (telefon OSINT: operatör/şebeke/mesajlaşma) · `sensor.company.harvester` · `sensor.company.people` · `sensor.company.seo` · `sensor.media.fetch` |
+| Toplama (Sensör) | `sensor.ig.instagrapi` · `sensor.x.twscrape` · `sensor.search.searxng` · `sensor.web.agent_reach` · `sensor.identity.holehe` · `sensor.identity.maigret` · `sensor.identity.handle_probe` · `sensor.identity.phone_probe` · `sensor.company.harvester` · `sensor.company.people` · `sensor.company.seo` · `sensor.media.fetch` |
 | Çıkarma | `extractor.identity.socid` · `extractor.web.crawl4ai` · `extractor.web.scrapling` · `extractor.web.trafilatura` · `extractor.text.language` · `extractor.text.translate_local` · `extractor.media.transcript` |
 | Analiz | `analyzer.media.frames` · `analyzer.media.similarity` |
 | Doğrulama | `verifier.jury.local` (yerel jüri) |
 | Sunum | `renderer.report.pdf` · `renderer.report.diagram` · `renderer.report.video` · `voice.report.script` |
 | Ses | `voice.tts.local` · `voice.stt.local` |
 
-**Bulunan adresler çöpe gitmez.** Instagram biyografisindeki link-in-bio adresleri
-(Linktree/beacons/X/Threads…) ve X gönderi **ve** biyografi metinlerindeki
-adresler `target_profile.detected_urls` alanına çıkarılır
-(`agent_core/services/platform_registry.py::detected_profile_urls`), OSINT
-kullanıcı-adı yoklamasının bulgularıyla
-`agent_core/services/deep_url_cables.py::merge_detected_profile_urls` içinde
-birleşir ve **derin taramaya** verilir. Profil olmayan adres (haber sitesi,
-YouTube videosu) elenir — yanlış hedefe tarama yok.
+---
 
-**Gönderi tavanı tek yerden:** `PINEAL_IG_MAX_POSTS` (varsayılan **48**, üst
-sınır 200) hem Playwright hattını hem `instagrapi` ikinci kaynağını bağlar;
-sabit 12/20 tavanı kalmadı. Sayfalama kaydırma + `page_info.end_cursor` ile
-ilerler, tavan operatörün kararıdır.
+## 8 · Güvenlik, Gizlilik ve Dört Temel Kilit
 
-**Üçüncü taraf OSINT iddiası kanıt değildir.** `holehe` isabetleri
-`epistemic_type="inference"` + `verification="unverified_third_party"` olarak
-işaretlenir; tarama hata oranı yüksekse `reliability="low"` yazılır ve
-"kayıtlı değil" iddiası yalnız **sıfır hatada** üretilir
-(`agent_core/capabilities/adapters_osint.py`).
+| Kilit | Ne Sağlar? |
+|---|---|
+| **Kasa Kilidi (`vault`)** | Yetki anahtarı açılmadan dışarıya tek bir tarama veya model isteği çıkmaz. |
+| **18+ ve Çocuk Koruma Kilidi (`MinorGate`)** | Reşit olmayan hedeflere yönelik işlemler kesin olarak durdurulur (`agent_core/safety/minor_gate.py`). |
+| **Açık Rıza Kilidi (`subject_consent`)** | Bireysel hedef incelemelerinde 18+ ve KVKK açık rıza beyanı olmadan işlem başlatılmaz. |
+| **Kanıt ve Alıntı Dürüstlüğü** | Kanıt yoksa sonuç uydurulmaz; tırnak içi alıntılar kaynak metne karşı denetlenir (`quote_guard`). |
+
+Ayrıca bir görev silindiğinde ham görev dosyasının yanında kristal hafıza, değişim geçmişi, anlamsal bellek satırları ve sahiplik kayıtları kalıntısız temizlenir; çoklu operatör kullanımında her operatörün hafızası ve kuralları birbirinden izole edilir.
 
 ---
 
-## 8 · Güvenlik: dört kilit
+## 9 · Kurulum ve Çalıştırma
 
-| Kilit | Ne yapar | Kod |
-|---|---|---|
-| **Kasa (vault)** | Anahtar girilmeden dışarı **tek bir** OSINT/kazıma isteği çıkamaz. Kasa girilince anahtar `set_key(..., unlock_live=True)` ile canlı LLM çağrıları da açılır. | `backend/api.py:3608` (`_check_vault_interlock`) · `llm_gateway.py:1412` (`set_key`) |
-| **Çocuk kilidi** | Yaş tahmini yapılmaz; operatör beyanı varsa araştırma fail-closed durur. | `agent_core/safety/minor_gate.py` · `/api/minor/*` |
-| **Fail-closed kanıt** | Veri/kanıt yoksa iddia üretilemez; kanal dürüstçe kapanır. | `InsufficientEvidenceError` |
-| **Egress politikası** | Her dış çağrı yetenek omurgasından geçer; kapı kapalıyken "çalışıyor" denmez. | `agent_core/capabilities/policy.py` |
+### Önerilen Kurulum (Tek Komutla Konteyner)
 
-**Kapıların açılması (kilit değil, izin):** X ve Instagram sensörleri ile çapraz
-platform yoklaması varsayılan olarak **kapalıdır**. Operatör
-`POST /api/scraper/authorize-alternative` ile o görev için onay verdiyse
-(`cross_platform` / `public_web_search`), onaya bağlı kapılar
-(`ENABLE_CROSS_PLATFORM`, `ENABLE_X_SENSOR`, `ENABLE_IG_SECONDARY`) **yalnız o
-görevde** açılır — kural tek yerde: `agent_core/capabilities/state.py::with_operator_consent`.
- `.env`'de bir bayrak **açıkça `false`** yazılıysa onay onu ezmez; kasa ve hız
-kapıları hiçbir koşulda gevşemez. Onay yoksa sensör `policy:gate_disabled`
-der — bunu "bozuk" diye yutturmaz.
-
----
-
-## 9 · Nasıl çalıştırılır
-
-**Windows'ta** (tek tık): depodaki `baslat.bat`.
-
-**Docker ile** (Windows/Linux/macOS):
+Canlı kullanım için önerilen birincil yöntem konteyner kurulumudur (güvenlik kilitleri ve tarayıcı bileşenleri hazır gelir):
 
 ```bash
 docker compose up --build -d
 ```
 
-**Elle (geliştirici):**
+### Geliştirici Kurulumu (Yerel Ortam)
 
 ```bash
 python3 -m venv .venv
@@ -199,195 +174,116 @@ pip install -r requirements.lock
 
 cd frontend
 npm ci
-npm run build                    # üretilen arayüzü hazırlar
-```
+npm run build
+cd ..
 
-**Çalıştır:**
-
-```bash
 .venv/bin/python -m uvicorn backend.api:app --host 0.0.0.0 --port 8000
 ```
 
-Sonra tarayıcıda `http://localhost:8000` (ya da `frontend` klasöründe
-`npm run dev` → `http://localhost:1420`).
-
-**İlk yapılacak şey: kasa.** Uygulamadaki kasa mandalına **9Router anahtarını**
-gir (adres varsayılan olarak `http://127.0.0.1:20128/v1`). Anahtar girilene kadar
-canlı LLM çağrıları kapalıdır ve Aspasia dürüstçe "bağlantı çalışmıyor" der.
-Anahtarı `.env` ile de verebilirsin (`NINEROUTER_API_KEY`). Küçük tuzak: 9Router
-kipinde kasa anahtarı `sk-pineal` önekiyle başlamalıdır; normal `sk-...` anahtar
-kasadan girilirse 9Router yolu seçilmez (ayrıntı: [RUNBOOK.md](RUNBOOK.md) M-3).
-
-Ayrıntılı kurulum, port haritası ve canlıya alma kontrol listesi:
-**[GO_LIVE.md](GO_LIVE.md)** · operasyon el kitabı: **[RUNBOOK.md](RUNBOOK.md)**.
+Ardından tarayıcıda `http://localhost:8000` adresini açın. İlk adımda üst bardaki **Ayarlar / Kasa** bölümünden bağlantı anahtarınızı girerek kasayı açın (9Router kullanıyorsanız anahtar `sk-pineal` önekiyle başlamalıdır; ayrıntılar için [RUNBOOK.md](RUNBOOK.md) ve [GO_LIVE.md](GO_LIVE.md) belgelerine bakabilirsiniz).
 
 ---
 
-## 10 · Aspasia'ya neler sorabilirsin
+## 10 · Sohbet Masasına (Aspasia) Neler Sorabilirsiniz?
 
-Kokpitin sol altındaki CRT terminali (veya `POST /api/aspasia/chat`) doğal dille
-konuşur. Örnekler:
+Ekranın sohbet bölümünden doğal Türkçe ile hem mevcut inceleme hakkında soru sorabilir hem de yeni işlem başlatabilirsiniz:
 
-- "Şu an ne oluyor, hangi ajan çalışıyor?"
-- "Bu profil ne ilgileniyor, kanıtları ne?"
-- "Toplanan bilgi hangi ajandan geldi?"
-- "Son LLM çağrısı hangi modele gitti, ne kadara mal oldu?"
-- "Hangi kanal çalışmıyor, neden?"
-- "Kasa kilitliyken ne yapılabiliyor?"
+* *"Şu an hangi adım çalışıyor?"*
+* *"Bu profilde öne çıkan ilgi alanları ve kanıtları neler?"*
+* *"Toplanan bulgular hangi kaynaktan geldi?"*
+* *"Hangi özellikler şu an kapalı ve neden?"*
 
-Cevaplar **canlı veriden** gelir; ölçüm yoksa "bilmiyorum + sebep" der.
-
-Kontrol döngüsünü tek komutta kanıtlamak için:
-
-```bash
-python scripts/verify_command_loop.py --url https://instagram.com/KULLANICI/
-```
-
-Bu betik canlı komut → görev → ajan → kanıt → çağrı izi zincirini **gerçek API'ye
-karşı** koşturur ve ham çıktıyı basar: `0` kanıtlandı · `1` döngü kırık (sebeple) ·
-`2` ön koşul sağlanmadı · `Ctrl-C` → "DOĞRULANMADI".
+Yanıtlar yalnızca gerçek görev kayıtlarından üretilir; veri yoksa tahmin yürütülmez.
 
 ---
 
 ## 11 · API yüzeyi (86 HTTP ucu + 1 WebSocket)
 
-> Sayım biçimi: **86 = path+metot çifti** (`backend.api.app.routes` içindeki `/api`, `/v1`, `/health`). **84 benzersiz yol**. Fark iki yoldan gelir: `/api/vault/status` hem `GET` (durum) hem `POST` (kilit aç/kapa), `/api/tasks/{task_id}` hem `GET` hem `DELETE` kabul eder. Ses uçları ayrı bir gruptan bağlandığı için OpenAPI şemasında daha fazla satır görünebilir; el kitabı `app.routes` sayımını esas alır.
+> Teknik referans sayımı: `backend.api.app.routes` içinde **86** yol+metot çifti (**84** benzersiz yol) ve canlı akış için `WS /ws/{client_id}` bulunur.
 
-| Alan | Uçlar | Ne yapar |
+| Alan | Başlıca Uçlar | Açıklama |
 |---|---|---|
-| **Aspasia** | `/api/aspasia/chat` · `/api/aspasia/command` · `/api/aspasia/state` | Konuşma · komut+görev · denetim görünümü (kayıtlı ajanlar, görev durumu, bütçe, kota, anomali, **çağrı izi**) |
-| **Komutan & Dağıtım** | `/api/commander/dispatch` · `/api/commander/inject` · `/api/commander/phone-probe` | Herhangi bir ajana serbest görev verme + canlı düşünce zinciri (CoT), ikiz hesap/kanıt mühürleme ve telefon OSINT yoklaması |
-| **Görev** | `/api/initiate` · `/api/tasks` · `/api/tasks/{id}` (sil) · `/api/tasks/{id}/…` (cancel, halt, resume, graph, changes, memory, support) · `/api/executor/intervene` | Görevi başlat, durdur, sürdür, gözlemle, müdahale et |
-| **Kasa & güvenlik** | `/api/vault` · `/api/vault/status` · `/api/vault/lock` · `/api/vault/unlock` · `/api/minor/case` · `/api/minor/clear` · `/api/minor/state` | Anahtar yönetimi, canlı kapılar, çocuk kilidi |
-| **Herkese açık vitrin** | `/api/public/demo-reports` · `/api/public/demo-reports/{id}` · `/api/public/notice` | **Token istemez**, yalnız `GET`. 2 SENTEİTİK örnek rapor + sorumluluk reddi/kullanım koşulları. Ziyaretçi 401 görmeden ürünün çıktısını okur; gerçek görev/veri içermez |
-| **Tarayıcı** | `/api/browser/*` (open, click, type, press, shot, state, save, back, close) | Playwright oturumu üzerinden gerçek sayfa gezinme |
-| **Yetenek uçları** | `/api/company/*` · `/api/jury/*` · `/api/language/*` · `/api/media/*` · `/api/report/*` · `/api/mcp/status` · `/api/calibration/*` · `/api/scraper/authorize-alternative` | Kurum taraması, yerel jüri, dil, medya, rapor, MCP, kalibrasyon — her biri durum ucuyla "gerçekten yapılabiliyor mu" bilgisini verir. `authorize-alternative` ayrıca onaya bağlı sensör kapılarını (X/IG/çapraz) **o görev için** açar |
-| **Mobil** | `/api/mobile/coach` | Android koç sohbeti: istem **sunucuda** kurulur, yanıt tek ağ geçidinden geçer; cihazda LLM anahtarı durmaz, istemci kendi sistem istemini gönderemez |
-| **Tanılama** | `/health` · `/api/telemetry` · `/api/telemetry/taste` · `/api/agents/status` · `/api/memory/…` · `/api/dialogue/sessions` · `/api/experimental/*` | Sağlık, yetenek tablosu, ajan durumu, hafıza, oturumlar, deneysel hatlar |
-| **OpenAI uyumlu** | `/v1/models` · `/v1/chat/completions` | OpenAI istemcileriyle birebir konuşma |
-| **Canlı akış** | `WS /ws/{client_id}` | `snapshot_update` (her an durum) ve `result` (görev sonu + kanıt zinciri) |
+| **Aspasia** | `/api/aspasia/chat` · `/api/aspasia/command` · `/api/aspasia/state` | Doğal dil sohbeti, komut doğrulama ve çalışma durumu |
+| **Komutan & Dağıtım** | `/api/commander/dispatch` · `/api/commander/inject` · `/api/commander/phone-probe` | Tekil ajan çalıştırma, kanıt ekleme ve açık rızalı telefon kontrolü |
+| **Görev Yönetimi** | `/api/initiate` · `/api/tasks` · `/api/tasks/{id}` · `/api/tasks/{id}/…` | Görev başlatma, izleme, müdahale ve kalıntısız silme |
+| **Kasa & Güvenlik** | `/api/vault/*` · `/api/minor/*` · `/api/target/preflight` | Yetki kasası, 18+ koruma kilidi ve ön uygunluk kontrolü |
+| **Herkese Açık Vitrin** | `/api/public/demo-reports` · `/api/public/demo-reports/{id}` · `/api/public/notice` | Giriş gerektirmeyen 2 **SENTETİK** örnek rapor ve yasal aydınlatma metni |
+| **Yetenek & Yardımcı Uçlar** | `/api/company/*` · `/api/jury/*` · `/api/language/*` · `/api/media/*` · `/api/report/*` · `/api/browser/*` | Sınırlı alan adı yüzey kontrolü, yerel jüri, dil, medya, rapor ve canlı tarayıcı |
+| **Mobil & Uyumluluk** | `/api/mobile/coach` · `/v1/models` · `/v1/chat/completions` | Mobil koç köprüsü ve standart sohbet istemcisi uyumu |
+| **Canlı Akış** | `WS /ws/{client_id}` | Anlık ilerleme (`snapshot_update`) ve sonuç (`result`) bildirimi |
 
 ---
 
-## 12 · Bu sürümde ne yeni (P0 → P8)
+## 12 · Sürüm Özeti (Temel Aşamalar)
 
-| Faz | Ne değişti (kısa) |
+| Aşama | Özet |
 |---|---|
-| **P0** | Güvenlik kapılarının fail-closed düzeltmeleri; "çalışır gibi yapan" kod tespiti |
-| **P1** | Profil derinleştirme: bulunan URL'ler artık otomatik olarak doğru yeteneğe gider |
-| **P2** | Çapraz profilleme: 4 deterministik sinyal, her eşleşme `EvidenceItem` |
-| **P3** | Lilith hat dışı (CLI-only) — kanıt zincirine karışmaz |
-| **P4** | Mühür/kanıt kaydı düzeltmeleri; reddedilen taramalar da kayda bağlanır |
-| **P5** | Kapanış denetimi: her düzeltmenin testi + revert-doğrulama kırmızıya döner |
-| **P6** | Ölü kod dedektörü (`scripts/dead_code_audit.py`, CI'da kapı); 12 ölü arayüz dosyası silindi; 14 kayıtlı ajanın tamamı canlı |
-| **P7** | Aspasia komut döngüsü (`/api/aspasia/command`) + **ilk canlı kontrol paneli** + çağrı kimliği bağı |
-| **P8** | Panelin "en donanımlı" sürümü (6 blok, filtre, ajan detayı, kanıt zinciri gruplama), çağrı izi **sayfalaması**, `scripts/verify_command_loop.py` doğrulayıcısı, `api.py` satır tavanı 5772 → **5760** |
-| **P9** | README baştan yazıldı (15 bölüm, düz dil) + `docs/envanter.html` sisteme bağlandı + `tests/unit/test_readme_claims.py` sayıları koddan ölçer |
-| **P10** | Çapraz arama **kablosu**: IG bio ve X gönderi/biyografi adresleri `detected_urls` → derin tarama; operatör onayı X/IG sensörlerini o görev için açar; `holehe` iddiaları `inference` olarak etiketlendi; tek IG gönderi tavanı (`PINEAL_IG_MAX_POSTS`); Android koç sohbeti sunucuya taşındı (`/api/mobile/coach`); noktalı modül yoklaması (`agent_core/utils/optional_deps.py`) |
+| **P0 – P5** | Güvenlik ve açık rıza kapıları, çoklu platform bağlantı çözümleme, çapraz sinyal eşleştirme, Lilith CLI-only ayrımı ve kanıt mührü |
+| **P6 – P10** | Ölü kod bekçisi, Aspasia komut ve denetim döngüsü, doğrulanan belge sayaçları ve telefon/kullanıcı adı bağlantı hatları |
+| **M0 – M2 (Güncel)** | Açık rıza ve mimari sözleşme eşitliği, 5 aşamalı çalışma zamanı denetimi, yapılandırılmış Türkçe örnek rapor vitrini, sadeleştirilmiş sol menü, kalıntısız görev silme, çoklu operatör izolasyonu ve genelleştirilmiş alıntı denetimi |
 
-Ayrıntılı kayıt: **[CHANGELOG.md](CHANGELOG.md)** · dokümanlar:
-`docs/reports/` (4 dosya: API bölme planı, JULES denetimi, release kanıtı, REMEDIYASYON kılavuzu).
+Ayrıntılı geçmiş için **[CHANGELOG.md](CHANGELOG.md)** ve **[docs/reports/RELEASE_EVIDENCE.md](docs/reports/RELEASE_EVIDENCE.md)** belgelerine bakabilirsiniz.
 
 ---
 
 ## 13 · Durum tablosu: ölçülen çalışma ↔ DOĞRULANMADI
 
-**ÖLÇÜLEBİLDİ (gerçekten koşturuldu, çıktısı görüldü):**
+**ÖLÇÜLEBİLDİ (otomatik test ve çalışma zamanı denetimiyle doğrulandı):**
 
 | Ne | Ölçüm |
 |---|---|
-| API ayakta | `/health` → **200** · `/api/telemetry` → **200** (28 yetenek) |
-| Kayıtlı ajanlar | `/api/aspasia/state` → **14** ajan (kayıtlı `executor.agents`; `ENABLE_INTERPRETER=true` ile +1 opsiyonel `interpreter`) |
-| Kasa kilidi | Kilitliyken `POST /api/initiate` → **423 VAULT_LOCKED** |
-| WebSocket akışı | Yerel istemciyle **63 kare** alındı |
-| Test tabanı | CI'ın kendi komutu (`pytest -q --cov=agent_core --cov=backend --cov-fail-under=80`) → **3298 passed, 6 skipped, 2 xfailed**, kapsam **%85.86** |
-| Kod kalitesi | `ruff check .` → **All checks passed!** · `npm run check` → **0 hata / 0 uyarı** · `npm test` (vitest sözleşme testleri) → **6/6** · `npm run build` → ✓ |
-| Denetim bekçileri | `audit_regression.py` → **✓ BEKÇİ GEÇTİ** · `dead_code_audit.py` → **0/0/0/0/0/0/0** (C1/C1b/C2/C3/C4/C5/C6) |
-| Ölçülebilir ilerleme | `backend/api.py` **5493** satır (tavan 5760) |
-| Revert-doğrulama | `scripts/revert_verification_p9.py` → **8/8** düzeltme geri alınınca test kırmızıya döner (her koşum dosyayı `finally` ile geri yükler). Eski dönem betikleri (p0–p4, p8) 2026-11-23 temizliğinde kaldırıldı; hiçbir test ya da CI adımı onları kullanmıyordu |
-| Komut döngüsü | `scripts/verify_command_loop.py` → erişilemeyen API'de `rc=2` + sebep; kırık döngüde `rc=1` + sebep |
-| Onay kablosu | Onay yok → `sensor.ig.instagrapi` / `sensor.x.twscrape` **`policy:gate_disabled`**; onay var → kapı **açık**, dürüst sebep `dependency_missing:*` (birim testi, sahte çalıştırıcı) |
-| Bio/gönderi adres kablosu | Sahte `twscrape` → `bio` → `x_target_profile_update` → `detected_urls` → `merge_detected_profile_urls` zinciri uçtan uca koşuyor (çevrimdışı) |
-| IG gönderi tavanı | Ham HTML yolunda 20 sahte gönderi → **20 post**; `PINEAL_IG_MAX_POSTS=5` → **5 post** (sabit 12 yok) |
-| Ajan rotası | `CognitiveRouter` rota seti koşula bağımlıdır (hedef/kullanıcı kanıtı, goal seti, görsel kanıt); kayıtlı 14 ajanın tamamı varsayılan rotada koşmaz — rota **hedef/kullanıcı/görsel-kanıt koşullarına** göre daralır |
-| 28 yetenek erişilebilir | `availability()` 28/28 **istisnasız** yanıt verdi (5 açık: socid, dil, handle_probe, phone_probe, rapor metni; 23'ü kapı/bağımlılık sebebiyle kapalı). Her kimliğin adaptör dışı çağrı yeri var; 3 web çıkarıcısı `WEB_EXTRACTION_ORDER` zinciriyle çağrılıyor (`web_research.py`) |
+| Sunucu ve sağlık kapıları | `/health` → **200** · `/api/telemetry` → **200** (28 yetenek) · üretim modunda şifresiz ve harcama tavansız açılış reddedilir |
+| Kayıtlı ajanlar | `/api/aspasia/state` → **14** görev ajanı (`ENABLE_INTERPRETER=true` ile +1 isteğe bağlı `interpreter`) |
+| Kasa ve açık rıza kilidi | Kasa kilitliyken `POST /api/initiate` → **423 VAULT_LOCKED**; rıza beyanı yokken **451 CONSENT_REQUIRED** |
+| Test ve kalite kapıları | Arka uç: **3319 passed, 8 skipped, 2 xfailed** (`pytest`) · Ön yüz: **36/36** (`vitest`), `svelte-check` **0 hata / 0 uyarı**, üretim derlemesi başarılı · `ruff check .` temiz |
+| Denetim bekçileri | `audit_regression.py` → **✓ BEKÇİ GEÇTİ** · `dead_code_audit.py` → **0** ölü modül/fonksiyon/bileşen |
+| Monolit sınırı | `backend/api.py` **5601** satır (tavan 5907; yeni uçlar `backend/routes/` modüllerinde tutulur) |
+| Revert-doğrulama | `scripts/revert_verification_p9.py` → **8/8** düzeltme geri alındığında ilgili test kırmızıya döner ve dosya otomatik geri yüklenir |
+| Çoklu operatör & silme | `DELETE /api/tasks/{id}` ham görev, kristal hafıza, değişim kaydı, anlamsal bellek, kontrol noktası ve sahiplik izlerini sıfır kalıntıyla siler; operatör ad alanları birbirinden izoledir |
 | Çağrı yeri olmayan uçlar | 84 benzersiz HTTP yolu: **66**'sı UI/edge worker'dan, **81**'si testlerden çağrılıyor; **1**'sinin çağrı yeri yok (`/api/tasks/{task_id}/changes`). Ölçüm `tests/unit/test_http_endpoint_call_sites.py` ile kilitli |
-| Panelin görsel doğrulaması | Headless Playwright Chromium (`chrome-win64`) ile 1920×1080 çözünürlükte tam ekran görüntüsü alındı (`cockpit_live_visual.png`), pikselleriyle kanıtlandı |
 
 **DOĞRULANMADI (sebebiyle):**
 
 | Ne | Sebep |
 |---|---|
-| Canlı 9Router ile tam komut döngüsü (niyet → görev → 9 ajan → **canlı kanıt zinciri**) | Sandbox'tan `127.0.0.1:20128` erişilemiyor (HTTP 000) → komut dürüstçe reddedildi |
-| Canlı Instagram / X kazıma | Egress kapalı + Canlı hesap oturumu doğrulanmadı |
-| Canlı bio linki → derin tarama | Egress kapalı; zincir yalnız **sahte sensörle** (çevrimdışı birim testi) doğrulandı — canlı hesapta görülmedi |
-| Canlı X akışı (`twscrape`) | Hesap havuzu boş → dürüst `no_session_pool`; operatör hesabı eklenmeden X kazıması çalışmaz |
-| Canlı `socid`, canlı arama→derin tarama zinciri | Egress kapalı |
-| `ENABLE_*` bayraklarının tamamı açık hâli | Kapılar kapalı tutuldu (görev talimatı) |
-| Kasa anahtarının diskte şifrelenmesi | **Şifreleme YOK**: `.pineal_vault.json` düz JSON'dur (gitignore'da, uygulama yazmaz; operatör koyar). `repr=False` + log redaksiyonu anahtarı loglara sızdırmaz, `/api/vault/status` yalnız boolean döner. Kasa bir **yetki mandalı**dır, sır kasası değil |
-| Atlanan 6 testin kapanması | 4'ü `requirements-retina.txt` paketleri (trafilatura/scrapling/twscrape/instagrapi) CI'da kurulmadığı için, 1'i PIL dolu/None dalı, 1'i open-interpreter opsiyonel katmanı. **2 xfail**: TikTok `tag` rezervi ve `t.me/s` önizlemesi — platform-bazlı rezerv tablosu P10'a devredildi |
+| Canlı 9Router ile uçtan uca gerçek model koşusu | Yalıtılmış test ortamından yerel `127.0.0.1:20128` servisine bağlantı yok; canlı koşu operatör ortamında yapılır |
+| Canlı Instagram / X oturumlu kazıma | Dış ağ erişimi ve canlı platform oturumu operatör ortamına bağlıdır |
+| Canlı X (`twscrape`) hesap havuzu akışı | Operatör hesap havuzu eklenmeden `no_session_pool` döner; sahte veri üretilmez |
+| Tam kapsamlı kurumsal itibar ve şirket analizi | Henüz ürünleştirilmedi; mevcut `sensor.company.*` uçları yalnızca temel alan adı yüzey kontrolü yapar |
+| Kasa dosyasının disk üzerinde şifrelenmesi | `.pineal_vault.json` bir sır kasası değil, yerel yetki mandalıdır; sürüm kontrolüne girmez ve günlüklerden maskelenir |
 
 ---
 
-## 14 · Depo haritası
+## 14 · Depo Haritası
 
-| Klasör | İçinde ne var |
+| Klasör | İçeriği |
 |---|---|
-| `backend/` | HTTP + WS yüzeyi (`api.py` 5493 satır), uç modülleri (`routes/`), servisler (`services/`), güvenlik (`security/`) |
-| `agent_core/` | Çekirdek: görev yürütücü, ajanlar, 7 dalga motoru, yetenek omurgası, hafıza, gölge hat |
-| `frontend/src/` | Svelte 5 arayüzü: birleşik kokpit (`UnifiedPinealCockpit.svelte` + `components/cockpit/` altındaki 15 modüler çalışma alanı/pencere) + telemetri panosu + destek paneli |
-| `rust_core/` | Deneysel, opsiyonel Rust çekirdek (CI'da ayrı derlenir, ürün yoluna bağlı değildir) |
-| `android/` | Ayrı yayın döngülü Kotlin/Compose mobil istemci (koç sohbetinde `POST /api/mobile/coach` köprüsünü dener, CI'da lint + birim testi + assemble) |
-| `functions/` · `worker.ts` | Cloudflare Pages/Workers `/api` ve `/ws` edge vekilleri |
-| `tests/` | 306 test modülü (birim + entegrasyon) |
-| `scripts/` | Denetim ve doğrulama araçları: ölü kod denetimi, regresyon bekçisi, envanter üreteci, revert doğrulamaları, 9Router ön kontrolü |
-| `docs/` | Tüzük, sözleşmeler, mimari, aktif sözleşmeler ve **tam envanter sayfası** |
-| `config/` | Yönlendirme, sağlayıcı kataloğu, karar yapılandırması, RTK politikası |
+| `backend/` | Sunucu yüzeyi (`api.py` ve `routes/` modülleri), servisler ve güvenlik katmanı |
+| `agent_core/` | Görev yürütücü, 14 görev ajanı, 7 dalga motoru, 28 yetenek omurgası ve bellek servisleri |
+| `frontend/src/` | Birleşik çalışma ekranı (`UnifiedPinealCockpit.svelte` ve `components/cockpit/` altındaki 15 modüler ekran/pencere) |
+| `rust_core/` | İsteğe bağlı yardımcı Rust çekirdeği |
+| `android/` | Ayrı yayın döngülü mobil istemci (`POST /api/mobile/coach` sunucu köprüsünü kullanır) |
+| `functions/` · `worker.ts` | Kenar sunucu yönlendirme vekilleri |
+| `tests/` | 306 test modülü (birim, entegrasyon, güvenlik ve sözleşme testleri) |
+| `scripts/` | Envanter üreteci, ölü kod denetçisi, regresyon bekçisi ve doğrulama araçları |
+| `docs/` | Tüzük, mimari belgeler, denetim raporları ve tam dosya envanteri |
+| `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
 826 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
-ile yenilenir, CI `--check` ile bayatlamayı yakalar.
+ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
-**Ayrıca:** [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) ·
-[GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)
+**İlgili Belgeler:** [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)
 
 ---
 
-## 15 · Testler ve kalite kapıları
+## 15 · Kalite ve Doğrulama Komutları
 
 ```bash
-.venv/bin/python -m pytest tests -q --cov --cov-fail-under=80   # 3298 passed
+.venv/bin/python -m pytest tests -q --cov --cov-fail-under=80   # 3319 passed
 .venv/bin/ruff check .                                           # temiz
-cd frontend && npm run check && npm run build                    # 0/0 + derleme
+cd frontend && npm test && npm run check && npm run build        # 36/36 test + derleme
 .venv/bin/python scripts/dead_code_audit.py                      # ölü kod yok
-.venv/bin/python scripts/audit_regression.py                     # 24 denetim bulgusu bekçisi
-
-# Revert-doğrulama: 43/43 (p0 7 · p1 6 · p2 3 · p3 4 · p4 5 · p8 10 · p9 8)
-for s in 0 1 2 3 4 8 9; do .venv/bin/python scripts/revert_verification_p$s.py || exit 1; done
+.venv/bin/python scripts/audit_regression.py                     # denetim bekçisi
+.venv/bin/python scripts/revert_verification_p9.py               # 8/8 revert kilidi
 ```
-
-Revert betikleri **kirli ağaçta koşmayı reddeder** ve dosyayı `finally` ile geri
-yükler; `tests/unit/test_revert_verification_contract.py` aradıkları metin
-README'den/koddan koptuğunda ya da hedef test silindiğinde kırmızıya döner —
-kanıt sessizce çürüyemez.
-
-CI (`.github/workflows/ci.yml`) bunları ve ayrıca envanter tazeliliğini, sağlayıcı
-kataloğunu, svelte tip kontrolünü, sözleşme testlerini (`npm test`), smoke testini,
-Rust ve Android derlemesini çalıştırır.
-
-**Kanlı ayrıntı — koşmayan kapı yok:** `9Router Preflight Verification` işi
-operatörün makinesindeki hub'ı (`127.0.0.1:20128`) doğrular; barındırılan runner
-oraya ulaşamaz. Kayıtlı self-hosted runner olmadığı için 2026-10-23'teki üç koşu
-`queued` kalıp **hiç çalışmadı**. Bu yüzden zamanlanmış tetik kaldırıldı: kapı
-artık elle (`workflow_dispatch`, hub'ın yanındaki runner'dan) ya da doğrudan
-`python scripts/preflight_9router.py` ile koşar ve hub erişilemezse **exit 1**
-(fail-closed). Sözleşmesi `tests/unit/test_preflight_runner_contract.py` içinde.
-
-**Fiyat bekçisi neden "rejim" konuşuyor:** `deepseek/deepseek-v4-pro` iki günde
-$0.2088–$0.95526 aralığında on bir ayrı fiyat okudu (her okumada çıktı = girdi ×2).
-Tek bir pini kovalamak yakınsamıyordu; kapı artık (a) bilinen bir ölçülmüş durumu,
-(b) ±%2 bandını, (c) **gözlenen rejim içinde ve girdi/çıktı oranı gözlenmiş
-oranlarla uyumlu** fiyatı kabul eder; rejim dışı ya da oranı bozuk fiyat yine
-`FAIL:` eder. Kalan risk adıyla yazılı: rejim içindeki büyük bir gerçek fiyat
-hareketi ayırt edilemez (aynı aralıktaki her değer zaten kotasyon olarak gözlendi);
-sınırlar `tests/unit/test_openrouter_catalog_contract.py` ile donduruldu.
