@@ -100,7 +100,12 @@ class EvidenceIdempotencyConflict(ValueError):
 
 
 def _store_evidence(entry: dict, key: str, mem_path: str | None = None) -> None:
-    mem_path = mem_path or os.path.join(".pineal_memory", "learnings.json")
+    if mem_path is None:
+        from agent_core.utils.operator_scope import active_operator_namespace
+
+        op_ns = active_operator_namespace()
+        fname = f"learnings_{op_ns}.json" if op_ns else "learnings.json"
+        mem_path = os.path.join(".pineal_memory", fname)
     os.makedirs(os.path.dirname(mem_path) or ".", exist_ok=True)
     with locked_learnings(mem_path):
         existing = []
@@ -214,7 +219,15 @@ def register_commander_routes(
                 executor = get_executor(payload.client_id)
                 mem_dir = getattr(getattr(executor, "memory", None), "storage_path", None)
                 if mem_dir:
-                    dest = os.path.join(str(mem_dir), "learnings.json")
+                    injector = getattr(executor, "injector", None)
+                    if injector is not None and hasattr(injector, "resolve_path"):
+                        dest = injector.resolve_path(str(mem_dir))
+                    else:
+                        from agent_core.utils.operator_scope import active_operator_namespace
+
+                        op_ns = active_operator_namespace()
+                        fname = f"learnings_{op_ns}.json" if op_ns else "learnings.json"
+                        dest = os.path.join(str(mem_dir), fname)
                     await asyncio.to_thread(_store_evidence, dict(entry), key, dest)
                     applied = True
                 bucket = getattr(executor, "injected_evidence", None)

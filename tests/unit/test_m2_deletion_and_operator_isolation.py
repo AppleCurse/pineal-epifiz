@@ -269,3 +269,55 @@ def test_audit_narrative_quotes_flags_unverified_inline_quotes():
     assert audit["verified_count"] == 1
     assert audit["unverified_count"] == 1
     assert "kripto borsasında kaldıraçlı işlem yapıyorum" in audit["unverified_quotes"]
+
+
+def test_commander_inject_isolates_learnings_per_operator(tmp_path: Path, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from backend.routes.commander import register_commander_routes
+
+    monkeypatch.chdir(tmp_path)
+    mem_dir = tmp_path / "room_mem"
+    mem_dir.mkdir(parents=True)
+
+    class _StubMem:
+        storage_path = str(mem_dir)
+
+    class _StubExec:
+        def __init__(self):
+            self.memory = _StubMem()
+            self.injector = MemoryInjector(memory_path=str(mem_dir / "learnings.json"))
+            self.injected_evidence = []
+
+    exec_alpha = _StubExec()
+    exec_beta = _StubExec()
+    execs = {"room-a": exec_alpha, "room-b": exec_beta}
+
+    app = FastAPI()
+    register_commander_routes(
+        app,
+        rate_limit=lambda *_: True,
+        rate_identity=lambda *_: "local",
+        gateway_provider=lambda: None,
+        get_executor=lambda cid: execs[cid],
+    )
+    client = TestClient(app)
+
+    with as_principal("operator_alpha"):
+        res = client.post(
+            "/api/commander/inject",
+            json={
+                "client_id": "room-a",
+                "evidence_type": "note",
+                "evidence_value": "Alpha özel saha notu",
+            },
+        )
+        assert res.status_code == 200
+        assert "Alpha özel saha notu" in exec_alpha.injector.fetch_active_rules()
+
+    with as_principal("operator_beta"):
+        assert "Alpha özel saha notu" not in exec_beta.injector.fetch_active_rules()
+        assert not (mem_dir / "learnings.json").exists()
+        assert (mem_dir / "learnings_operator_alpha.json").exists()
+

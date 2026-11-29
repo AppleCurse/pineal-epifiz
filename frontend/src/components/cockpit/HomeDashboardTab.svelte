@@ -81,6 +81,8 @@
   let guideStep: 1 | 2 | 3 = 1;
   let logsOpen = false;
   let manualOpen = false;
+  let expertPanelsOpen = false;
+  let pillarsPreviewOpen = false;
 
   onMount(() => {
     try {
@@ -131,8 +133,37 @@
   $: shadowProfile = $taskStatus?.shadow_profile || null;
   $: osintFootprint = $taskStatus?.osint_footprint || null;
   $: resonanceCalc = $taskStatus?.resonance_calc || $taskStatus?.reso || null;
+  $: lifeRupture = $taskStatus?.life_rupture || null;
   $: evidenceChain = Array.isArray($taskStatus?.evidence_chain) ? $taskStatus.evidence_chain : [];
   $: channelStatusList = Array.isArray($taskStatus?.channel_status) ? $taskStatus.channel_status : [];
+  $: hasAnyPillarData = PILLARS.some((p) => getPillarHasData(p.id) || Boolean(pillarSummaries[p.id]?.hasData));
+  $: hasActiveOrLoadedTask =
+    Boolean($taskStatus?.task_id) || $isProcessing || hasAnyPillarData || evidenceChain.length > 0 || Boolean(lifeRupture);
+
+  $: if ($isProcessing || activeTaskAgentIds.length > 0) {
+    expertPanelsOpen = true;
+  }
+
+  $: if (hasActiveOrLoadedTask) {
+    pillarsPreviewOpen = true;
+  }
+
+  function lifeRuptureStatusLabel(rawStatus: string | undefined): string {
+    switch ((rawStatus || '').toUpperCase()) {
+      case 'CONFIRMED_CLUSTER':
+        return 'Doğrulanmış Değişim Kümesi';
+      case 'CANDIDATE_CLUSTER':
+        return 'Aday Değişim Kümesi';
+      case 'NO_CLUSTER':
+        return 'Belirgin Kırılma Kümesi Yok';
+      case 'INSUFFICIENT_EVIDENCE':
+        return 'Yeterli Geçmiş Gözlem Yok';
+      case 'UNAVAILABLE':
+        return 'Ölçülemedi';
+      default:
+        return rawStatus || 'Değerlendiriliyor';
+    }
+  }
 
   $: rackSlotSummary = (() => {
     const values = Object.values($agentStatuses || {});
@@ -265,6 +296,26 @@
       </div>
       {#if $taskStatus?.task_id}
         <span class="pill pill-indigo code-mono">Görev: {$taskStatus.task_id}</span>
+      {/if}
+    </div>
+
+    <div class="calm-three-step-bar" data-testid="calm-three-step-bar" aria-label="Üç adımlı kullanım sırası">
+      <div class="calm-step" class:done={Boolean(targetUrl.trim())}>
+        <span class="calm-step-badge">1</span>
+        <span>Hedefi Girin</span>
+      </div>
+      <div class="calm-step" class:done={isAdultDeclared}>
+        <span class="calm-step-badge">2</span>
+        <span>18+ ve Açık Rızayı Onaylayın</span>
+      </div>
+      <div class="calm-step" class:done={hasActiveOrLoadedTask}>
+        <span class="calm-step-badge">3</span>
+        <span>Kanıtlı Özet ve Değişimi İnceleyin</span>
+      </div>
+      {#if $vaultLocked}
+        <button type="button" class="inline-link calm-vault-link" on:click={openSettingsModal}>
+          Kasa Kilitli · Anahtar Ekle
+        </button>
       {/if}
     </div>
 
@@ -609,8 +660,16 @@
         </div>
       </section>
 
-      <!-- 12 Saha Ajanı & Model Kaynağı -->
-      <section class="card">
+      <!-- UZMAN GÖRÜNÜMÜ: AJAN RAFI + MANUEL KANIT GİRİŞİ (İlk açılışta kalabalık yaratmaması için katlanabilir) -->
+      <details class="card expert-panels-fold" data-testid="expert-home-fold" bind:open={expertPanelsOpen}>
+        <summary class="expert-fold-summary" data-testid="toggle-expert-home">
+          <span>Uzman Detayları: Ajan Rafı ve Elle Kanıt Girişi ({activeTaskAgentIds.length || FIELD_AGENTS.length} ajan)</span>
+          <span class="ag-meta">{expertPanelsOpen ? 'Daralt' : 'Görmek için tıklayın'}</span>
+        </summary>
+
+        <div class="expert-fold-body">
+          <!-- 12 Saha Ajanı & Model Kaynağı -->
+          <section class="card">
         <div class="section-head">
           <div>
             <h3 class="block-title">Analiz Ajanları ({activeTaskAgentIds.length || FIELD_AGENTS.length})</h3>
@@ -807,10 +866,42 @@
           </div>
         {/if}
       </section>
+        </div>
+      </details>
     </div>
 
-    <!-- SAĞ SÜTUN: 7 ANALİZ SÜTUNU + CANLI KANIT ZİNCİRİ -->
+    <!-- SAĞ SÜTUN: YAŞAM KIRILMASI + 7 ANALİZ SÜTUNU + CANLI KANIT ZİNCİRİ -->
     <div class="col-stack">
+      {#if lifeRupture}
+        <section class="card life-rupture-card" data-testid="life-rupture-card">
+          <div class="section-head">
+            <div>
+              <h3 class="block-title">Yaşam Kırılması &amp; Zaman İçindeki Değişim</h3>
+              <p class="section-intro">
+                Kişiyi başkalarıyla değil, kendi geçmiş gözlem çizgisiyle karşılaştırır; psikolojik teşhis veya neden iddiası üretmez.
+              </p>
+            </div>
+            <span
+              class="pill"
+              class:pill-ok={lifeRupture.status === 'CONFIRMED_CLUSTER' || lifeRupture.status === 'NO_CLUSTER'}
+              class:pill-warn={lifeRupture.status === 'INSUFFICIENT_EVIDENCE' || lifeRupture.status === 'CANDIDATE_CLUSTER'}
+            >
+              {lifeRuptureStatusLabel(lifeRupture.status)}
+            </span>
+          </div>
+          <div class="rupture-metrics">
+            <span>Bağımsız Sinyal: <strong>{lifeRupture.confirmed_independent_signal_count ?? 0}</strong></span>
+            <span>İncelenen Eksen: <strong>{lifeRupture.family_count ?? 0}</strong></span>
+            {#if lifeRupture.persistence_days != null}
+              <span>Süreklilik: <strong>{lifeRupture.persistence_days} gün</strong></span>
+            {/if}
+          </div>
+          {#if lifeRupture.decision_summary || lifeRupture.summary}
+            <p class="rupture-summary">{lifeRupture.decision_summary || lifeRupture.summary}</p>
+          {/if}
+        </section>
+      {/if}
+
       <section class="card">
         <div class="section-head">
           <div>
@@ -822,7 +913,18 @@
           {/if}
         </div>
 
-        <div class="pillars-grid">
+        {#if !hasActiveOrLoadedTask}
+          <div class="empty-state" style="margin-bottom: 10px;" data-testid="calm-empty-pillars-note">
+            Henüz başlatılmış bir inceleme yok. Yukarıdan hedefi girip <strong>ANALİZİ BAŞLAT</strong> düğmesine bastığınızda 7 inceleme alanı, yaşam kırılması özeti ve kanıt kayıtları burada otomatik açılır.
+          </div>
+        {/if}
+
+        <details class="pillars-preview-fold" data-testid="pillars-preview-fold" bind:open={pillarsPreviewOpen}>
+          <summary class="expert-fold-summary">
+            <span>{hasActiveOrLoadedTask ? '7 İnceleme Alanı Özeti' : '7 İnceleme Alanı Kartlarını Önizle'}</span>
+          </summary>
+
+        <div class="pillars-grid" style="margin-top: 10px;">
           {#each PILLARS as p}
             {@const summary = pillarSummaries[p.id]}
             {@const hasData = getPillarHasData(p.id) || Boolean(summary?.hasData)}
@@ -886,6 +988,7 @@
             </article>
           {/each}
         </div>
+        </details>
       </section>
 
       <!-- Canlı Kanıt Zinciri -->
@@ -1679,5 +1782,96 @@
     gap: 8px;
     font-size: 12px;
     color: var(--text-secondary);
+  }
+
+  .calm-three-step-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    font-size: 12.5px;
+  }
+
+  .calm-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+  }
+
+  .calm-step.done {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .calm-step-badge {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .calm-step.done .calm-step-badge {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .calm-vault-link {
+    margin-left: auto;
+    font-size: 12px;
+  }
+
+  .expert-panels-fold {
+    padding: 12px 14px;
+  }
+
+  .expert-fold-summary {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    user-select: none;
+  }
+
+  .expert-fold-body {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .life-rupture-card {
+    border-color: var(--accent);
+  }
+
+  .rupture-metrics {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+  }
+
+  .rupture-summary {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
   }
 </style>

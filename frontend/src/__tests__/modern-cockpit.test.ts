@@ -482,4 +482,57 @@ describe('Modern modular cockpit', () => {
 
     expect(companyNav?.classList.contains('active')).toBe(true);
   });
+
+  it('starts in calm 3-step view, renders Life Rupture longitudinal card on task update, and shows 3-tier capability honesty strip', async () => {
+    installFetch((path) => {
+      if (path.startsWith('/api/telemetry')) {
+        return jsonResponse({
+          capabilities: [
+            { id: 'extractor.identity.socid', available: true, reason: null },
+            { id: 'sensor.x.twscrape', available: false, reason: 'policy:gate_disabled' },
+            { id: 'sensor.company.harvester', available: false, reason: 'dependency_missing:theHarvester' },
+          ],
+        });
+      }
+      return undefined;
+    });
+
+    const { container } = render(UnifiedPinealCockpit);
+
+    const stepBar = screen.getByTestId('calm-three-step-bar');
+    expect(stepBar.textContent).toContain('Hedefi Girin');
+    expect(stepBar.textContent).toContain('18+ ve Açık Rızayı Onaylayın');
+    expect(stepBar.textContent).toContain('Kanıtlı Özet ve Değişimi İnceleyin');
+
+    const expertFold = screen.getByTestId('expert-home-fold') as HTMLDetailsElement;
+    const pillarsFold = screen.getByTestId('pillars-preview-fold') as HTMLDetailsElement;
+    expect(expertFold.open).toBe(false);
+    expect(pillarsFold.open).toBe(false);
+
+    taskStatus.set({
+      task_id: 'tsk-rupture-1',
+      status: 'completed',
+      life_rupture: {
+        status: 'CANDIDATE_CLUSTER',
+        confirmed_independent_signal_count: 2,
+        family_count: 3,
+        persistence_days: 18,
+        decision_summary: 'Son 18 günde iki bağımsız eksende paylaşım ritmi değişimi gözlendi.',
+      },
+    });
+
+    const ruptureCard = await screen.findByTestId('life-rupture-card');
+    expect(ruptureCard.textContent).toContain('Yaşam Kırılması');
+    expect(ruptureCard.textContent).toContain('Aday Değişim Kümesi');
+    expect(ruptureCard.textContent).toContain('Son 18 günde iki bağımsız eksende');
+    expect(pillarsFold.open).toBe(true);
+
+    const sysBtn = container.querySelector<HTMLButtonElement>('button[data-tab="system"]');
+    await fireEvent.click(sysBtn!);
+
+    const honestyStrip = await screen.findByTestId('capability-honesty-strip');
+    expect(honestyStrip.textContent).toContain('Doğrudan Hazır');
+    expect(honestyStrip.textContent).toContain('İzin / Kasa Bekliyor');
+    expect(honestyStrip.textContent).toContain('Ek Kurulum Gerekiyor');
+  });
 });
