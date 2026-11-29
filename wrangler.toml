@@ -14,8 +14,10 @@
 # İKİ TİP BİR ARADA OLMUYOR (ölçüldü): `pages_build_output_dir` üst düzeyde
 # dururken wrangler yapılandırmayı Pages sayıyor ve
 #   ✘ [ERROR] The name 'ASSETS' is reserved in Pages projects.
-# hatası veriyor. Bu yüzden Pages yolu AYRI dosyaya taşındı: `wrangler.pages.toml`
-# (kullanımı: npx wrangler pages deploy -c wrangler.pages.toml frontend/dist).
+# hatası veriyor; Pages ayrıca `-c` ile özel config yolunu da desteklemiyor.
+# Bu yüzden bu dosya Workers-tipi kalır; Pages dağıtımı gerektiğinde çıktı
+# dizini doğrudan argüman olarak verilir:
+#   npx wrangler pages deploy frontend/dist
 #
 # Statik çıktı : frontend/dist  (kök `npm run build` üretir)
 # Worker girişi: worker.ts — /api/* ve /ws/* davranışı functions/ altındaki
