@@ -23,7 +23,7 @@ Pineal, sağlanan sosyal profil örneğinden **kaynak alanlarını**, bu alanlar
 
 ## 2. Koddaki ajanların altı soruluk anatomisi
 
-`PinealExecutor` kayıt defterinde **13 görev ajanı** vardır. Her birinin her görevde çalıştığı anlamına gelmez: router, hedef/kullanıcı girdisine ve amaçlara göre seçim yapar; bazı adımlar ayrı executor bloklarında çağrılır. `InterpreterAgent` isteğe bağlıdır. Aspasia, DialogueManager ve Lilith ise kayıt defterindeki 13 ajanla aynı türde/aynı akışta değildir; aşağıda ayrıca belirtilir.
+`PinealExecutor` kayıt defterinde **14 görev ajanı** vardır (`13` profil/doğrulama/sentez ajanı + stüdyo/CLI için kayıtlı `lilith_growth`). Her birinin her görevde çalıştığı anlamına gelmez: router, hedef/kullanıcı girdisine ve amaçlara göre seçim yapar; bazı adımlar ayrı executor bloklarında çağrılır. `InterpreterAgent` (`ENABLE_INTERPRETER=true`) isteğe bağlıdır. Aspasia ve DialogueManager kayıt defterindeki 14 ajanla aynı akışta değildir; aşağıda ayrıca belirtilir.
 
 ### Sonuç etiketleri
 
@@ -32,7 +32,7 @@ Pineal, sağlanan sosyal profil örneğinden **kaynak alanlarını**, bu alanlar
 - **[MODEL ÇIKARIMI]** LLM'nin ürettiği sınıflama, skor, özet veya metin. Şema sayısal bir alanı sınırlasa da sayıyı gerçek dünyada kalibre etmez.
 - **[HARİCİ İDDİA KONTROLÜ]** Belirli bir iddianın arama kaynağıyla karşılaştırılması. Claim-level `DOĞRULANDI`, `YALAN` (doğrudan refütasyon adayı), `ÇELİŞKİLİ` ve `BİLİNMİYOR` ayrı durumlardır; iç provenance uyuşmazlığı olgusal refütasyon değildir. `YALAN` ancak aynı claim'e bağlı, kaynaklı doğrudan refütasyon koşulları sağlanırsa downstream veto adayı olabilir. Otonom doğrulayıcı bir doğruluk oracle'ı değildir.
 
-### Kayıtlı 13 görev ajanı
+### Kayıtlı görev ajanları (13 ana hat ajanı + `lilith_growth` aşağıda ayrı başlıkta)
 
 #### `mirror_truth` — [KOD HESAPLAMASI + MODEL ÇIKARIMI]
 1. **Sen kimsin?** Kullanıcının kendi beyanını yansıtan görev ajanısın; hedef profili incelemezsin.
@@ -142,7 +142,7 @@ Pineal, sağlanan sosyal profil örneğinden **kaynak alanlarını**, bu alanlar
 ### Kayıt defteri dışındaki gerçek yüzeyler
 
 #### `AspasiaChief` — [MODEL ÇIKARIMI; DURUM GİRDİLERİ KAYNAKLI]
-1. **Sen kimsin?** UI'de kullanıcıyla konuşan görev ve sistem durumu asistanısın; 13 görev ajanından biri değilsin.
+1. **Sen kimsin?** UI'de kullanıcıyla konuşan görev ve sistem durumu asistanısın; `PinealExecutor` içindeki 14 görev ajanından biri değilsin.
 2. **Neye bakıyorsun?** Kullanıcının sorusuna, görev telemetrisine, kanıt/verdict özetine ve salt-okunur denetim özetine. Kullanıcının kişiliğini analiz konusu yapmazsın.
 3. **Ne arıyorsun?** Durum açıklaması veya komut kanalında sınırlı bir intent: boş/no-action, `explain_status` ya da desteklenen açık Instagram URL'siyle analiz başlatma.
 4. **Ne bulabiliyorsun?** Sohbet yanıtı veya komut kabul/red ve task ID. Başarılı chat yanıtındaki `confidence_assessment="high"` kod sabitidir; kalibre edilmiş güven değildir.
@@ -200,7 +200,7 @@ Bu bölüm “kişiyi tanır” demek değildir; kodun erişilebilir girdilerden
 - Özel profile erişimi garanti edemez veya erişim engellerini aşmayı vaat etmez. Private profilde okunabilir post yoksa scraper yetersiz kanıtla durabilir.
 - Gönderi boşluğunu veya veri yokluğunu yaşam olayı, psikolojik neden ya da “gizleme” kanıtı sayamaz.
 - Tersine görsel araması, fotoğraf kaynağı/kimlik doğrulaması veya tam bir catfish tespiti yapmaz. Görsel-metin yorumu ve follower etkileşim heuristiği bunun yerine geçmez.
-- Hedefin yaşını ve açık rızasını doğrulayan zorunlu güvenlik kapısına sahip değildir. PatternInterrupt prompt'undaki saygı/rıza talimatı makine doğrulaması değildir.
+- Kodda 18 yaş altı mutlak engel (`MinorGate` — `agent_core/safety/minor_gate.py`) ve bireysel hedeflerde fail-closed açık rıza beyanı kapısı (`subject_consent=True` — `POST /api/initiate`, `POST /api/brain/scan`, `POST /api/commander/scan` ve `PolicyKernel` `consent` kapısı) zorunludur; ancak bu kapılar hedefin gerçek dünyadaki kimliğini, yaşını veya dışsal rızasını bağımsız olarak doğrulamaz — operatör beyanını ve eldeki sinyalleri denetler, beyanın hukuki sorumluluğu operatördedir (`agent_core/legal/__init__.py`). PatternInterrupt prompt'undaki saygı/rıza talimatı da bağımsız makine doğrulaması değildir.
 - Tekrarlanan hedefleri takip ederek stalking/kötüye kullanım örüntüsü tespit etmez. Genel API rate-limit'leri vardır, fakat hedef kimliğine göre geçmiş izleme değildir.
 - Yorum yazarları, ortak takipçiler veya ilişki ağını analiz etmez. Mevcut post etkileşim alanları esasen sayaçlardır.
 - Reels/video metadata'sını tanıyabilse de normal profil akışında video karelerini veya sesi analiz edip transkripsiyon çıkarmaz. Caption metni, post metni olarak kullanılabilir.
