@@ -22,9 +22,11 @@ from typing import Any, Mapping
 
 from agent_core.capabilities.policy import (
     CONSENT_ONLY_FLAGS,
+    CORPORATE_OSINT_FLAGS,
     EXTERNAL_KEYED_FLAGS,
     LOCAL_CORE_FLAGS,
     MANAGED_GATE_FLAGS,
+    RESEARCH_OPERATOR_FLAGS,
     PolicyState,
 )
 
@@ -32,9 +34,12 @@ __all__ = [
     "CAPABILITY_PROFILE_ENV",
     "CONSENT_GATED_FLAGS",
     "CONSENT_ONLY_FLAGS",
+    "CORPORATE_OSINT_FLAGS",
     "EXTERNAL_KEYED_FLAGS",
     "LOCAL_CORE_FLAGS",
     "MANAGED_GATE_FLAGS",
+    "PROFILE_FLAG_MAP",
+    "RESEARCH_OPERATOR_FLAGS",
     "capability_profile_summary",
     "enabled_flags",
     "flag_enabled",
@@ -44,7 +49,12 @@ __all__ = [
 ]
 
 CAPABILITY_PROFILE_ENV = "PINEAL_CAPABILITY_PROFILE"
-_LOCAL_CORE_SET = frozenset(LOCAL_CORE_FLAGS)
+PROFILE_FLAG_MAP: dict[str, frozenset[str]] = {
+    "strict": frozenset(),
+    "local_core": frozenset(LOCAL_CORE_FLAGS),
+    "corporate_osint": frozenset(CORPORATE_OSINT_FLAGS),
+    "research_operator": frozenset(RESEARCH_OPERATOR_FLAGS),
+}
 
 
 #: Spine'in bildiği env kapıları — TEK KAYNAK: ``policy.MANAGED_GATE_FLAGS``.
@@ -99,9 +109,7 @@ def flag_enabled(flag: str, env: Mapping[str, str] | None = None) -> bool:
     if raw is not None and str(raw).strip() != "":
         return parse_bool(raw)
     profile = str(source.get(CAPABILITY_PROFILE_ENV, "") or "").strip().lower()
-    if profile == "local_core" and flag in _LOCAL_CORE_SET:
-        return True
-    return False
+    return flag in PROFILE_FLAG_MAP.get(profile, frozenset())
 
 
 def enabled_flags(env: Mapping[str, str] | None = None) -> dict[str, bool]:
@@ -121,12 +129,13 @@ def capability_profile_summary(env: Mapping[str, str] | None = None) -> dict[str
     source = os.environ if env is None else env
     flags = enabled_flags(source)
     raw_profile = str(source.get(CAPABILITY_PROFILE_ENV, "") or "").strip().lower()
-    profile = "local_core" if raw_profile == "local_core" else "strict"
+    profile = raw_profile if raw_profile in PROFILE_FLAG_MAP else "strict"
     local_core = {f: flags[f] for f in LOCAL_CORE_FLAGS}
     external_keyed = {f: flags[f] for f in EXTERNAL_KEYED_FLAGS}
     consent_only = {f: flags[f] for f in CONSENT_ONLY_FLAGS}
     return {
         "profile": profile,
+        "available_profiles": tuple(PROFILE_FLAG_MAP.keys()),
         "profile_env": CAPABILITY_PROFILE_ENV,
         "local_core": {
             "label": "Anahtarsız / Yerel Çekirdek (kasa açılınca dış ağa / egress çıkar)",

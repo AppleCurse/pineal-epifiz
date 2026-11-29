@@ -115,6 +115,29 @@ LOCAL_CORE_FLAGS: tuple[str, ...] = (
     "ENABLE_MEDIA_FORENSICS",
 )
 
+#: Profil 1b — Kurumsal / Alan Adi Istihbarati (CRE-14).
+#: Kisisel kimlik tarayicilari veya medya adli hatti olmadan yalniz
+#: sirket/domain kesfi, web cikarma ve rapor fabrikasini acar.
+CORPORATE_OSINT_FLAGS: tuple[str, ...] = (
+    "ENABLE_COMPANY_TARGETING",
+    "ENABLE_CRAWL4AI",
+    "ENABLE_SCRAPLING",
+    "ENABLE_REPORT_FACTORY",
+)
+
+#: Profil 1c — Tam Arastirma Operatoru (CRE-14).
+#: Yerel cekirdek + yerel juri/ses/ceviri + SearXNG kapilarini acar;
+#: CONSENT_ONLY_FLAGS (ENABLE_CROSS_PLATFORM) ve kimlik/sifre isteyen
+#: X/IG/Interpreter kapilarina yine dokunmaz.
+RESEARCH_OPERATOR_FLAGS: tuple[str, ...] = (
+    *LOCAL_CORE_FLAGS,
+    "ENABLE_SEARXNG",
+    "ENABLE_LOCAL_JURY",
+    "ENABLE_LOCAL_TTS",
+    "ENABLE_LOCAL_STT",
+    "ENABLE_LOCAL_TRANSLATE",
+)
+
 #: Profil dışı, YALNIZCA açık operatör onayıyla açılabilen kapılar.
 #: Profil mekanizması bu bayraklara DOKUNAMAZ; yalnız env'de açık `true` ya da
 #: görev bazlı oda onayı (`with_operator_consent`) açar.
