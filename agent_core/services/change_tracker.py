@@ -37,6 +37,7 @@ __all__ = [
     "record_snapshot",
     "latest_before",
     "load_history",
+    "purge_task",
 ]
 
 _MAX_SNAPSHOTS = 10
@@ -232,12 +233,23 @@ def diff_snapshots(before: ChangeSnapshot | None, after: ChangeSnapshot | None) 
     )
 
 
-def _history_path(storage_path: str, target: str) -> str:
-    return os.path.join(storage_path, "changes", f"{target or 'unknown'}.json")
+def _changes_dir(storage_path: str, operator: str | None = None) -> str:
+    from agent_core.utils.operator_scope import active_operator_namespace
+
+    op_ns = active_operator_namespace(operator)
+    if op_ns:
+        return os.path.join(storage_path, "changes", "ops", op_ns)
+    return os.path.join(storage_path, "changes")
 
 
-def load_history(storage_path: str, target: str) -> list[ChangeSnapshot]:
-    path = _history_path(storage_path, target)
+def _history_path(storage_path: str, target: str, operator: str | None = None) -> str:
+    return os.path.join(_changes_dir(storage_path, operator), f"{target or 'unknown'}.json")
+
+
+def load_history(
+    storage_path: str, target: str, *, operator: str | None = None
+) -> list[ChangeSnapshot]:
+    path = _history_path(storage_path, target, operator)
     if not os.path.exists(path):
         return []
     try:
@@ -270,9 +282,11 @@ def _atomic_write(path: str, payload: dict) -> None:
         raise
 
 
-def latest_before(storage_path: str, target: str, task_id: str) -> ChangeSnapshot | None:
+def latest_before(
+    storage_path: str, target: str, task_id: str, *, operator: str | None = None
+) -> ChangeSnapshot | None:
     """Bu görev DIŞINDAKİ en son anlık görüntü (kendisiyle karşılaştırma olmaz)."""
-    rows = [s for s in load_history(storage_path, target) if s.task_id != task_id]
+    rows = [s for s in load_history(storage_path, target, operator=operator) if s.task_id != task_id]
     return rows[-1] if rows else None
 
 
@@ -281,13 +295,68 @@ def record_snapshot(
     snapshot: ChangeSnapshot,
     *,
     keep: int = _MAX_SNAPSHOTS,
+    operator: str | None = None,
 ) -> ChangeSnapshot:
     """Anlık görüntüyü hedefin geçmişine yazar (atomik; son N kayıt)."""
-    rows = [s for s in load_history(storage_path, snapshot.target) if s.task_id != snapshot.task_id]
+    rows = [
+        s for s in load_history(storage_path, snapshot.target, operator=operator)
+        if s.task_id != snapshot.task_id
+    ]
     rows.append(snapshot)
     rows = rows[-max(1, keep):]
     _atomic_write(
-        _history_path(storage_path, snapshot.target),
+        _history_path(storage_path, snapshot.target, operator),
         {"target": snapshot.target, "snapshots": [r.model_dump() for r in rows]},
     )
     return snapshot
+
+
+def purge_task(
+    storage_path: str,
+    task_id: str,
+    *,
+    target: str | None = None,
+    operator: str | None = None,
+) -> int:
+    """Silinen görevin değişim izleme geçmişindeki anlık görüntülerini temizler."""
+    tid = str(task_id or "").strip()
+    if not tid:
+        return 0
+    cdir = _changes_dir(storage_path, operator)
+    paths: list[str] = []
+    if target:
+        paths.append(_history_path(storage_path, target, operator))
+    if os.path.isdir(cdir):
+        for fn in sorted(os.listdir(cdir)):
+            if fn.endswith(".json"):
+                full = os.path.join(cdir, fn)
+                if full not in paths:
+                    paths.append(full)
+    purged = 0
+    for path in paths:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as handle:
+                payload = json.load(handle)
+        except (OSError, ValueError):
+            continue
+        rows = payload.get("snapshots") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            continue
+        kept = [r for r in rows if not (isinstance(r, dict) and r.get("task_id") == tid)]
+        removed_count = len(rows) - len(kept)
+        if removed_count <= 0:
+            continue
+        purged += removed_count
+        if not kept:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+        else:
+            try:
+                _atomic_write(path, {"target": payload.get("target", ""), "snapshots": kept})
+            except OSError:
+                pass
+    return purged

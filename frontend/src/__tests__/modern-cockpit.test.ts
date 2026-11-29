@@ -406,4 +406,75 @@ describe('Modern modular cockpit', () => {
       expect(req!.body.goal).toBe('Doğal merhaba');
     });
   });
+
+  it('renders structured demo report cards without raw JSON dump and uses corrected SENTETİK label', async () => {
+    installFetch((path) => {
+      if (path === '/api/public/demo-reports') {
+        return jsonResponse({
+          synthetic: true,
+          notice: 'Bu raporlar SENTETİKTİR; gerçek kişi/kurum verisi taşımaz.',
+          reports: [
+            {
+              id: 'bireysel-acik-profil',
+              title: 'Örnek Rapor #1 — Açık Sosyal Medya Profili',
+              subtitle: '7 sütunlu analiz çıktısı.',
+              subject_label: '@ornek-kullanici (SENTETİK)',
+              synthetic: true,
+            },
+          ],
+        });
+      }
+      if (path === '/api/public/demo-reports/bireysel-acik-profil') {
+        return jsonResponse({
+          id: 'bireysel-acik-profil',
+          title: 'Örnek Rapor #1 — Açık Sosyal Medya Profili',
+          subtitle: '7 sütunlu analiz çıktısı.',
+          scenario: 'Bireysel profil — açık kaynak OSINT',
+          subject_label: '@ornek-kullanici (SENTETİK)',
+          notice: 'Bu rapor SENTETİK bir örnektir.',
+          confidence: { label: 'Yüksek kapsam (6/7 sütun veri üretti)', caveat: 'Yalnızca açık paylaşımlar.' },
+          findings: [
+            { id: 'f1', severity: 'medium', title: 'Paylaşım ritmi gece saatlerinde yoğunlaşıyor', quote: 'Son 30 gönderinin 19 tanesi gece paylaşılmış.' },
+          ],
+          pillars: [
+            { id: 'chronos', label: 'ZAMAN', status: 'OBSERVED', summary: 'Gece yoğunluklu ritim.' },
+          ],
+          limitations: ['Özel mesajlar taranmaz.'],
+        });
+      }
+      return undefined;
+    });
+
+    const { container } = render(UnifiedPinealCockpit);
+    await fireEvent.click(screen.getByTestId('open-demo-btn'));
+    const reportBtn = await screen.findByText(/Örnek Rapor #1/i);
+    await fireEvent.click(reportBtn);
+
+    const card = await screen.findByTestId('demo-report-card');
+    expect(card.textContent).toContain('Öne Çıkan Bulgular');
+    expect(card.textContent).toContain('İnceleme Alanları Özeti');
+    expect(card.textContent).toContain('Bilinen Sınırlar');
+    expect(card.textContent).toContain('@ornek-kullanici (SENTETİK)');
+    expect(container.querySelector('pre.json-pre')).toBeNull();
+  });
+
+  it('keeps specialist sidebar tools grouped under Uzman Araçları and guides company domains on Home screen', async () => {
+    installFetch(() => undefined);
+    const { container } = render(UnifiedPinealCockpit);
+
+    const advToggle = screen.getByTestId('toggle-advanced-nav');
+    expect(advToggle.textContent).toContain('Uzman Araçları');
+
+    const targetInput = screen.getByPlaceholderText(/Hedef Profil URL/i);
+    await fireEvent.input(targetInput, { target: { value: 'ornek-sirket.com.tr' } });
+
+    const banner = await screen.findByTestId('company-redirect-banner');
+    expect(banner.textContent).toContain('şirket veya kurum sitesi');
+
+    const gotoBtn = screen.getByTestId('goto-company-scan-btn');
+    await fireEvent.click(gotoBtn);
+
+    const companyNav = container.querySelector<HTMLButtonElement>('button[data-tab="company"]');
+    expect(companyNav?.classList.contains('active')).toBe(true);
+  });
 });

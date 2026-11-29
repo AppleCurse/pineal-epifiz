@@ -72,6 +72,15 @@
     },
   ];
 
+  const PRIMARY_TAB_IDS = new Set<CockpitTab>(['home', 'company', 'reports']);
+  const PRIMARY_ITEMS = NAV_ITEMS.filter((item) => PRIMARY_TAB_IDS.has(item.id));
+  const ADVANCED_ITEMS = NAV_ITEMS.filter((item) => !PRIMARY_TAB_IDS.has(item.id));
+  let advancedOpen = false;
+
+  $: if (!PRIMARY_TAB_IDS.has($activeTab)) {
+    advancedOpen = true;
+  }
+
   function selectTab(id: CockpitTab) {
     activeTab.set(id);
     sidebarOpen.set(false);
@@ -108,7 +117,7 @@
   </div>
 
   <nav class="nav-list">
-    {#each NAV_ITEMS as item, idx (item.id)}
+    {#each PRIMARY_ITEMS as item, idx (item.id)}
       <button
         type="button"
         class="nav-item"
@@ -130,6 +139,36 @@
         </span>
       </button>
     {/each}
+
+    <details class="advanced-nav-group" bind:open={advancedOpen}>
+      <summary class="advanced-nav-summary" data-testid="toggle-advanced-nav">
+        <span>Uzman Araçları ({ADVANCED_ITEMS.length})</span>
+      </summary>
+      <div class="advanced-nav-items">
+        {#each ADVANCED_ITEMS as item, idx (item.id)}
+          <button
+            type="button"
+            class="nav-item"
+            class:active={$activeTab === item.id}
+            data-tab={item.id}
+            on:click={() => selectTab(item.id)}
+          >
+            <span class="nav-num code-mono">{String(PRIMARY_ITEMS.length + idx + 1).padStart(2, '0')}</span>
+            <span
+              class="nav-icon"
+              class:accent-pink={item.accent === 'pink'}
+              class:accent-indigo={item.accent === 'indigo'}
+            >
+              <Icon name={item.icon} size={1.05} />
+            </span>
+            <span class="nav-text">
+              <span class="nav-title">{item.title}</span>
+              <span class="nav-sub">{item.subtitle}</span>
+            </span>
+          </button>
+        {/each}
+      </div>
+    </details>
   </nav>
 
   <div class="sidebar-foot">
@@ -214,6 +253,34 @@
     opacity: 0.8;
     min-width: 18px;
     flex-shrink: 0;
+  }
+
+  .advanced-nav-group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  .advanced-nav-summary {
+    cursor: pointer;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-radius: 8px;
+    user-select: none;
+  }
+
+  .advanced-nav-summary:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+  }
+
+  .advanced-nav-items {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 4px;
   }
 
   .sidebar-top-mobile {

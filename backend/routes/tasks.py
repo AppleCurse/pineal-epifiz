@@ -60,7 +60,7 @@ def read_tasks_sync(storage: str):
     tasks = []
     if os.path.isdir(storage):
         for fn in sorted(os.listdir(storage)):
-            if not fn.endswith(".json") or fn == "learnings.json":
+            if not fn.endswith(".json") or fn == "learnings.json" or fn.startswith("learnings_"):
                 continue
             task_id = fn[:-5]
             try:
@@ -155,7 +155,42 @@ def delete_task(
         # GÖREV SAHİPLİĞİ: kanıt yok etme çapraz operatör çalışmasın.
         if not guard_task(room, task_id, None):
             raise TaskForbiddenError(task_id)
+
+        storage_root = room["executor"].memory.storage_path
         removed_snapshot = room.get("active_tasks", {}).pop(task_id, None)
+
+        # Silmeden önce görevin hedef anahtarını oku (türev depoları da temizlemek için).
+        target_hint: str | None = None
+        if os.path.exists(mem_path):
+            try:
+                with open(mem_path, "r", encoding="utf-8") as handle:
+                    raw_task = json.load(handle)
+                if isinstance(raw_task, dict):
+                    from agent_core.services.change_tracker import target_key
+
+                    prof = raw_task.get("target_profile")
+                    ev_list = raw_task.get("evidence")
+                    target_hint = (
+                        target_key(
+                            prof if isinstance(prof, dict) else None,
+                            ev_list if isinstance(ev_list, list) else None,
+                        )
+                        or str(raw_task.get("target") or "").strip()
+                        or None
+                    )
+            except (OSError, ValueError, TypeError):
+                target_hint = None
+        if not target_hint and removed_snapshot is not None:
+            prof = (
+                removed_snapshot.get("target_profile")
+                if isinstance(removed_snapshot, dict)
+                else getattr(removed_snapshot, "target_profile", None)
+            )
+            if isinstance(prof, dict):
+                from agent_core.services.change_tracker import target_key
+
+                target_hint = target_key(prof, None) or None
+
         file_deleted = False
         if os.path.exists(mem_path):
             try:
@@ -167,16 +202,56 @@ def delete_task(
                     status_code=500,
                 )
 
-        if not removed_snapshot and not file_deleted:
+        # Türev depoları da kalıcı temizle (kristal + değişim geçmişi + hindsight + checkpoint + sahiplik).
+        from agent_core.services import change_tracker, memory_crystal
+        from agent_core.services.hindsight_memory import purge_hindsight_task
+        from backend.security.task_ownership import forget_owner
+
+        purged_crystals = memory_crystal.purge_task(
+            task_id, target=target_hint, base=storage_root
+        )
+        # Operatör kapsamlı silme ek olarak kök kristal dizininde eski sürüm izi varsa onu da temizler:
+        purged_crystals += memory_crystal.purge_task(
+            task_id, target=target_hint, base=storage_root, operator=""
+        )
+        purged_changes = change_tracker.purge_task(
+            storage_root, task_id, target=target_hint
+        )
+        purged_changes += change_tracker.purge_task(
+            storage_root, task_id, target=target_hint, operator=""
+        )
+        purged_hindsight = purge_hindsight_task(storage_root, task_id)
+
+        checkpoints_deleted = 0
+        ckpt_dir = os.path.join(storage_root, "checkpoints")
+        if os.path.isdir(ckpt_dir):
+            for fn in list(os.listdir(ckpt_dir)):
+                if fn == f"{task_id}.json" or fn.startswith(f"{task_id}_") or fn.startswith(f"{task_id}."):
+                    try:
+                        os.remove(safe_child_path(ckpt_dir, fn))
+                        checkpoints_deleted += 1
+                    except (OSError, ValueError):
+                        pass
+
+        if not (
+            removed_snapshot
+            or file_deleted
+            or purged_crystals
+            or purged_changes
+            or purged_hindsight
+            or checkpoints_deleted
+        ):
             return JSONResponse(
                 {"error": {"code": "NOT_FOUND", "message": f"Görev bulunamadı: {task_id}"}},
                 status_code=404,
             )
 
+        forget_owner(task_id)
+
         broadcast_log(
             client_id,
             "INFO",
-            f"VERİ SİLME: '{task_id}' görev izleri kalıcı olarak silindi (retention).",
+            f"VERİ SİLME: '{task_id}' görev izleri ve türev hafıza kayıtları kalıcı olarak silindi.",
         )
         return {
             "status": "deleted",

@@ -11,6 +11,34 @@
   export let onCloseDemo: () => void = () => {};
   export let onSelectDemoReport: (id: string) => void = () => {};
   export let onCloseTerms: () => void = () => {};
+
+  function pillarStatusLabel(status: string): string {
+    switch ((status || '').toUpperCase()) {
+      case 'OBSERVED':
+        return 'Veri Alındı';
+      case 'PARTIAL':
+      case 'WEAK':
+        return 'Kısmi Veri';
+      case 'NO_DATA':
+      case 'INSUFFICIENT_DATA':
+        return 'Veri Yok';
+      default:
+        return status || 'Belirsiz';
+    }
+  }
+
+  function severityLabel(sev: string): string {
+    switch ((sev || '').toUpperCase()) {
+      case 'HIGH':
+        return 'Yüksek Önem';
+      case 'MEDIUM':
+        return 'Orta Önem';
+      case 'LOW':
+        return 'Düşük Önem';
+      default:
+        return sev || 'Not';
+    }
+  }
 </script>
 
 {#if showDemoModal}
@@ -45,19 +73,96 @@
                 <button
                   type="button"
                   class="demo-card"
+                  class:selected={selectedDemoReport?.id === (rep.id || rep.report_id)}
                   on:click={() => onSelectDemoReport(rep.id || rep.report_id)}
                 >
                   <strong>{rep.title || rep.name || rep.id}</strong>
-                  <span>{rep.summary || 'İçeriği açmak için tıklayın'}</span>
+                  <span>{rep.subtitle || rep.summary || 'İçeriği açmak için tıklayın'}</span>
                 </button>
               {/each}
             </div>
           {/if}
 
           {#if selectedDemoReport}
-            <div class="detail-box">
-              <strong>{selectedDemoReport.title || 'Örnek Rapor İçeriği'}</strong>
-              <pre class="json-pre">{JSON.stringify(selectedDemoReport, null, 2)}</pre>
+            <div class="detail-box" data-testid="demo-report-card">
+              <div class="demo-report-head">
+                <div>
+                  <h4>{selectedDemoReport.title || 'Örnek Rapor İçeriği'}</h4>
+                  {#if selectedDemoReport.subtitle}
+                    <p class="demo-report-sub">{selectedDemoReport.subtitle}</p>
+                  {/if}
+                </div>
+                {#if selectedDemoReport.subject_label}
+                  <span class="demo-pill">{selectedDemoReport.subject_label}</span>
+                {/if}
+              </div>
+
+              {#if selectedDemoReport.notice}
+                <div class="alert-banner warn">
+                  <span>{selectedDemoReport.notice}</span>
+                </div>
+              {/if}
+
+              {#if selectedDemoReport.confidence}
+                <div class="demo-section">
+                  <div class="demo-meta-row">
+                    <strong>{selectedDemoReport.confidence.label || 'Kapsam Özeti'}</strong>
+                    {#if selectedDemoReport.scenario}
+                      <span>{selectedDemoReport.scenario}</span>
+                    {/if}
+                  </div>
+                  {#if selectedDemoReport.confidence.caveat}
+                    <p class="demo-caveat">{selectedDemoReport.confidence.caveat}</p>
+                  {/if}
+                </div>
+              {/if}
+
+              {#if Array.isArray(selectedDemoReport.findings) && selectedDemoReport.findings.length > 0}
+                <div class="demo-section">
+                  <h5>Öne Çıkan Bulgular</h5>
+                  <div class="demo-findings-list">
+                    {#each selectedDemoReport.findings as f}
+                      <div class="demo-finding-card">
+                        <div class="demo-finding-top">
+                          <strong>{f.title}</strong>
+                          <span class="demo-badge">{severityLabel(f.severity)}</span>
+                        </div>
+                        {#if f.quote}
+                          <p class="demo-quote">“{f.quote}”</p>
+                        {/if}
+                      </div>
+                    {/each}
+                  </div>
+                </div>
+              {/if}
+
+              {#if Array.isArray(selectedDemoReport.pillars) && selectedDemoReport.pillars.length > 0}
+                <div class="demo-section">
+                  <h5>İnceleme Alanları Özeti</h5>
+                  <div class="demo-pillar-grid">
+                    {#each selectedDemoReport.pillars as p}
+                      <div class="demo-pillar-item">
+                        <div class="demo-finding-top">
+                          <strong>{p.label}</strong>
+                          <span class="demo-status">{pillarStatusLabel(p.status)}</span>
+                        </div>
+                        <p>{p.summary}</p>
+                      </div>
+                    {/each}
+                  </div>
+                </div>
+              {/if}
+
+              {#if Array.isArray(selectedDemoReport.limitations) && selectedDemoReport.limitations.length > 0}
+                <div class="demo-section">
+                  <h5>Bilinen Sınırlar</h5>
+                  <ul class="demo-limits">
+                    {#each selectedDemoReport.limitations as lim}
+                      <li>{lim}</li>
+                    {/each}
+                  </ul>
+                </div>
+              {/if}
             </div>
           {/if}
         {:else}
@@ -226,20 +331,101 @@
   .detail-box {
     display: flex;
     flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .demo-card.selected {
+    border-color: var(--accent);
+  }
+
+  .demo-report-head,
+  .demo-finding-top,
+  .demo-meta-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .demo-report-head h4 {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .demo-report-sub,
+  .demo-caveat {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .demo-pill,
+  .demo-badge,
+  .demo-status {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-secondary);
+  }
+
+  .demo-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .demo-section h5 {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .demo-findings-list {
+    display: flex;
+    flex-direction: column;
     gap: 8px;
   }
 
-  .json-pre {
-    padding: 10px;
+  .demo-finding-card,
+  .demo-pillar-item {
+    padding: 10px 12px;
     border-radius: 8px;
-    background: var(--bg-input);
     border: 1px solid var(--border);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11.5px;
-    max-height: 260px;
-    overflow: auto;
-    white-space: pre-wrap;
+    background: var(--bg-input);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  .demo-quote {
+    margin-top: 4px;
     color: var(--text-secondary);
+    font-style: italic;
+  }
+
+  .demo-pillar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+  }
+
+  .demo-pillar-item p {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .demo-limits {
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
   }
 
   .modal-footer {

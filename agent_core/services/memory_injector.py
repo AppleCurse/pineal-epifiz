@@ -74,17 +74,33 @@ class MemoryInjector:
     def __init__(self, memory_path: str = "./memory/learnings.json"):
         self.memory_path = memory_path
 
-    def fetch_active_rules(self) -> str:
+    def resolve_path(
+        self, base_dir: str | None = None, *, operator: str | None = None
+    ) -> str:
+        """Etkin operatör için kural dosyasını döndürür (çoklu operatörde ayrışır)."""
+        from agent_core.utils.operator_scope import active_operator_namespace
+
+        directory = base_dir if base_dir is not None else (os.path.dirname(self.memory_path) or ".")
+        base_name = os.path.basename(self.memory_path) or "learnings.json"
+        op_ns = active_operator_namespace(operator)
+        if op_ns and base_name == "learnings.json":
+            return os.path.join(directory, f"learnings_{op_ns}.json")
+        if base_dir is not None:
+            return os.path.join(directory, base_name)
+        return self.memory_path
+
+    def fetch_active_rules(self, *, operator: str | None = None) -> str:
         """
         Geçerli kuralları okur ve prompt bloğu olarak döndürür.
         Injection şüphesi taşıyan kurallar atlanır (sessiz drop değil —
         blok üstbilgisinde sayılır).
         """
-        if not os.path.exists(self.memory_path):
+        active_path = self.resolve_path(operator=operator)
+        if not os.path.exists(active_path):
             return ""
 
         try:
-            with open(self.memory_path, "r", encoding="utf-8") as f:
+            with open(active_path, "r", encoding="utf-8") as f:
                 learnings = json.load(f)
         except (json.JSONDecodeError, FileNotFoundError, OSError):
             return ""

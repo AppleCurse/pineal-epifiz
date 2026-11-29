@@ -247,3 +247,13 @@ Bunlar arandı ve **temiz** çıktı: hardcoded API anahtarı yok; `shell=True` 
 komut enjeksiyonu yok; SSRF tersine iyi korunmuş (DNS pinleme + yönlendirmede
 yeniden doğrulama); tanımsız değişken yok; CORS gevşek değil; global exception
 handler var; `/health` canlı sunucuda `200 ready`.
+
+---
+
+## 10. M2 Kapanışı — Türev Bellek Silme, Operatör İzolasyonu ve Birincil Dağıtım Yolu
+
+1. **Tam Görev Silme (`DELETE /api/tasks/{task_id}`):** Görev silindiğinde yalnızca `memory/<task_id>.json` değil; aynı göreve bağlı `MemoryCrystal` parçaları, `ChangeTracker` anlık görüntüleri, `HindsightMemory` satırları (`hindsight.db`), `checkpoints/<task_id>.json` ve `task_owners.db` sahiplik kaydı kalıntısız temizlenir.
+2. **Türev Bellek ve Önbellek İzolasyonu:** Çoklu operatör modunda (`PINEAL_OPERATORS_JSON`) `MemoryCrystal` (`crystals/ops/<op>/`), `ChangeTracker` (`changes/ops/<op>/`), `HindsightMemory` (`operator_id` sütunu), `MemoryInjector` (`learnings_<op>.json`) ve `ResponseCache.make_key` anahtarları operatör bazında izole edilir.
+3. **Birincil Dağıtım Yolu:** Canlıya çıkış için tek önerilen kurulum yolu `docker compose up --build` konteyner imajıdır (`PINEAL_ENV=production`, zorunlu kimlik doğrulama ve `OPENROUTER_MAX_SPEND_USD` harcama tavanı). Masaüstü paketleyicileri yalnızca yerel geliştirici kolaylığıdır.
+4. **Yetenek Dürüstlük Matrisi (28 Yetenek):** **4** temel yetenek ek ayar olmadan çalışır; **+11 (toplam 15)** yetenek ilgili ortam bayrağı ve açık rıza ile devreye girer; **13** uzman yetenek ek paket veya dış servis gerektirdiğinden, bağımlılık yoksa sessiz uydurma veri üretmek yerine dürüstçe yapılandırma uyarısı döner.
+

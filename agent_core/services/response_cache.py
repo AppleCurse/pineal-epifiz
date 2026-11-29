@@ -172,19 +172,27 @@ class ResponseCache:
         model: Optional[str] = None,
         system_prompt: Optional[str] = None,
         temperature: float = 0.7,
+        operator: Optional[str] = None,
     ) -> str:
         """İsteği benzersiz şekilde tanımlayan SHA-256 anahtarı üretir.
 
         YALNIZCA prompt değil; model, system_prompt ve sıcaklık da dahil edilir.
-        Aksi halde farklı modellerin/kişiliklerin yanıtları birbirine karışır.
+        Çoklu operatör ortamında operatör ad alanı da karmaya eklenir; böylece
+        bir operatörün önbellek yanıtı başka bir operatöre sızmaz.
         """
+        from agent_core.utils.operator_scope import active_operator_namespace
+
+        op_ns = active_operator_namespace(operator)
+        raw_payload = {
+            "m": model or "",
+            "s": system_prompt or "",
+            "t": round(float(temperature), 3),
+            "p": prompt,
+        }
+        if op_ns:
+            raw_payload["op"] = op_ns
         payload = json.dumps(
-            {
-                "m": model or "",
-                "s": system_prompt or "",
-                "t": round(float(temperature), 3),
-                "p": prompt,
-            },
+            raw_payload,
             sort_keys=True,
             ensure_ascii=False,
         )

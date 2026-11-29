@@ -87,6 +87,7 @@ class HindsightMemory(CanonicalMemory):
                     CREATE TABLE IF NOT EXISTS semantic_memories (
                         id           INTEGER PRIMARY KEY AUTOINCREMENT,
                         task_id      TEXT NOT NULL,
+                        operator_id  TEXT NOT NULL DEFAULT '',
                         content_hash TEXT NOT NULL,
                         content_text TEXT NOT NULL,
                         embedding    TEXT,
@@ -96,8 +97,18 @@ class HindsightMemory(CanonicalMemory):
                     )
                     """
                 )
+                cols = {
+                    row[1] for row in conn.execute("PRAGMA table_info(semantic_memories)").fetchall()
+                }
+                if "operator_id" not in cols:
+                    conn.execute(
+                        "ALTER TABLE semantic_memories ADD COLUMN operator_id TEXT NOT NULL DEFAULT ''"
+                    )
                 conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_sm_task ON semantic_memories(task_id)"
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_sm_operator ON semantic_memories(operator_id)"
                 )
                 conn.commit()
             finally:
@@ -196,6 +207,9 @@ class HindsightMemory(CanonicalMemory):
     ):
         """Preserve CanonicalMemory's drop-in merge_evidence signature."""
         await super().merge_evidence(task_id, evidence_chain, metadata=metadata)
+        from agent_core.utils.operator_scope import active_operator_namespace
+
+        op_ns = active_operator_namespace()
         # Anlamsal indekse de yaz (en iyi çaba — hata kanıt akışını bozmaz)
         def _index_all_evidence():
             records = []
@@ -208,6 +222,7 @@ class HindsightMemory(CanonicalMemory):
                     metadata_str = json.dumps(evidence, ensure_ascii=False, default=str)
                     records.append((
                         task_id,
+                        op_ns,
                         content_hash,
                         content_text,
                         embedding_str,
@@ -227,8 +242,8 @@ class HindsightMemory(CanonicalMemory):
             try:
                 conn.executemany(
                     "INSERT OR IGNORE INTO semantic_memories "
-                    "(task_id, content_hash, content_text, embedding, metadata, created_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    "(task_id, operator_id, content_hash, content_text, embedding, metadata, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
                     records
                 )
                 conn.commit()
@@ -241,23 +256,33 @@ class HindsightMemory(CanonicalMemory):
             await asyncio.to_thread(_index_all_evidence)
 
     # ------------------------------------------------------------------ Anlamsal arama
-    def _fetch_rows(self, task_id: Optional[str]) -> List[Tuple]:
+    def _fetch_rows(self, task_id: Optional[str], operator_id: Optional[str] = None) -> List[Tuple]:
+        from agent_core.utils.operator_scope import active_operator_namespace
+
+        op_ns = active_operator_namespace(operator_id)
         conn = self._connect()
         try:
             if task_id:
                 self._validate_task_id(task_id)
                 return conn.execute(
                     "SELECT content_text, embedding, metadata, created_at "
-                    "FROM semantic_memories WHERE task_id = ? ORDER BY created_at DESC LIMIT 5000",
-                    (task_id,),
+                    "FROM semantic_memories WHERE task_id = ? AND operator_id = ? "
+                    "ORDER BY created_at DESC LIMIT 5000",
+                    (task_id, op_ns),
                 ).fetchall()
             else:
                 return conn.execute(
                     "SELECT content_text, embedding, metadata, created_at "
-                    "FROM semantic_memories ORDER BY created_at DESC LIMIT 5000"
+                    "FROM semantic_memories WHERE operator_id = ? "
+                    "ORDER BY created_at DESC LIMIT 5000",
+                    (op_ns,),
                 ).fetchall()
         finally:
             conn.close()
+
+    def delete_task_memories(self, task_id: str) -> int:
+        """Silinen görevin anlamsal indeks satırlarını kalıcı siler."""
+        return purge_hindsight_task(self.storage_path, task_id, db_path=self.db_path)
 
     async def semantic_search(
         self,
@@ -274,7 +299,10 @@ class HindsightMemory(CanonicalMemory):
         if query_embedding is None:
             return []
 
-        rows = await asyncio.to_thread(self._fetch_rows, task_id)
+        from agent_core.utils.operator_scope import active_operator_namespace
+
+        op_ns = active_operator_namespace()
+        rows = await asyncio.to_thread(self._fetch_rows, task_id, op_ns)
 
         results = []
         for content_text, embedding_str, metadata_str, created_at in rows:
@@ -316,6 +344,38 @@ class HindsightMemory(CanonicalMemory):
             "storage_path": self.storage_path,
             "db_path": self.db_path,
         }
+
+
+def purge_hindsight_task(
+    storage_path: str, task_id: str, *, db_path: Optional[str] = None
+) -> int:
+    """`hindsight.db` içindeki silinen göreve ait satırları kalıcı temizler."""
+    tid = str(task_id or "").strip()
+    if not tid:
+        return 0
+    candidates: List[str] = []
+    for cand in (
+        db_path,
+        os.path.join(storage_path, "hindsight.db") if storage_path else None,
+        os.getenv("PINEAL_MEMORY_DB"),
+    ):
+        if cand:
+            norm = os.path.abspath(cand)
+            if norm not in candidates and os.path.isfile(norm):
+                candidates.append(norm)
+    removed_total = 0
+    for resolved in candidates:
+        try:
+            conn = sqlite3.connect(resolved, timeout=5)
+            try:
+                cur = conn.execute("DELETE FROM semantic_memories WHERE task_id = ?", (tid,))
+                conn.commit()
+                removed_total += int(cur.rowcount or 0)
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            continue
+    return removed_total
 
 
 def build_memory_from_env() -> CanonicalMemory:

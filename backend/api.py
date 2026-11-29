@@ -3222,7 +3222,7 @@ async def api_override(req: OverridePayload):
     if req.fact.strip():
         executor = get_executor(req.client_id)
         mem_dir = executor.memory.storage_path
-        lp = os.path.join(mem_dir, "learnings.json")
+        lp = executor.injector.resolve_path(mem_dir)
         def _locked_override_write():
             from backend.routes.commander import locked_learnings
             with locked_learnings(lp):
