@@ -19,6 +19,8 @@
   export let useLocal: boolean = false;
   export let localUrl: string = 'http://localhost:11434/v1';
   export let localModel: string = 'dolphin-llama3:latest';
+  export let capabilityProfile: string = 'strict';
+  export let allowCrossFallback: boolean = false;
 
   export let settingsSaving: boolean = false;
   export let settingsError: string = '';
@@ -73,6 +75,46 @@
 
       <div class="modal-body">
         {#if activeTab === 'providers'}
+          <!-- Çalışma Kipi ve Hazır Özellikler -->
+          <div class="section-box" data-testid="capability-mode-box">
+            <div class="section-label-row">
+              <strong>Çalışma Kipi ve Hazır Özellikler</strong>
+              <span class="pill" class:pill-ok={capabilityProfile === 'research_operator'}>
+                {capabilityProfile === 'research_operator' ? 'Tam Araştırma Açık' : 'Sıkı Kip'}
+              </span>
+            </div>
+            <p class="modal-sub" style="margin-bottom: 10px;">
+              Ek kurulum veya ücretli anahtar istemeyen tüm yerel araçları (rapor üretimi, kullanıcı adı/e-posta taraması, sayfa okuma, medya inceleme ve ses araçları) buradan tek tıkla açabilirsiniz. Kurumsal hedefleme kapalı tutulur.
+            </p>
+            <div class="keys-grid">
+              <label class="field-label key-card">
+                <div class="key-title-row">
+                  <span>Çalışma Kipi</span>
+                </div>
+                <select class="field-input" bind:value={capabilityProfile} aria-label="Çalışma kipi seçimi">
+                  <option value="strict">Sıkı Kip (Yalnızca 4 temel araç açık)</option>
+                  <option value="research_operator">Tam Araştırma Kipi (Hazır tüm bireysel ve medya araçları açık)</option>
+                </select>
+              </label>
+
+              <label class="field-label key-card" style="justify-content: center;">
+                <div style="display: flex; align-items: flex-start; gap: 8px;">
+                  <input
+                    type="checkbox"
+                    bind:checked={allowCrossFallback}
+                    aria-label="Açık kaynak ve çapraz aramaya otomatik geç"
+                  />
+                  <div>
+                    <div style="font-weight: 600;">Açık kaynak ve çapraz aramaya otomatik geç</div>
+                    <small class="key-hint">
+                      Sosyal medya oturumu yoksa incelemeyi durdurmak yerine açık web ve çapraz platform izleriyle devam eder.
+                    </small>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
           <!-- Uygulama Giriş ve Ana Sağlayıcı -->
           <div class="section-box">
             <strong>Erişim ve Ana Sağlayıcı</strong>

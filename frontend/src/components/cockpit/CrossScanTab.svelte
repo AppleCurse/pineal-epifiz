@@ -3,8 +3,26 @@
   import Icon from '../Icon.svelte';
   import { apiFetch, clientId, formatApiError } from '../../store';
   import { reasonLabel } from '../../lib/channelStatus';
+  import { attachFindingToActiveTask } from '../../lib/activeDossierBridge';
 
   export let targetUrl: string = '';
+
+  let attachNotice = '';
+  let attachBusy = false;
+
+  async function saveToActiveInvestigation(sourceLabel: string, evidenceType: string, summary: string) {
+    if (attachBusy) return;
+    attachBusy = true;
+    attachNotice = '';
+    const out = await attachFindingToActiveTask({
+      sourceLabel,
+      evidenceType,
+      summary,
+      epistemicType: 'observation',
+    });
+    attachNotice = out.message;
+    attachBusy = false;
+  }
 
   let statusLoading = false;
   let capabilitiesData: any = null;
@@ -256,6 +274,13 @@
     </span>
   </div>
 
+  {#if attachNotice}
+    <div class="alert-banner ok" role="status" data-testid="cross-attach-notice">
+      <Icon name="check" size={0.9} />
+      <span>{attachNotice}</span>
+    </div>
+  {/if}
+
   <div class="cross-grid">
     <!-- 1. Maigret -->
     <section class="card tool-card">
@@ -302,6 +327,25 @@
               {/each}
             </ul>
           {/if}
+          {#if maigretResult.available}
+            <div style="margin-top: 8px;">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                data-testid="attach-maigret-btn"
+                disabled={attachBusy}
+                on:click={() =>
+                  saveToActiveInvestigation(
+                    'Kullanıcı Adı Çapraz Tarama',
+                    'cross_username',
+                    `@${maigretUsername.trim()} için ${(maigretResult.hits || maigretResult.found || []).length} platform eşleşmesi bulundu.`
+                  )}
+              >
+                <Icon name="check" size={0.85} />
+                <span>Aktif İncelemeye Ekle</span>
+              </button>
+            </div>
+          {/if}
         </div>
       {/if}
     </section>
@@ -344,6 +388,24 @@
               {#each (holeheResult.registered || holeheResult.hits || []) as site}
                 <span class="pill pill-ok">{typeof site === 'string' ? site : site.domain || site.name || JSON.stringify(site)}</span>
               {/each}
+            </div>
+          {/if}
+          {#if (holeheResult.registered || holeheResult.hits || []).length > 0}
+            <div style="margin-top: 8px;">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                disabled={attachBusy}
+                on:click={() =>
+                  saveToActiveInvestigation(
+                    'E-posta Kayıt Taraması',
+                    'cross_email',
+                    `${holeheEmail.trim()} için ${(holeheResult.registered || holeheResult.hits || []).length} platform üyeliği doğrulandı.`
+                  )}
+              >
+                <Icon name="check" size={0.85} />
+                <span>Aktif İncelemeye Ekle</span>
+              </button>
             </div>
           {/if}
         </div>
@@ -454,6 +516,24 @@
         <div class="result-box">
           {#if crawlResult.reason}<span class="pill pill-warn">{reasonLabel(crawlResult.reason)}</span>{/if}
           <pre class="json-preview code-mono">{(crawlResult.markdown || crawlResult.text || JSON.stringify(crawlResult, null, 2)).slice(0, 1200)}</pre>
+          {#if crawlResult.markdown || crawlResult.text}
+            <div style="margin-top: 8px;">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                disabled={attachBusy}
+                on:click={() =>
+                  saveToActiveInvestigation(
+                    'Web Sayfası Okuyucu',
+                    'web_page_excerpt',
+                    `${crawlUrl.trim()}: ${String(crawlResult.markdown || crawlResult.text || '').slice(0, 320)}`
+                  )}
+              >
+                <Icon name="check" size={0.85} />
+                <span>Aktif İncelemeye Ekle</span>
+              </button>
+            </div>
+          {/if}
         </div>
       {/if}
     </section>

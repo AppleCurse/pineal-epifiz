@@ -3,8 +3,26 @@
   import Icon from '../Icon.svelte';
   import { apiFetch, clientId, formatApiError, speechState, taskStatus } from '../../store';
   import { reasonLabel } from '../../lib/channelStatus';
+  import { attachFindingToActiveTask } from '../../lib/activeDossierBridge';
 
   export let targetUrl: string = '';
+
+  let mediaAttachNotice = '';
+  let mediaAttachBusy = false;
+
+  async function attachMediaToActiveTask() {
+    if (!mediaResult || mediaAttachBusy) return;
+    mediaAttachBusy = true;
+    mediaAttachNotice = '';
+    const out = await attachFindingToActiveTask({
+      sourceLabel: 'Medya İncelemesi',
+      evidenceType: 'media_forensics',
+      summary: `${mediaSource.trim()} kaynağında ${mediaResult.evidence_total ?? 0} medya bulgusu çıkarıldı.`,
+      epistemicType: 'observation',
+    });
+    mediaAttachNotice = out.message;
+    mediaAttachBusy = false;
+  }
 
   let mediaStatus: any = null;
   let speechStatus: any = null;
@@ -309,7 +327,20 @@
           <div class="summary-line">
             <strong>Toplam Bulgu:</strong>
             <span class="pill pill-ok">{mediaResult.evidence_total ?? 0} kayıt</span>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              data-testid="attach-media-btn"
+              disabled={mediaAttachBusy}
+              on:click={attachMediaToActiveTask}
+            >
+              <Icon name="check" size={0.85} />
+              <span>Aktif İncelemeye Ekle</span>
+            </button>
           </div>
+          {#if mediaAttachNotice}
+            <div class="alert-banner ok" role="status">{mediaAttachNotice}</div>
+          {/if}
           {#each Object.entries(mediaResult.modes || {}) as [modeKey, info]}
             {@const detail = info as any}
             <div class="sub-result">

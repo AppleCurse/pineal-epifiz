@@ -57,7 +57,9 @@ MIN_TTS_RATE = 0.5
 MAX_TTS_RATE = 2.0
 
 def _flag(name: str) -> bool:
-    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on", "açık"}
+    from agent_core.capabilities.state import flag_enabled
+
+    return flag_enabled(name)
 
 
 def speech_dir() -> str:

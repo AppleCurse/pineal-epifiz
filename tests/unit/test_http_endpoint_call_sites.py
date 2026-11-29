@@ -101,6 +101,4 @@ def test_http_endpoint_call_sites_match_the_readme_table():
 def test_orphan_endpoints_are_exactly_the_documented_ones():
     """Çağrı yeri olmayan uçların listesi dondurulur — sessizce büyümez."""
     _, _, _, orphans = _partition()
-    assert orphans == [
-        "/api/tasks/{task_id}/changes",
-    ], f"çağrı yeri olmayan uçlar değişti: {orphans}"
+    assert orphans == [], f"çağrı yeri olmayan uçlar değişti: {orphans}"

@@ -1,6 +1,24 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
   import { taskStatus } from '../../store';
+  import { attachFindingToActiveTask } from '../../lib/activeDossierBridge';
+
+  let juryAttachNotice = '';
+  let juryAttachBusy = false;
+
+  async function attachJuryVerdict() {
+    if (!report || juryAttachBusy) return;
+    juryAttachBusy = true;
+    juryAttachNotice = '';
+    const out = await attachFindingToActiveTask({
+      sourceLabel: 'Bağımsız Jüri Özeti',
+      evidenceType: 'jury_verdict',
+      summary: `Genel hüküm: ${statusLabel(report.status)} · Güven: ${pct(report.confidence)}`,
+      epistemicType: 'inference',
+    });
+    juryAttachNotice = out.message;
+    juryAttachBusy = false;
+  }
 
   $: report = ($taskStatus as any)?.output_summary ?? null;
   $: verifications = Array.isArray(report?.verifications) ? report.verifications : [];
@@ -57,6 +75,24 @@
       {report ? 'Görev Verisi Var' : 'Veri Bekleniyor'}
     </span>
   </div>
+
+  {#if juryAttachNotice}
+    <div class="sub-box" role="status" style="margin-bottom: 10px;">{juryAttachNotice}</div>
+  {/if}
+
+  {#if report}
+    <div style="margin-bottom: 10px;">
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        disabled={juryAttachBusy}
+        on:click={attachJuryVerdict}
+      >
+        <Icon name="check" size={0.85} />
+        <span>Jüri Hükmünü Aktif İncelemeye Ekle</span>
+      </button>
+    </div>
+  {/if}
 
   {#if !report}
     <div class="empty-state">

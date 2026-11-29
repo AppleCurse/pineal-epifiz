@@ -232,6 +232,8 @@
   let exaKey = '';
   let xCookie = '';
   let igCookie = '';
+  let capabilityProfile = 'strict';
+  let allowCrossFallback = false;
   let useLocal = false;
   let localUrl = 'http://localhost:11434/v1';
   let localModel = 'dolphin-llama3:latest';
@@ -464,6 +466,12 @@
       if (res.ok) {
         routingData = await res.json();
         if (typeof routingData.use_local === 'boolean') useLocal = routingData.use_local;
+        if (typeof routingData.capability_profile === 'string' && routingData.capability_profile) {
+          capabilityProfile = routingData.capability_profile;
+        }
+        if (typeof routingData.allow_cross_platform_fallback === 'boolean') {
+          allowCrossFallback = routingData.allow_cross_platform_fallback;
+        }
       }
     } catch {
       /* rota özeti isteğe bağlı */
@@ -494,6 +502,8 @@
         use_local: useLocal,
         local_url: localUrl.trim(),
         local_model: localModel.trim(),
+        capability_profile: capabilityProfile,
+        allow_cross_platform_fallback: allowCrossFallback,
       };
       if (Object.keys(sealedProviders).length > 0) {
         body.provider_keys = sealedProviders;
@@ -828,9 +838,18 @@
     if (!taskId) return;
     try {
       const cid = encodeURIComponent(get(clientId) || 'default');
-      const res = await apiFetch(`/api/tasks/${encodeURIComponent(taskId)}?client_id=${cid}`);
+      const [res, chRes] = await Promise.all([
+        apiFetch(`/api/tasks/${encodeURIComponent(taskId)}?client_id=${cid}`),
+        apiFetch(`/api/tasks/${encodeURIComponent(taskId)}/changes?client_id=${cid}`).catch(() => null),
+      ]);
       if (!res.ok) return;
       const detail = await res.json();
+      if (chRes && chRes.ok) {
+        const chData = await chRes.json().catch(() => null);
+        if (chData && typeof chData === 'object') {
+          detail.changes = chData;
+        }
+      }
       taskStatus.update((prev) => mergeTaskSnapshot(prev, detail));
       if (detail?.target_profile?.url) {
         targetUrl = detail.target_profile.url;
@@ -1117,6 +1136,8 @@
     bind:useLocal
     bind:localUrl
     bind:localModel
+    bind:capabilityProfile
+    bind:allowCrossFallback
     {settingsSaving}
     {settingsError}
     {settingsNotice}

@@ -2488,7 +2488,16 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                     cookie = random.choice(cookie_list)
                     broadcast_log(client_id, "INFO", "DAEMON: Rotasyondan rastgele cookie seçildi.")
                 
-        enable_cross = _flag_env("ENABLE_CROSS_PLATFORM")
+        _authorized_alts = {
+            str(item.get("alternative"))
+            for item in (get_room(client_id).get("authorized_alternatives") or [])
+            if isinstance(item, dict)
+        }
+        enable_cross = (
+            _flag_env("ENABLE_CROSS_PLATFORM")
+            or bool(vault.get("allow_cross_platform_fallback"))
+            or bool(_authorized_alts & {"public_web_search", "cross_platform"})
+        )
         effective_type = _effective_scraper_type(req.url, req.scraper_type)
         if req.url and effective_type == "cross" and not enable_cross:
             broadcast_log(
@@ -2497,7 +2506,7 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
             )
             broadcast_result_error(
                 client_id, "cross_platform_disabled",
-                "Çapraz platform OSINT taraması sistem ayarlarında (ENABLE_CROSS_PLATFORM=false) kapalı. Taramayı başlatmak için .env dosyasında ENABLE_CROSS_PLATFORM=true olarak ayarlanmalıdır.",
+                "Çapraz platform araması şu an kapalı. Ayarlar ekranından 'Açık kaynak ve çapraz aramaya otomatik geç' seçeneğini açarak tekrar deneyebilirsiniz.",
                 task_id,
             )
             return
@@ -2509,7 +2518,7 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                 )
                 broadcast_result_error(
                     client_id, "unsupported_platform",
-                    "Bu URL doğrudan kazınamaz. Çapraz platform OSINT taraması için sistem ayarlarından ENABLE_CROSS_PLATFORM etkinleştirilmelidir.",
+                    "Bu bağlantı doğrudan kazınamaz. Ayarlar ekranından 'Açık kaynak ve çapraz aramaya otomatik geç' seçeneğini açarak inceleme başlatabilirsiniz.",
                     task_id,
                 )
                 return
@@ -2620,7 +2629,8 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
             "vault_locked": not _check_vault_interlock(client_id),
             "minor_case": _minor_case_for(client_id),
             "cross_platform_authorized": bool(
-                _authorized & {"public_web_search", "cross_platform"}
+                (_authorized & {"public_web_search", "cross_platform"})
+                or vault.get("allow_cross_platform_fallback")
             ),
             # [P1 · 2026-10-16] Hız kapısı bilinmiyorsa RET eder (fail-closed).
             # Bu görev yolunda hız durumu ölçülmüyor; repo konvansiyonu (aynı
@@ -2835,6 +2845,10 @@ def broadcast_result(client_id, res):
 
 def _record_change_snapshot(room: dict, res: Any) -> dict:
     """Görevin kanıtını hedef geçmişine yazar + öncekiyle farkını döner."""
+    precomputed = getattr(res, "changes", None)
+    if isinstance(precomputed, dict) and "available" in precomputed:
+        return precomputed
+
     from agent_core.services.change_tracker import (
         build_snapshot,
         diff_snapshots,
@@ -2991,6 +3005,8 @@ class VaultPayload(BaseModel):
     # FAZ 3: dogrudan-saglayici anahtarlari {provider_id: key}. Yalniz odaya
     # ozel gateway bellegine yazilir; degerler asla loglanmaz/dondurulmez.
     provider_keys: Optional[Dict[str, str]] = None
+    capability_profile: Optional[str] = None
+    allow_cross_platform_fallback: Optional[bool] = None
     
 @app.post("/api/vault")
 async def api_vault(req: VaultPayload):
@@ -3121,6 +3137,22 @@ async def api_vault(req: VaultPayload):
             vault["search_keys"] = True
             credential_submitted = True
             broadcast_log(req.client_id, "INFO", "KASA: Arama Motoru anahtarları mühürlendi.")
+
+    if req.capability_profile is not None and str(req.capability_profile).strip() != "":
+        from agent_core.capabilities.state import set_runtime_capability_profile
+
+        try:
+            applied_profile = set_runtime_capability_profile(req.capability_profile)
+        except ValueError:
+            return JSONResponse(
+                {"error": {"code": "INVALID_CAPABILITY_PROFILE", "message": "Geçersiz çalışma kipi seçimi."}},
+                status_code=400,
+            )
+        vault["capability_profile"] = applied_profile
+        broadcast_log(req.client_id, "INFO", f"AYARLAR: Çalışma kipi güncellendi ({applied_profile}).")
+
+    if req.allow_cross_platform_fallback is not None:
+        vault["allow_cross_platform_fallback"] = bool(req.allow_cross_platform_fallback)
 
     # Only newly submitted key material may reopen a manually locked room.
     if credential_submitted and _room_vault_unlocked(vault):
@@ -3356,6 +3388,8 @@ async def api_llm_routing(client_id: str = "default"):
     vault = room["vault"]
     executor = get_executor(client_id)
     snapshot = executor.llm_gateway.effective_routing_snapshot()
+    from agent_core.capabilities.state import capability_profile_summary
+
     return {
         "provider_keys_set": list(vault.get("provider_keys_set") or []),
         "has_openrouter": vault.get("or_key") is True,
@@ -3363,6 +3397,8 @@ async def api_llm_routing(client_id: str = "default"):
         "has_tavily": bool(vault.get("tavily")),
         "has_serpapi": bool(vault.get("serpapi")),
         "has_exa": bool(vault.get("exa")),
+        "capability_profile": vault.get("capability_profile") or capability_profile_summary().get("profile", "strict"),
+        "allow_cross_platform_fallback": bool(vault.get("allow_cross_platform_fallback", False)),
         "routing": snapshot,
     }
 
@@ -4898,6 +4934,8 @@ async def api_task_changes(
         )
 
     room = get_room(client_id)
+    if _task_access(task_id, room.get("_owner") or _get_principal()) == "forbidden":
+        raise TaskForbiddenError(task_id)
     latest = room.get("latest_result") or {}
     if latest.get("task_id") == task_id and isinstance(latest.get("changes"), dict):
         return latest["changes"]

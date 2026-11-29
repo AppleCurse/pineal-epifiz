@@ -43,8 +43,10 @@ __all__ = [
     "capability_profile_summary",
     "enabled_flags",
     "flag_enabled",
+    "get_runtime_capability_profile",
     "parse_bool",
     "policy_state",
+    "set_runtime_capability_profile",
     "with_operator_consent",
 ]
 
@@ -55,6 +57,39 @@ PROFILE_FLAG_MAP: dict[str, frozenset[str]] = {
     "corporate_osint": frozenset(CORPORATE_OSINT_FLAGS),
     "research_operator": frozenset(RESEARCH_OPERATOR_FLAGS),
 }
+
+_RUNTIME_CAPABILITY_PROFILE: str | None = None
+_RUNTIME_DISABLED_FLAGS: frozenset[str] = frozenset()
+
+
+def set_runtime_capability_profile(
+    profile: str | None, *, exclude_company: bool = True
+) -> str:
+    """Ayarlar ekranından çalışma zamanı yetenek kipini günceller.
+
+    ``exclude_company=True`` iken henüz tam olmayan kurumsal hedefleme
+    (``ENABLE_COMPANY_TARGETING``) çalışma zamanında kapalı tutulur.
+    """
+    global _RUNTIME_CAPABILITY_PROFILE, _RUNTIME_DISABLED_FLAGS
+    if profile is None or str(profile).strip() == "":
+        _RUNTIME_CAPABILITY_PROFILE = None
+        _RUNTIME_DISABLED_FLAGS = frozenset()
+        return "strict"
+    cleaned = str(profile).strip().lower()
+    if cleaned not in PROFILE_FLAG_MAP:
+        raise ValueError(f"unknown_capability_profile:{cleaned}")
+    _RUNTIME_CAPABILITY_PROFILE = cleaned
+    _RUNTIME_DISABLED_FLAGS = (
+        frozenset({"ENABLE_COMPANY_TARGETING"})
+        if (exclude_company and cleaned != "corporate_osint")
+        else frozenset()
+    )
+    return cleaned
+
+
+def get_runtime_capability_profile() -> str | None:
+    """Çalışma zamanında Ayarlar üzerinden seçilmiş profili döndürür."""
+    return _RUNTIME_CAPABILITY_PROFILE
 
 
 #: Spine'in bildiği env kapıları — TEK KAYNAK: ``policy.MANAGED_GATE_FLAGS``.
@@ -92,12 +127,23 @@ CONSENT_GATED_FLAGS: tuple[str, ...] = (
 )
 
 
+def _effective_profile_name(env: Mapping[str, str] | None) -> str:
+    source = os.environ if env is None else env
+    raw = str(source.get(CAPABILITY_PROFILE_ENV, "") or "").strip().lower()
+    if raw:
+        return raw if raw in PROFILE_FLAG_MAP else "strict"
+    if env is None and _RUNTIME_CAPABILITY_PROFILE in PROFILE_FLAG_MAP:
+        return str(_RUNTIME_CAPABILITY_PROFILE)
+    return "strict"
+
+
 def flag_enabled(flag: str, env: Mapping[str, str] | None = None) -> bool:
-    """Tek bir bayrağın AÇIK olup olmadığı — ``parse_bool`` + 2-profil kurallarıyla.
+    """Tek bir bayrağın AÇIK olup olmadığı — ``parse_bool`` + profil kurallarıyla.
 
     Profil kuralları:
-      * ``PINEAL_CAPABILITY_PROFILE=local_core`` ise ``LOCAL_CORE_FLAGS`` içindeki
-        bayraklar açık kabul edilir (env'de açıkça ``false``/``0`` yazılmamışsa).
+      * ``PINEAL_CAPABILITY_PROFILE`` (veya Ayarlar üzerinden seçilen çalışma
+        zamanı profili) ilgili bayrak kümesini açar (env'de açıkça ``false``/``0``
+        yazılmamışsa).
       * ``CONSENT_ONLY_FLAGS`` (ör. ``ENABLE_CROSS_PLATFORM``) profil tarafından
         HİÇBİR ZAMAN açılmaz — yalnız env'de açık ``true`` ya da görev bazlı
         oda onayı (``with_operator_consent``) açar.
@@ -108,7 +154,9 @@ def flag_enabled(flag: str, env: Mapping[str, str] | None = None) -> bool:
     raw = source.get(flag)
     if raw is not None and str(raw).strip() != "":
         return parse_bool(raw)
-    profile = str(source.get(CAPABILITY_PROFILE_ENV, "") or "").strip().lower()
+    if env is None and flag in _RUNTIME_DISABLED_FLAGS:
+        return False
+    profile = _effective_profile_name(env)
     return flag in PROFILE_FLAG_MAP.get(profile, frozenset())
 
 
@@ -120,16 +168,13 @@ def enabled_flags(env: Mapping[str, str] | None = None) -> dict[str, bool]:
     tüm ``LOCAL_CORE_FLAGS`` tek şalterle açılır; açıkça ``false`` yazılanlar
     yine kapalı kalır.
     """
-    source = os.environ if env is None else env
-    return {flag: flag_enabled(flag, source) for flag in MANAGED_GATE_FLAGS}
+    return {flag: flag_enabled(flag, env) for flag in MANAGED_GATE_FLAGS}
 
 
 def capability_profile_summary(env: Mapping[str, str] | None = None) -> dict[str, Any]:
     """17 yönetilen ENABLE_* bayrağını profil özetinde özetler (local_core / external_keyed / consent_only)."""
-    source = os.environ if env is None else env
-    flags = enabled_flags(source)
-    raw_profile = str(source.get(CAPABILITY_PROFILE_ENV, "") or "").strip().lower()
-    profile = raw_profile if raw_profile in PROFILE_FLAG_MAP else "strict"
+    flags = enabled_flags(env)
+    profile = _effective_profile_name(env)
     local_core = {f: flags[f] for f in LOCAL_CORE_FLAGS}
     external_keyed = {f: flags[f] for f in EXTERNAL_KEYED_FLAGS}
     consent_only = {f: flags[f] for f in CONSENT_ONLY_FLAGS}
