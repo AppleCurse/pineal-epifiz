@@ -184,6 +184,204 @@
     osint: 'Açık Kaynak (OSINT)',
     resonance: 'Uyum & Rezonans',
   };
+
+  let rawEvidenceOpen = false;
+
+  function channelPlainName(raw: string): string {
+    const key = String(raw || '').toLowerCase();
+    if (key.includes('ig') || key.includes('instagram')) return 'Instagram açık profil verisi';
+    if (key === 'x' || key.includes('twitter') || key.includes('twscrape')) return 'X (Twitter) açık gönderileri';
+    if (key.includes('maigret') || key.includes('handle_probe') || key.includes('socid')) return 'Diğer platformlardaki kullanıcı adı izi';
+    if (key.includes('holehe')) return 'E-posta üyelik kontrolü';
+    if (key.includes('phone')) return 'Telefon numarası kontrolü';
+    if (key.includes('searxng') || key.includes('web') || key.includes('agent_reach')) return 'Açık internet araması';
+    if (key.includes('media') || key.includes('visual')) return 'Görsel ve medya incelemesi';
+    return String(raw || 'Kaynak').replace(/[._-]+/g, ' ');
+  }
+
+  function channelReasonPlain(reason: unknown): string {
+    const r = String(reason || '').toLowerCase();
+    if (!r) return 'çalıştırılmadı';
+    if (r.includes('no_session_pool') || r.includes('session')) return 'canlı platform oturumu tanımlı değil';
+    if (r.includes('vault')) return 'yetki kasası kilitli';
+    if (r.includes('consent')) return 'açık rıza onayı eksik';
+    if (r.includes('gate') || r.includes('policy')) return 'varsayılan güvenlik ayarında kapalı';
+    if (r.includes('dependency') || r.includes('not_configured') || r.includes('no_engine')) return 'ek araç kurulumu yapılmamış';
+    if (r.includes('timeout')) return 'kaynak zamanında yanıt vermedi';
+    if (r.includes('rate')) return 'sorgu sınırı doldu';
+    return String(reason).replace(/[._-]+/g, ' ');
+  }
+
+  function taskStatePlain(rawStatus: unknown, processing: boolean): string {
+    if (processing) return 'İnceleme Devam Ediyor';
+    const s = String(rawStatus || '').toLowerCase();
+    if (s === 'completed') return 'İnceleme Tamamlandı';
+    if (s === 'running' || s === 'initialized') return 'İnceleme Devam Ediyor';
+    if (s === 'halted_evidence') return 'Kanıt Yetersizliğinden Durduruldu';
+    if (s === 'halted_frequency') return 'Uyum Eşiği Altında Olduğu İçin Durduruldu';
+    if (s.startsWith('halted') || s === 'failed') return 'Veri veya Güvenlik Engeliyle Durduruldu';
+    return 'Özet Görünümü';
+  }
+
+  $: canonicalItems = (() => {
+    const adapterRows = evidenceChain.filter((row: any) => row?.agent === 'pillar_evidence_adapter');
+    const last = adapterRows.length ? adapterRows[adapterRows.length - 1] : null;
+    const list = last?.result?.items;
+    return Array.isArray(list) ? list.filter((it: any) => it && typeof it.content === 'string') : [];
+  })();
+
+  $: decisionView = (() => {
+    const tp = $taskStatus?.target_profile || {};
+    const rawTarget = tp.username
+      ? '@' + String(tp.username).replace(/^@/, '')
+      : tp.url || targetUrl.trim() || 'İncelenen hedef';
+
+    const measuredPillarNames: string[] = [];
+    const missingPillarNames: string[] = [];
+    for (const p of PILLARS) {
+      const has = getPillarHasData(p.id) || Boolean(pillarSummaries[p.id]?.hasData);
+      const label = PILLAR_TITLES_TR[p.id] || p.tr;
+      if (has) measuredPillarNames.push(label);
+      else missingPillarNames.push(label);
+    }
+
+    const okChannels = channelStatusList.filter((c: any) => c?.status === 'ok');
+    const skippedOrFailedChannels = channelStatusList.filter((c: any) => c && c.status !== 'ok');
+
+    // 1) Doğrudan Gözlemler (Kesin Ölçülenler)
+    const directObservations: string[] = [];
+    if (typeof tp.posts_count === 'number' || Array.isArray(tp.posts)) {
+      const pCount = typeof tp.posts_count === 'number' ? tp.posts_count : tp.posts.length;
+      directObservations.push(`Açık profilde ${pCount} gönderi kaydı okundu.`);
+    }
+    if (typeof tp.followers_count === 'number') {
+      directObservations.push(`Açık profilde ${tp.followers_count} takipçi bilgisi görüldü.`);
+    }
+    if (typeof tp.bio === 'string' && tp.bio.trim()) {
+      directObservations.push(`Biyografi metni doğrudan kaynaktan okundu.`);
+    }
+    if (timingForensics?.timezone_inferred || timingForensics?.hour_distribution) {
+      directObservations.push(
+        `Paylaşım saatlerinin dağılımı ölçüldü${timingForensics.timezone_inferred ? ` (${timingForensics.timezone_inferred})` : ''}.`,
+      );
+    }
+    if (Array.isArray(osintFootprint?.usernames) && osintFootprint.usernames.length > 0) {
+      directObservations.push(`Açık kaynaklarda ${osintFootprint.usernames.length} aday kullanıcı adı izi bulundu.`);
+    }
+    for (const c of okChannels.slice(0, 3)) {
+      directObservations.push(`${channelPlainName(c.channel)} kaynağı çalıştı ve veri döndürdü.`);
+    }
+    for (const item of canonicalItems) {
+      if (item.epistemic_type === 'observation' && directObservations.length < 6) {
+        directObservations.push(item.content);
+      }
+    }
+    for (const ev of evidenceChain) {
+      if (ev?.epistemic_type === 'observation' && typeof ev?.summary === 'string' && directObservations.length < 6) {
+        directObservations.push(ev.summary);
+      }
+    }
+
+    // 2) Olası Yorumlar (Kesin Kanıt Değildir)
+    const interpretations: string[] = [];
+    if (typeof depthReport?.essence_one_liner === 'string' && depthReport.essence_one_liner.trim()) {
+      interpretations.push(depthReport.essence_one_liner.trim());
+    }
+    const semInf = Array.isArray($taskStatus?.semantic_inferences) ? $taskStatus.semantic_inferences : [];
+    for (const inf of semInf.slice(0, 3)) {
+      const txt = typeof inf === 'string' ? inf : inf?.core || inf?.summary;
+      if (typeof txt === 'string' && txt.trim()) interpretations.push(txt.trim());
+    }
+    for (const item of canonicalItems) {
+      if (item.epistemic_type === 'inference' && interpretations.length < 5) {
+        interpretations.push(item.content);
+      }
+    }
+    if (followerAudit?.authenticity_score !== undefined) {
+      interpretations.push(`Takipçi yapısı ön göstergesi: %${followerAudit.authenticity_score} doğallık tahmini.`);
+    }
+    if (visualEvidence?.aesthetic_signature) {
+      interpretations.push(`Görsel üslup yorumu: ${visualEvidence.aesthetic_signature}.`);
+    }
+    if (resonanceCalc && (resonanceCalc.alignment_score ?? resonanceCalc.compatibility_score) !== undefined) {
+      interpretations.push(
+        `İki profil arası tahmini uyum göstergesi: %${resonanceCalc.alignment_score ?? resonanceCalc.compatibility_score}.`,
+      );
+    }
+
+    // 3) Kanıtı Eksik Kalan veya Doğrulanamayan Noktalar
+    const evidenceGaps: string[] = [];
+    if (typeof $taskStatus?.halted_reason === 'string' && $taskStatus.halted_reason.trim()) {
+      evidenceGaps.push(`İnceleme durdurma nedeni: ${$taskStatus.halted_reason.trim()}`);
+    }
+    for (const c of skippedOrFailedChannels.slice(0, 4)) {
+      evidenceGaps.push(
+        `${channelPlainName(c.channel)} çalışmadı (${channelReasonPlain(c.reason)}) — bu durum hedefte iz olmadığı anlamına gelmez.`,
+      );
+    }
+    const stillUnknown = Array.isArray($taskStatus?.investigation?.still_unknown)
+      ? $taskStatus.investigation.still_unknown
+      : [];
+    for (const q of stillUnknown.slice(0, 3)) {
+      const qTxt = typeof q === 'string' ? q : q?.question || q?.title || q?.reason;
+      if (typeof qTxt === 'string' && qTxt.trim()) evidenceGaps.push(`Yanıtlanamayan soru: ${qTxt.trim()}`);
+    }
+    const ruptureUnknowns = Array.isArray(lifeRupture?.unknowns) ? lifeRupture.unknowns : [];
+    for (const u of ruptureUnknowns.slice(0, 2)) {
+      if (typeof u === 'string' && u.trim()) evidenceGaps.push(`Geçmiş karşılaştırma eksiği: ${u.trim()}`);
+    }
+    if (lifeRupture?.status === 'INSUFFICIENT_EVIDENCE') {
+      evidenceGaps.push('Zaman içindeki değişimi doğrulamak için yeterli geçmiş gözlem bulunmuyor.');
+    }
+    for (const item of canonicalItems) {
+      if (item.epistemic_type === 'absence' && evidenceGaps.length < 6) {
+        evidenceGaps.push(item.content);
+      }
+    }
+    if (missingPillarNames.length > 0 && missingPillarNames.length < PILLARS.length) {
+      evidenceGaps.push(`Henüz ölçüm alınamayan alanlar: ${missingPillarNames.join(', ')}.`);
+    } else if (missingPillarNames.length === PILLARS.length) {
+      evidenceGaps.push('7 inceleme alanının hiçbirinde henüz doğrulanmış ölçüm oluşmadı.');
+    }
+
+    const rawState = String($taskStatus?.status || '').toLowerCase();
+    const isHalted = rawState.startsWith('halted') || rawState === 'failed';
+    const isRunning = $isProcessing || rawState === 'running' || rawState === 'initialized';
+
+    let readinessTone: 'ok' | 'warn' | 'muted' = 'warn';
+    let readinessTitle = 'Sınırlı Kanıtla Ön Değerlendirme Yapılabilir';
+    let readinessAdvice =
+      'Doğrudan gözlemlere dayanarak ön hazırlık yapabilirsiniz; ancak eksik kalan kaynakları doğrulamadan kesin karar vermeyin.';
+
+    if (isRunning) {
+      readinessTone = 'muted';
+      readinessTitle = 'İnceleme Sürüyor — Tamamlanmasını Bekleyin';
+      readinessAdvice = 'Veriler toplanırken özet güncellenir; nihai adımı inceleme bittiğinde belirleyin.';
+    } else if (isHalted || (directObservations.length === 0 && measuredPillarNames.length === 0)) {
+      readinessTone = 'warn';
+      readinessTitle = 'Eldeki Kanıt Kesin Karar İçin Yetersiz';
+      readinessAdvice =
+        'Sistem yeterli kanıt bulamadığında hüküm kurmaz. Yorumlara dayanarak adım atmayın; önce eksik kalan açık kaynak izlerini tamamlayın.';
+    } else if (evidenceGaps.length === 0 && directObservations.length >= 2) {
+      readinessTone = 'ok';
+      readinessTitle = 'Doğrulanmış Bulgular Üzerinden Adım Atılabilir';
+      readinessAdvice = 'Gözlemler birden fazla kaynaktan teyit edildi; özeti raporlayabilir veya iletişim hazırlığına geçebilirsiniz.';
+    }
+
+    return {
+      rawTarget,
+      stateLabel: taskStatePlain($taskStatus?.status, $isProcessing),
+      measuredPillarNames,
+      missingPillarNames,
+      okChannelCount: okChannels.length,
+      directObservations,
+      interpretations,
+      evidenceGaps,
+      readinessTone,
+      readinessTitle,
+      readinessAdvice,
+    };
+  })();
 </script>
 
 <div class="home-wrap">
@@ -870,60 +1068,212 @@
       </details>
     </div>
 
-    <!-- SAĞ SÜTUN: YAŞAM KIRILMASI + 7 ANALİZ SÜTUNU + CANLI KANIT ZİNCİRİ -->
+    <!-- SAĞ SÜTUN: TEK SAYFALIK SADE KARAR ÖZETİ + İSTEĞE BAĞLI AYRINTILAR -->
     <div class="col-stack">
-      {#if lifeRupture}
-        <section class="card life-rupture-card" data-testid="life-rupture-card">
-          <div class="section-head">
-            <div>
-              <h3 class="block-title">Yaşam Kırılması &amp; Zaman İçindeki Değişim</h3>
-              <p class="section-intro">
-                Kişiyi başkalarıyla değil, kendi geçmiş gözlem çizgisiyle karşılaştırır; psikolojik teşhis veya neden iddiası üretmez.
-              </p>
-            </div>
-            <span
-              class="pill"
-              class:pill-ok={lifeRupture.status === 'CONFIRMED_CLUSTER' || lifeRupture.status === 'NO_CLUSTER'}
-              class:pill-warn={lifeRupture.status === 'INSUFFICIENT_EVIDENCE' || lifeRupture.status === 'CANDIDATE_CLUSTER'}
-            >
-              {lifeRuptureStatusLabel(lifeRupture.status)}
-            </span>
-          </div>
-          <div class="rupture-metrics">
-            <span>Bağımsız Sinyal: <strong>{lifeRupture.confirmed_independent_signal_count ?? 0}</strong></span>
-            <span>İncelenen Eksen: <strong>{lifeRupture.family_count ?? 0}</strong></span>
-            {#if lifeRupture.persistence_days != null}
-              <span>Süreklilik: <strong>{lifeRupture.persistence_days} gün</strong></span>
-            {/if}
-          </div>
-          {#if lifeRupture.decision_summary || lifeRupture.summary}
-            <p class="rupture-summary">{lifeRupture.decision_summary || lifeRupture.summary}</p>
-          {/if}
-        </section>
-      {/if}
-
-      <section class="card">
+      <section class="card decision-summary-card" data-testid="decision-summary-sheet" aria-label="Tek sayfalık karar özeti">
         <div class="section-head">
           <div>
-            <h3 class="block-title">7 Analiz Kategorisi</h3>
-            <p class="section-intro">Bu özetler ön göstergedir; tek başına doğrulanmış kanıt değildir.</p>
+            <p class="atelier-kicker">KARAR ÖZETİ · TEK BAKIŞ</p>
+            <h3 class="block-title">İnceleme Sonucu ve Karar Özeti</h3>
+            <p class="section-intro">
+              Doğrudan gözlemleri, olası yorumları ve kanıtı eksik kalan noktaları birbirine karıştırmadan sade bir özetle sunar.
+            </p>
           </div>
-          {#if jurors !== null}
-            <span class="pill pill-indigo">Jüri Koltuğu: {jurors}</span>
+          {#if hasActiveOrLoadedTask}
+            <span
+              class="pill"
+              class:pill-ok={decisionView.readinessTone === 'ok'}
+              class:pill-warn={decisionView.readinessTone === 'warn'}
+            >
+              {decisionView.stateLabel}
+            </span>
           {/if}
         </div>
 
         {#if !hasActiveOrLoadedTask}
-          <div class="empty-state" style="margin-bottom: 10px;" data-testid="calm-empty-pillars-note">
-            Henüz başlatılmış bir inceleme yok. Yukarıdan hedefi girip <strong>ANALİZİ BAŞLAT</strong> düğmesine bastığınızda 7 inceleme alanı, yaşam kırılması özeti ve kanıt kayıtları burada otomatik açılır.
+          <div class="empty-state" data-testid="calm-empty-pillars-note">
+            Henüz başlatılmış bir inceleme yok. Yukarıdan hedefi girip <strong>ANALİZİ BAŞLAT</strong> düğmesine bastığınızda sonuçlar burada <strong>1. Ne biliyoruz? · 2. Hangi kanıtla biliyoruz? · 3. Hangi adımı atabiliriz?</strong> başlıklarıyla tek sayfalık sade özet olarak açılır.
+          </div>
+        {:else}
+          <div class="decision-three-blocks">
+            <!-- BÖLÜM 1: NE BİLİYORUZ? -->
+            <div class="decision-step-box" data-testid="decision-section-know">
+              <div class="decision-step-head">
+                <span class="decision-step-num">1</span>
+                <div>
+                  <h4>1. Ne biliyoruz?</h4>
+                  <p class="ag-meta">
+                    <strong>{decisionView.rawTarget}</strong> için {PILLARS.length} inceleme alanının
+                    <strong>{decisionView.measuredPillarNames.length}</strong> tanesinde ölçüm oluştu{#if decisionView.okChannelCount > 0} ({decisionView.okChannelCount} kaynak çalıştı){/if}.
+                  </p>
+                </div>
+              </div>
+
+              {#if decisionView.directObservations.length > 0}
+                <ul class="decision-bullet-list">
+                  {#each decisionView.directObservations as fact}
+                    <li>{fact}</li>
+                  {/each}
+                </ul>
+              {:else if decisionView.measuredPillarNames.length > 0}
+                <p class="decision-plain-line">
+                  Ölçüm oluşan alanlar: <strong>{decisionView.measuredPillarNames.join(', ')}</strong>. Ayrıntılı değerleri aşağıdaki özet kartlarından inceleyebilirsiniz.
+                </p>
+              {:else}
+                <p class="decision-plain-line muted">
+                  Bu hedef için henüz doğrudan doğrulanmış bir gözlem kaydı oluşmadı.
+                </p>
+              {/if}
+
+              {#if lifeRupture}
+                <div class="life-rupture-inline" data-testid="life-rupture-card">
+                  <div class="section-head" style="margin-bottom: 4px;">
+                    <div>
+                      <strong style="font-size: 13px;">Yaşam Kırılması &amp; Zaman İçindeki Değişim</strong>
+                      <p class="ag-meta">
+                        Kişiyi başkalarıyla değil, kendi geçmiş gözlem çizgisiyle karşılaştırır; psikolojik teşhis veya neden iddiası üretmez.
+                      </p>
+                    </div>
+                    <span
+                      class="pill"
+                      class:pill-ok={lifeRupture.status === 'CONFIRMED_CLUSTER' || lifeRupture.status === 'NO_CLUSTER'}
+                      class:pill-warn={lifeRupture.status === 'INSUFFICIENT_EVIDENCE' || lifeRupture.status === 'CANDIDATE_CLUSTER'}
+                    >
+                      {lifeRuptureStatusLabel(lifeRupture.status)}
+                    </span>
+                  </div>
+                  <div class="rupture-metrics">
+                    <span>Bağımsız Sinyal: <strong>{lifeRupture.confirmed_independent_signal_count ?? 0}</strong></span>
+                    <span>İncelenen Eksen: <strong>{lifeRupture.family_count ?? 0}</strong></span>
+                    {#if lifeRupture.persistence_days != null}
+                      <span>Süreklilik: <strong>{lifeRupture.persistence_days} gün</strong></span>
+                    {/if}
+                  </div>
+                  {#if lifeRupture.decision_summary || lifeRupture.summary}
+                    <p class="rupture-summary">{lifeRupture.decision_summary || lifeRupture.summary}</p>
+                  {/if}
+                </div>
+              {/if}
+            </div>
+
+            <!-- BÖLÜM 2: HANGİ KANITLA BİLİYORUZ? (GÖZLEM vs YORUM vs EKSİK KANIT) -->
+            <div class="decision-step-box" data-testid="decision-section-evidence">
+              <div class="decision-step-head">
+                <span class="decision-step-num">2</span>
+                <div>
+                  <h4>2. Hangi kanıtla biliyoruz?</h4>
+                  <p class="ag-meta">Gözlemler, olası yorumlar ve kanıtı eksik kalan noktalar aşağıda ayrı ayrı gösterilir:</p>
+                </div>
+              </div>
+
+              <div class="epistemic-split-grid">
+                <div class="epistemic-col obs" data-testid="epistemic-observations">
+                  <div class="epistemic-col-title">
+                    <span class="pill pill-ok">Gözlem ({decisionView.directObservations.length})</span>
+                    <strong>Doğrudan Gözlemler</strong>
+                  </div>
+                  <p class="epistemic-hint">Kaynaktan doğrudan okunan veya matematiksel olarak ölçülen veriler.</p>
+                  {#if decisionView.directObservations.length > 0}
+                    <ul class="decision-bullet-list compact">
+                      {#each decisionView.directObservations as obs}
+                        <li>{obs}</li>
+                      {/each}
+                    </ul>
+                  {:else}
+                    <p class="epistemic-empty">Doğrudan doğrulanmış gözlem kaydı henüz yok.</p>
+                  {/if}
+                </div>
+
+                <div class="epistemic-col inf" data-testid="epistemic-inferences">
+                  <div class="epistemic-col-title">
+                    <span class="pill pill-indigo">Yorum ({decisionView.interpretations.length})</span>
+                    <strong>Olası Yorumlar</strong>
+                  </div>
+                  <p class="epistemic-hint">Eldeki izlerden çıkarılan ön değerlendirmelerdir; tek başına kesin gerçek sayılmaz.</p>
+                  {#if decisionView.interpretations.length > 0}
+                    <ul class="decision-bullet-list compact">
+                      {#each decisionView.interpretations as inf}
+                        <li>{inf}</li>
+                      {/each}
+                    </ul>
+                  {:else}
+                    <p class="epistemic-empty">Üretilmiş bir yorum veya ön değerlendirme bulunmuyor.</p>
+                  {/if}
+                </div>
+
+                <div class="epistemic-col gap" data-testid="epistemic-gaps">
+                  <div class="epistemic-col-title">
+                    <span class="pill pill-warn">Eksik ({decisionView.evidenceGaps.length})</span>
+                    <strong>Kanıtı Eksik Kalan Noktalar</strong>
+                  </div>
+                  <p class="epistemic-hint">Çalışmayan kaynaklar, ölçülemeyen alanlar ve yanıtı henüz bilinmeyen sorular.</p>
+                  {#if decisionView.evidenceGaps.length > 0}
+                    <ul class="decision-bullet-list compact">
+                      {#each decisionView.evidenceGaps as gap}
+                        <li>{gap}</li>
+                      {/each}
+                    </ul>
+                  {:else}
+                    <p class="epistemic-empty">Kayıtlı açık kanıt eksiği bildirilmedi.</p>
+                  {/if}
+                </div>
+              </div>
+            </div>
+
+            <!-- BÖLÜM 3: HANGİ ADIMI ATABİLİRİZ? -->
+            <div class="decision-step-box" data-testid="decision-section-next-step">
+              <div class="decision-step-head">
+                <span class="decision-step-num">3</span>
+                <div>
+                  <h4>3. Hangi adımı atabiliriz?</h4>
+                  <p class="ag-meta">Eldeki kanıt düzeyine göre önerilen hareket çerçevesi:</p>
+                </div>
+              </div>
+
+              <div class="readiness-verdict" class:ok={decisionView.readinessTone === 'ok'} class:warn={decisionView.readinessTone === 'warn'}>
+                <strong>{decisionView.readinessTitle}</strong>
+                <p>{decisionView.readinessAdvice}</p>
+              </div>
+
+              <div class="decision-actions-row">
+                <button type="button" class="btn btn-primary btn-sm" on:click={() => openHistoryModal('reports')}>
+                  <Icon name="file" size={0.85} />
+                  <span>Özeti Rapor Olarak Kaydet</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" on:click={() => activeTab.set('aspasia')}>
+                  <Icon name="chat" size={0.85} />
+                  <span>Danışmanla Değerlendir</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" on:click={() => activeTab.set('cross')}>
+                  <Icon name="search" size={0.85} />
+                  <span>Eksik Platform İzlerini Tara</span>
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" on:click={() => activeTab.set('lilith')}>
+                  <Icon name="sparkle" size={0.85} />
+                  <span>İletişim Taslağı Hazırla</span>
+                </button>
+              </div>
+              <p class="ag-meta" style="margin-top: 8px;">
+                Not: İletişim hazırlığı yalnızca sizin incelemeniz için taslak üretir; sistem hiçbir kişiye kendiliğinden mesaj göndermez.
+              </p>
+            </div>
           </div>
         {/if}
+      </section>
 
+      <!-- İSTEĞE BAĞLI AYRINTILI İNCELEME DÖKÜMÜ (7 ALAN KARTLARI + HAM KANIT KAYITLARI) -->
+      <section class="card details-archive-card">
         <details class="pillars-preview-fold" data-testid="pillars-preview-fold" bind:open={pillarsPreviewOpen}>
           <summary class="expert-fold-summary">
-            <span>{hasActiveOrLoadedTask ? '7 İnceleme Alanı Özeti' : '7 İnceleme Alanı Kartlarını Önizle'}</span>
+            <span>
+              {hasActiveOrLoadedTask ? 'Ayrıntılı 7 İnceleme Alanı Kartları (Ön Göstergeler)' : '7 İnceleme Alanı Kartlarını Önizle'}
+            </span>
+            {#if jurors !== null}
+              <span class="pill pill-indigo">Jüri Koltuğu: {jurors}</span>
+            {/if}
           </summary>
 
+        <p class="ag-meta" style="margin-top: 8px;">Bu özetler ön göstergedir; tek başına doğrulanmış kanıt değildir.</p>
         <div class="pillars-grid" style="margin-top: 10px;">
           {#each PILLARS as p}
             {@const summary = pillarSummaries[p.id]}
@@ -989,48 +1339,54 @@
           {/each}
         </div>
         </details>
-      </section>
 
-      <!-- Canlı Kanıt Zinciri -->
-      <section class="card">
-        <div class="section-head">
-          <div>
-            <h3 class="block-title">CANLI KANIT ZİNCİRİ (evidence_chain — {evidenceChain.length})</h3>
-            <p class="section-intro">Ajanların doğruladığı kanıt kayıtları burada sıralanır.</p>
-          </div>
-          <div style="display: flex; gap: 8px; align-items: center;">
-            <span class="pill pill-ok">KANIT ({evidenceChain.length})</span>
-            <button type="button" class="btn btn-secondary btn-sm" on:click={() => openHistoryModal('reports')}>
-              <Icon name="file" size={0.85} />
-              <span>Rapor Üret</span>
-            </button>
-          </div>
-        </div>
+        <details class="raw-evidence-fold" data-testid="raw-evidence-fold" bind:open={rawEvidenceOpen} style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
+          <summary class="expert-fold-summary">
+            <span>Tüm Ham Kanıt Kayıtları ve Kaynak Dökümü ({evidenceChain.length} kayıt)</span>
+            <span class="ag-meta">{rawEvidenceOpen ? 'Gizle' : 'Ayrıntıyı Gör'}</span>
+          </summary>
 
-        {#if evidenceChain.length > 0}
-          <div class="chain-list">
-            {#each evidenceChain.slice(0, 12) as item, i}
-              {@const ep = item?.epistemic_type || item?.evidence_type || 'kayıt'}
-              {@const src = item?.provenance?.engine || item?.source_agent || item?.agent || 'bilinmiyor'}
-              {@const conf = item?.uncertainty?.confidence ?? item?.result?.confidence ?? item?.confidence}
-              <div class="chain-row">
-                <span class="chain-idx">{i + 1}</span>
-                <div class="chain-txt">
-                  <strong>{item?.agent || 'sistem'}</strong> · [{ep}] · kaynak: {src}
-                  {#if typeof conf === 'number'} · güven: {conf <= 1 ? Math.round(conf * 100) : Math.round(conf)}%{/if}
-                </div>
+          <div style="margin-top: 12px;">
+            <div class="section-head">
+              <div>
+                <h3 class="block-title">CANLI KANIT ZİNCİRİ (evidence_chain — {evidenceChain.length})</h3>
+                <p class="section-intro">Ajanların doğruladığı kanıt kayıtları burada sıralanır.</p>
               </div>
-            {/each}
-          </div>
-        {:else}
-          <div class="empty-state">
-            Henüz kaydedilmiş kanıt yok. Bir analiz başlatın veya <strong>Geçmiş &amp; Raporlar</strong>'dan eski bir görevi yükleyin.
-          </div>
-        {/if}
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <span class="pill pill-ok">KANIT ({evidenceChain.length})</span>
+                <button type="button" class="btn btn-secondary btn-sm" on:click={() => openHistoryModal('reports')}>
+                  <Icon name="file" size={0.85} />
+                  <span>Rapor Üret</span>
+                </button>
+              </div>
+            </div>
 
-        <div style="margin-top: 14px;">
-          <TaskEvidence task={$taskStatus} />
-        </div>
+            {#if evidenceChain.length > 0}
+              <div class="chain-list">
+                {#each evidenceChain.slice(0, 12) as item, i}
+                  {@const ep = item?.epistemic_type || item?.evidence_type || 'kayıt'}
+                  {@const src = item?.provenance?.engine || item?.source_agent || item?.agent || 'bilinmiyor'}
+                  {@const conf = item?.uncertainty?.confidence ?? item?.result?.confidence ?? item?.confidence}
+                  <div class="chain-row">
+                    <span class="chain-idx">{i + 1}</span>
+                    <div class="chain-txt">
+                      <strong>{item?.agent || 'sistem'}</strong> · [{ep}] · kaynak: {src}
+                      {#if typeof conf === 'number'} · güven: {conf <= 1 ? Math.round(conf * 100) : Math.round(conf)}%{/if}
+                    </div>
+                  </div>
+                {/each}
+              </div>
+            {:else}
+              <div class="empty-state">
+                Henüz kaydedilmiş kanıt yok. Bir analiz başlatın veya <strong>Geçmiş &amp; Raporlar</strong>'dan eski bir görevi yükleyin.
+              </div>
+            {/if}
+
+            <div style="margin-top: 14px;">
+              <TaskEvidence task={$taskStatus} />
+            </div>
+          </div>
+        </details>
       </section>
     </div>
   </div>
@@ -1873,5 +2229,148 @@
     font-size: 13px;
     line-height: 1.5;
     color: var(--text-primary);
+  }
+
+  .decision-summary-card {
+    border-color: var(--border-strong);
+  }
+
+  .decision-three-blocks {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 6px;
+  }
+
+  .decision-step-box {
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .decision-step-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .decision-step-head h4 {
+    margin: 0 0 2px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .decision-step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .decision-bullet-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+  }
+
+  .decision-bullet-list.compact {
+    font-size: 12.5px;
+  }
+
+  .decision-plain-line {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+  }
+
+  .decision-plain-line.muted {
+    color: var(--text-muted);
+  }
+
+  .life-rupture-inline {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--accent);
+    background: var(--bg-card, transparent);
+  }
+
+  .epistemic-split-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+  }
+
+  .epistemic-col {
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-card, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .epistemic-col-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+
+  .epistemic-hint {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+
+  .epistemic-empty {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .readiness-verdict {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .readiness-verdict.ok {
+    border-color: var(--accent);
+  }
+
+  .readiness-verdict p {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+
+  .decision-actions-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 </style>
