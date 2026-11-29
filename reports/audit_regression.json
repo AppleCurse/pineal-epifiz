@@ -480,7 +480,7 @@
         "bu bekçi saf-Python ve DETERMİNİSTİKTİR: Rust araç zincirini KURULU OLDUĞUNDA BİLE çağırmaz — commit'lenen raporun üretildiği makineye göre değişmesi yasak (yol, saat dilimi ve araç varlığı gömülmez)",
         "denetimin DOĞRULA komutu (`cargo test`/`cargo check`) bu bekçide KOŞULMAZ",
         "araç zincirinin bu makinede kurulu olup olmadığı hükmü DEĞİŞTİRMEZ; bu yüzden rapora hiç yazılmaz (yazılsaydı rapor makineye bağlanırdı)",
-        "GÖZLEM: tests/e2e altında 4 dosya var ama bulgunun istediği 'gerçek Redis + gerçek dosya sistemi + gerçek ağ' koşusu bu bekçide YOK (Redis sunucusu yok, ağ kapalı, cargo yok)",
+        "GÖZLEM: tests/e2e altında 5 dosya var ama bulgunun istediği 'gerçek Redis + gerçek dosya sistemi + gerçek ağ' koşusu bu bekçide YOK (Redis sunucusu yok, ağ kapalı, cargo yok)",
         "python tarafı `pytest` ile ölçülebilir ama bu bulgunun hükmü (mock oranı / gerçek dünya dayanıklılığı) tek bir statik kalıba indirgenemez"
       ],
       "note": "Bu bulgu bilinçli olarak 'doğrulanamaz' bırakıldı: onu bir grep ile 'kapalı' ilan etmek tam olarak denetimin eleştirdiği tiyatro olurdu.",
