@@ -247,6 +247,16 @@ def delete_task(
             )
 
         forget_owner(task_id)
+        try:
+            from agent_core.services.response_cache import build_cache_from_env
+
+            _rc = build_cache_from_env()
+            try:
+                _rc.purge_operator()
+            finally:
+                _rc.close()
+        except Exception:
+            pass
 
         broadcast_log(
             client_id,

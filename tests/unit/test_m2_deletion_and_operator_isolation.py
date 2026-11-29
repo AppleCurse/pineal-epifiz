@@ -321,3 +321,22 @@ def test_commander_inject_isolates_learnings_per_operator(tmp_path: Path, monkey
         assert not (mem_dir / "learnings.json").exists()
         assert (mem_dir / "learnings_operator_alpha.json").exists()
 
+
+def test_response_cache_purge_operator_isolates_other_operators(tmp_path):
+    from agent_core.services.response_cache import ResponseCache
+
+    cache = ResponseCache(db_path=str(tmp_path / "responses.db"))
+    try:
+        k_a = cache.make_key("soru", model="m", operator="op_a")
+        k_b = cache.make_key("soru", model="m", operator="op_b")
+        cache.put(k_a, "yanit_a", operator="op_a")
+        cache.put(k_b, "yanit_b", operator="op_b")
+        assert cache.get(k_a) == "yanit_a"
+        assert cache.get(k_b) == "yanit_b"
+
+        removed = cache.purge_operator("op_a")
+        assert removed == 1
+        assert cache.get(k_a) is None
+        assert cache.get(k_b) == "yanit_b"
+    finally:
+        cache.close()
