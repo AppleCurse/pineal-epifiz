@@ -39,8 +39,9 @@ sen: "https://instagram.com/kullanici/ hesabını incele"
   ├─ POST /api/aspasia/command  → doğal dil komutu, hedef URL doğrulanır
   │     └─ kabul edilmezse sebep yazılır, görev UYDURULMAZ
   │
-  ├─ POST /api/initiate         → görev başlar (kasa açık olmalı)
-  │     ├─ yetenek omurgası: IG/X/web/e-posta/kullanıcı adı (her şey kasa kapısından)
+  ├─ POST /api/initiate         → görev başlar (kasa açık + bireysel hedefte subject_consent=true olmalı)
+  │     ├─ güvenlik/politika omurgası: MinorGate (<18 engel) + PolicyKernel ({vault, consent, budget, rate})
+  │     ├─ yetenek omurgası: IG/X/web/e-posta/kullanıcı adı (her şey kasa ve politika kapısından)
   │     ├─ 7 dalga motoru → zaman serisi + metin ölçümleri
   │     ├─ 14 ajan sırayla çalışır → her ajan kanıt + karar + güven yazar
   │     └─ WS /ws/{client_id} → her an "ne oluyor" akışı
@@ -60,23 +61,12 @@ Toplanan biyografi/gönderi adresleri (`detected_urls`) görev yürütücüsünd
 
 ## 4 · Ekranda ne görürsün
 
-Uygulama tek sayfa; `frontend/src/App.svelte` iki dal çizer:
+Uygulama tek sayfa (`frontend/src/App.svelte`) ve doğrudan birleşik kokpiti render eder:
 
-* **`cockpit`** (`UnifiedPinealCockpit.svelte`) — ana operasyon kokpiti: kasa
-  mandalı, agent rafı, Aspasia komut/sohbet katmanı ve canlı görev/kanal
-  durumu. Kokpitte `NeuralTelemetryBoard.svelte` (telemetri panosu, açılıp
-  kapatılabilir) ve `SupportPanel.svelte` (açık talepler) ile birlikte render
-  edilir.
-* **Diğer tüm kipler** — `AtlasPortal.svelte` hizmet portalı. Varsayılan açılış
-  görünümü `observatory`'dir (`frontend/src/store.ts`; `localStorage`
-  `pineal_view_mode` ile değiştirilebilir) ve portaldaki "Gelişmiş: Teknik Konsol"
-  düğmesi `cockpit`'e geçer. Portal sade, görev odaklı akıştır ("Neye ihtiyacınız
-  var?" — 3 adım: konu → hedef → ne olacak); teknik derinlik tek tıkla ulaşılan
-  konsolda toplanır.
+* **`UnifiedPinealCockpit.svelte`** — ana operasyon kokpiti ve `frontend/src/components/cockpit/` altındaki 15 modüler çalışma alanı/penceresi (`HomeDashboardTab.svelte`, `CrossScanTab.svelte`, `CompanyTab.svelte`, `MediaVoiceTab.svelte`, `ReportsMemoryTab.svelte`, `AspasiaChatTab.svelte`, `LilithStudioTab.svelte`, `BrowserControlTab.svelte`, `SystemToolsTab.svelte`, `JuryConsensusPanel.svelte`, `CockpitHeader.svelte`, `CockpitSidebar.svelte`, `SettingsModal.svelte`, `HistoryReportModal.svelte`, `DemoAndTermsModal.svelte`): kasa mandalı, açık rıza (`subject_consent`) ve reşitlik beyanı, ajan rafı, Aspasia komut/sohbet katmanı ve canlı görev/kanal durumu.
+* **`NeuralTelemetryBoard.svelte` + `SupportPanel.svelte`** — kokpitin üzerinde açılıp kapatılabilen canlı nöral telemetri panosu ve açık operatör destek/onay talepleri paneli.
 
-`store.ts` içindeki `ViewMode` tipi gelecek/legacy kipleri de listeler, ama
-`App.svelte`'in çizdiği yalnız yukarıdaki iki daldır — listelenmeyen kipler
-için ayrı ekran YOKTUR.
+`store.ts` içindeki `ViewMode` tipi geriye dönük kip adlarını korur; ancak `App.svelte` tek bir birleşik kokpit yüzeyi çizer (eski ayrı portal bileşeni kaldırılmıştır).
 
 **ASPASIA** — seninle konuşan katman (`POST /api/aspasia/chat`). Normal dille soru
 sorarsın, sistem durumu anlatır. Kokpitin serbest metin kutusu önce
@@ -345,17 +335,17 @@ Ayrıntılı kayıt: **[CHANGELOG.md](CHANGELOG.md)** · dokümanlar:
 |---|---|
 | `backend/` | HTTP + WS yüzeyi (`api.py` 5493 satır), uç modülleri (`routes/`), servisler (`services/`), güvenlik (`security/`) |
 | `agent_core/` | Çekirdek: görev yürütücü, ajanlar, 7 dalga motoru, yetenek omurgası, hafıza, gölge hat |
-| `frontend/src/` | Svelte arayüzü: 4 görünüm (Savaş Odası, Kontrol Paneli, SpiderFoot Kokpiti, Atlas Kokpiti) + ajan rafı + destek paneli |
+| `frontend/src/` | Svelte 5 arayüzü: birleşik kokpit (`UnifiedPinealCockpit.svelte` + `components/cockpit/` altındaki 15 modüler çalışma alanı/pencere) + telemetri panosu + destek paneli |
 | `rust_core/` | Deneysel, opsiyonel Rust çekirdek (CI'da ayrı derlenir, ürün yoluna bağlı değildir) |
-| `android/` | Android istemcisi (CI'da lint + birim testi) |
+| `android/` | Ayrı yayın döngülü Kotlin/Compose mobil istemci (koç sohbetinde `POST /api/mobile/coach` köprüsünü dener, CI'da lint + birim testi + assemble) |
 | `functions/` · `worker.ts` | Cloudflare Pages/Workers `/api` ve `/ws` edge vekilleri |
-| `tests/` | 303 test modülü (birim + entegrasyon) |
+| `tests/` | 305 test modülü (birim + entegrasyon) |
 | `scripts/` | Denetim ve doğrulama araçları: ölü kod denetimi, regresyon bekçisi, envanter üreteci, revert doğrulamaları, 9Router ön kontrolü |
 | `docs/` | Tüzük, sözleşmeler, mimari, aktif sözleşmeler ve **tam envanter sayfası** |
 | `config/` | Yönlendirme, sağlayıcı kataloğu, karar yapılandırması, RTK politikası |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-826 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+827 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir, CI `--check` ile bayatlamayı yakalar.
 
 **Ayrıca:** [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) ·

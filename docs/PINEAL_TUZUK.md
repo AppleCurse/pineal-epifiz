@@ -1,28 +1,28 @@
 # PINEAL EPİFİZ — STRATEJİK İSTİHBARAT VE İLETİŞİM MANİFESTOSU
 
-**Sürüm:** v3.0 (Arındırılmış Çekirdek)  
-**Tarih:** 2026-11-09  
+**Sürüm:** v3.1 (Hukuk ve Rıza Kapısı Hizalı Çekirdek)  
+**Tarih:** 2026-11-28  
 
 ---
 
 ## 1. Sistemin Gerçek Kimliği ve Doğuş Amacı
 
-Pineal Epifiz, sahte bürokratik engeller ve noter memurluğu için değil, şu temel ilke üzerine kurulmuştur:
+Pineal Epifiz, sahte bürokratik gösteriş için değil; açık kaynak kanıt disiplini ve hukuki sorumluluk sınırları içinde çalışan stratejik analiz için kurulmuştur:
 
-> *"Git, bir insanı açık kaynak dijital izlerinden derinlemesine analiz et; neye değer verdiğini, kırılma anlarını, hassasiyetlerini ve karakter üslubunu çöz; onunla en doğru, en etkili ve savunmasını düşüren stratejik ilk teması kur."*
+> *"Açık kaynak dijital izleri kanıt zinciriyle analiz et; gözlem, ölçüm ve yorumu birbirinden ayır; yasal ve etik sınırlar içinde en doğru stratejik iletişim çerçevesini kur."*
 
 Pineal Epifiz; **Katman 1 (Kanıtlı Derin Güvenilirlik & Risk Radarı)** ile **Katman 2'yi (Stratejik Karar Verici Analizi & İletişim Pusulası)** birleştiren otonom bir istihbarat ve rezonans platformudur.
 
 ---
 
-## 2. Sistemin TEK ve Mutlak Kırmızı Çizgisi: 18 Yaş Altı / Çocuk Koruması
+## 2. Zorunlu Güvenlik ve Hukuk Kapıları: Çocuk Koruması (`MinorGate`) + Açık Rıza Beyanı (`subject_consent`)
 
-**Bu kural esnetilemez, yumuşatılamaz, bayrakla kapatılamaz:**
+**Bu kurallar fail-closed çalışır; atlanamaz veya sessizce varsayılamaz:**
 
-1. **18 yaşından küçük her birey çocuktur.**
-2. Normal koşullarda hiçbir çocuk, hiçbir sebeple araştırılamaz. Profil, zaman çizelgesi, ağ ve görsel analizleri çocuk vakalarında kilitlidir (`MinorGate`).
-3. **TEK İSTİSNA:** Resmi kayıp / adli acil durum vakalarıdır (Ailenin bilgisi, resmi gerekçe, teyit ve konsorsiyum onayı şartıyla).
-4. Bu kırmızı çizgi dışındaki yetişkin hedeflerde sistem operatörün önüne yapay engeller çıkarmaz. Karar ve yetki operatördedir.
+1. **18 yaşından küçük her birey çocuktur (`MinorGate` — Mutlak Kırmızı Çizgi).**
+2. Normal koşullarda hiçbir çocuk, rıza beyanından bağımsız olarak hiçbir sebeple araştırılamaz. Profil, zaman çizelgesi, ağ ve görsel analizleri çocuk vakalarında tüm politika kapılarından **önce** kilitlenir (`agent_core/safety/minor_gate.py`).
+3. **`MinorGate` için TEK İSTİSNA:** Resmi kayıp / adli acil durum vakalarıdır (ailenin bilgisi, resmi gerekçe, doğrulama ve en az 2 konsorsiyum onayı şartıyla; ham kimlik yazılmadan `memory/ledger/minor-cases.jsonl` kaydına işlenir).
+4. **Bireysel yetişkin hedeflerde fail-closed `subject_consent` (`consent`) kapısı zorunludur:** Kişisel veri işleyen bireysel hedef analizlerinde (`POST /api/initiate`, `POST /api/brain/scan`, `POST /api/commander/scan` ve `PolicyKernel` `consent` kapısı) operatörün 6698 sayılı KVKK md. 4–6 kapsamındaki açık rıza / işleme koşulu beyanı (`subject_consent=True`) olmadan akış başlatılmaz (`423 CONSENT_REQUIRED` / `policy:consent_not_declared` / `policy:consent_missing`). Çekirdek dış dünyadaki rızayı bağımsız olarak doğrulayamaz; beyanı zorunlu tutar ve beyanın hukuki sorumluluğu operatörde kalır (`agent_core/legal/__init__.py`, `GET /api/public/notice`). Tüzel kişi / alan adı incelemesi (`company_recon`) bireysel kişisel veri akışından ayrıdır.
 
 ---
 
