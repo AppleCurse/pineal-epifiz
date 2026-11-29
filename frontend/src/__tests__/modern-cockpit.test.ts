@@ -535,4 +535,86 @@ describe('Modern modular cockpit', () => {
     expect(honestyStrip.textContent).toContain('İzin / Kasa Bekliyor');
     expect(honestyStrip.textContent).toContain('Ek Kurulum Gerekiyor');
   });
+
+  it('renders single-page 3-section Decision Summary separating observations, interpretations, and missing evidence', async () => {
+    installFetch(() => undefined);
+    render(UnifiedPinealCockpit);
+
+    taskStatus.set({
+      task_id: 'tsk-decision-42',
+      status: 'completed',
+      target_profile: {
+        username: 'selin_ornek',
+        posts_count: 14,
+        followers_count: 320,
+        bio: 'Tasarım ve fotoğraf notları',
+      },
+      depth_report: {
+        essence_one_liner: 'Gece saatlerinde üretime odaklanan sakin bir anlatım dili var.',
+      },
+      channel_status: [
+        { channel: 'instagram', status: 'ok' },
+        { channel: 'sensor.x.twscrape', status: 'not_run', reason: 'policy:gate_disabled' },
+      ],
+      investigation: {
+        still_unknown: ['Son üç aydaki paylaşım aralığının nedeni doğrulanamadı'],
+      },
+      evidence_chain: [
+        {
+          agent: 'pillar_evidence_adapter',
+          evidence_type: 'canonical_evidence',
+          result: {
+            schema_version: 'evidence-item-v1',
+            items: [
+              {
+                evidence_id: 'ev-obs-1',
+                epistemic_type: 'observation',
+                content: 'Paylaşımların %70 kadarı 22:00 sonrasında yapılmış.',
+                confidence: 0.9,
+              },
+              {
+                evidence_id: 'ev-inf-1',
+                epistemic_type: 'inference',
+                content: 'Gece çalışma alışkanlığı baskın görünüyor.',
+                confidence: 0.65,
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    const sheet = await screen.findByTestId('decision-summary-sheet');
+    expect(sheet.textContent).toContain('1. Ne biliyoruz?');
+    expect(sheet.textContent).toContain('2. Hangi kanıtla biliyoruz?');
+    expect(sheet.textContent).toContain('3. Hangi adımı atabiliriz?');
+
+    const obsCol = screen.getByTestId('epistemic-observations');
+    const infCol = screen.getByTestId('epistemic-inferences');
+    const gapCol = screen.getByTestId('epistemic-gaps');
+
+    expect(obsCol.textContent).toContain('Açık profilde 14 gönderi kaydı okundu.');
+    expect(obsCol.textContent).toContain('Paylaşımların %70 kadarı 22:00 sonrasında yapılmış.');
+
+    expect(infCol.textContent).toContain('Gece saatlerinde üretime odaklanan sakin bir anlatım dili var.');
+    expect(infCol.textContent).toContain('Gece çalışma alışkanlığı baskın görünüyor.');
+
+    expect(gapCol.textContent).toContain('X (Twitter) açık gönderileri çalışmadı');
+    expect(gapCol.textContent).toContain('hedefte iz olmadığı anlamına gelmez');
+    expect(gapCol.textContent).toContain('Son üç aydaki paylaşım aralığının nedeni doğrulanamadı');
+
+    const rawFold = screen.getByTestId('raw-evidence-fold') as HTMLDetailsElement;
+    expect(rawFold.open).toBe(false);
+
+    // Kanıt yetersizliğinden durdurulan görevde net uyarı verilmeli
+    taskStatus.set({
+      task_id: 'tsk-halted-1',
+      status: 'halted_evidence',
+      halted_reason: 'Yeterli açık gönderi bulunamadı',
+      evidence_chain: [],
+    });
+
+    const nextStep = await screen.findByTestId('decision-section-next-step');
+    expect(nextStep.textContent).toContain('Eldeki Kanıt Kesin Karar İçin Yetersiz');
+  });
 });
