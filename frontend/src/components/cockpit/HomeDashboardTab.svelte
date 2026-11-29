@@ -60,6 +60,7 @@
   export let jurors: any = null;
 
   export let isPhoneInput: (val: string) => boolean = () => false;
+  export let isCompanyDomainInput: (val: string) => boolean = () => false;
   export let getPillarHasData: (id: string) => boolean = () => false;
   export let pillarSummaries: Record<string, any> = {};
   export let launchAnalysis: () => void = () => {};
@@ -376,6 +377,23 @@
           <Icon name="phone" size={0.9} />
           <span>{isProbingPhone ? 'TARANIYOR...' : 'NUMARAYI SORGULA'}</span>
         </button>
+      </div>
+    {/if}
+
+    {#if isCompanyDomainInput(targetUrl)}
+      <div class="alert-banner ok" style="margin-top: 10px;" role="status" data-testid="company-redirect-banner">
+        <Icon name="building" size={0.95} />
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; flex-wrap: wrap;">
+          <span>Bu adres bir şirket veya kurum sitesi gibi görünüyor. Kişi incelemesi yerine doğrudan şirket tarama bölümünü açabilirsiniz.</span>
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            data-testid="goto-company-scan-btn"
+            on:click={() => activeTab.set('company')}
+          >
+            Şirket Tarama Bölümüne Geç
+          </button>
+        </div>
       </div>
     {/if}
 

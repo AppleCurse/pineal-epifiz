@@ -288,3 +288,26 @@ repoya işlendi (bu PR) ve govde-kaynak eşitliği + dispatch-güvenliği birim 
 2. **Actions → Release Gates → Run workflow** (main üzerinde).
 3. İki job'un yeşil dönmesi beklenir; run URL'si release kanıtı olarak kaydedilir.
 4. Kalan Instagram bacağı (Gate B madde 3) operatör ortamında manuel doğrulanır.
+
+---
+
+## 12) M1 Çalışma Zamanı Denetimi ve M2 Canlıya Çıkış Kabul Özeti (2026-11-28)
+
+### A. 5 Aşamalı Çalışma Zamanı Denetimi (M1: CRE-7 – CRE-11)
+
+| Aşama | Kapsam | Sonuç |
+|---|---|---|
+| **Aşama 1 (`CRE-7`)** | Önyükleme, üretim güvenlik kilitleri (`PINEAL_TOKEN`, `OPENROUTER_MAX_SPEND_USD`), `/health`, `/ready` | ✅ Doğrulandı |
+| **Aşama 2 (`CRE-8`)** | Ön yüz derlemesi, tüm sekme geçişleri, örnek vitrin ve form doğrulamaları | ✅ Doğrulandı (vitrin ham JSON görünümü ve yan menü kalabalığı M2'de giderildi) |
+| **Aşama 3 (`CRE-9`)** | 28 yetenek ve 14 politika kapısı matrisi | ✅ 4 temel + 11 bayraklı (toplam 15) + 13 dış bağımlılıklı yetenek dürüstçe sınıflandırıldı |
+| **Aşama 4 (`CRE-10`)** | 4 gerçek senaryo (açık profil, kısıtlı profil, çapraz iz, kurumsal alan adı) | ✅ Doğrulandı (kurumsal alan adında bireysel psikoloji ajanlarının tetiklenmesi M2'de kapatıldı) |
+| **Aşama 5 (`CRE-11`)** | Rapor üretimi, silme kalıntısı, çoklu operatör izolasyonu ve alıntı denetimi | ✅ Tespit edilen tüm boşluklar M2'de kapatılıp birim testlere bağlandı |
+
+### B. M2'de Kapatılan Gizlilik, İzolasyon ve Ürün Tutarlılığı Maddeleri (`CRE-12` + `CRE-13`)
+
+1. **Tam Görev Silme (`DELETE /api/tasks/{id}`):** Görev JSON dosyası ile birlikte `MemoryCrystal`, `ChangeTracker`, `HindsightMemory`, `checkpoints` ve `TaskOwnershipStore` kayıtları kalıntısız silinir (`tests/unit/test_m2_deletion_and_operator_isolation.py`).
+2. **Çoklu Operatör İzolasyonu:** `MemoryCrystal`, `ChangeTracker`, `HindsightMemory`, `MemoryInjector` (`learnings_<op>.json`) ve `ResponseCache.make_key` adlandırılmış operatör anahtarlarını birbirinden izole eder.
+3. **Kurumsal Alan Adı Koruması:** Yalın kurumsal alan adları (`ornek-sirket.com.tr`) bireysel psikoloji ajanlarını çalıştırmaz; ön yüzde tek tıkla **Şirket Tarama** bölümüne yönlendirir.
+4. **Genelleştirilmiş Alıntı Denetimi:** `quote_guard.audit_narrative_quotes` tüm ajan çıktılarındaki tırnak içi alıntıları kaynak metinle karşılaştırıp kanıt zincirine (`quote_audit`) kaydeder.
+5. **Örnek Rapor Vitrini ve Yan Menü Sadeleştirmesi:** Örnek rapor vitrinindeki ham JSON dökümü yapılandırılmış Türkçe kartlara dönüştürüldü, `"SENTEİTK"` yazım hatası `"SENTETİK"` olarak düzeltildi ve yan menü 3 temel bölüm + katlanabilir **Uzman Araçları** grubuna ayrıldı.
+

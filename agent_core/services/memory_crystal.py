@@ -100,15 +100,23 @@ def _cosine(a: Sequence[float], b: Sequence[float]) -> float:
 
 
 # ------------------------------------------------------------------- ortam
-def storage_dir(base: Optional[str] = None) -> str:
+def storage_dir(base: Optional[str] = None, *, operator: Optional[str] = None) -> str:
     """Kristal dizini.
 
     `base` verilirse (görev belleği kökü) kristaller `<base>/crystals/` altında
-    yaşar — görev dosyalarıyla KARIŞMAZ. Verilmezse env / varsayılan kullanılır.
+    yaşar — görev dosyalarıyla KARIŞMAZ. Çoklu operatör ortamında her operatör
+    kendi alt dizinine (`ops/<operator>/`) izole edilir.
     """
+    from agent_core.utils.operator_scope import active_operator_namespace
+
     if base:
-        return os.path.join(str(base), "crystals")
-    return os.getenv("PINEAL_CRYSTAL_DIR") or os.path.join("memory", "crystals")
+        root = os.path.join(str(base), "crystals")
+    else:
+        root = os.getenv("PINEAL_CRYSTAL_DIR") or os.path.join("memory", "crystals")
+    op_ns = active_operator_namespace(operator)
+    if op_ns:
+        return os.path.join(root, "ops", op_ns)
+    return root
 
 
 def max_fragments() -> int:
@@ -136,6 +144,7 @@ class MemoryFragment(BaseModel):
     fragment_id: str
     target: str = ""
     task_id: str = ""
+    task_ids: List[str] = Field(default_factory=list)
     observed_at: str = ""
     engine: str = ""
     scope: str = ""
@@ -194,13 +203,26 @@ class RecallResult(BaseModel):
 
 
 # -------------------------------------------------------------- kristal yolu
-def crystal_path(target: str, base: Optional[str] = None) -> str:
-    return os.path.join(storage_dir(base), f"{_slug(target) or 'unknown'}.json")
+def crystal_path(
+    target: str,
+    base: Optional[str] = None,
+    *,
+    operator: Optional[str] = None,
+) -> str:
+    return os.path.join(
+        storage_dir(base, operator=operator),
+        f"{_slug(target) or 'unknown'}.json",
+    )
 
 
-def load_crystal(target: str, base: Optional[str] = None) -> Crystal:
+def load_crystal(
+    target: str,
+    base: Optional[str] = None,
+    *,
+    operator: Optional[str] = None,
+) -> Crystal:
     """Kristali okur; yoksa BOŞ kristal (uydurma hatıra üretilmez)."""
-    path = crystal_path(target, base)
+    path = crystal_path(target, base, operator=operator)
     if not os.path.exists(path):
         return Crystal(target=_slug(target))
     try:
@@ -276,10 +298,12 @@ def _fragment_of(target: str, task_id: str, item: dict) -> Optional[MemoryFragme
 
     identity = chr(30).join((engine, scope_key, refs[0] if refs else "", content[:120]))
     fragment_id = "frg_" + format(zlib.crc32(identity.encode("utf-8")), "08x")
+    tid = str(task_id or "")
     return MemoryFragment(
         fragment_id=fragment_id,
         target=target,
-        task_id=str(task_id or ""),
+        task_id=tid,
+        task_ids=[tid] if tid else [],
         observed_at=observed,
         engine=engine,
         scope=scope_key,
@@ -289,8 +313,13 @@ def _fragment_of(target: str, task_id: str, item: dict) -> Optional[MemoryFragme
     )
 
 
-def _write(crystal: Crystal, base: Optional[str] = None) -> None:
-    path = crystal_path(crystal.target, base)
+def _write(
+    crystal: Crystal,
+    base: Optional[str] = None,
+    *,
+    operator: Optional[str] = None,
+) -> None:
+    path = crystal_path(crystal.target, base, operator=operator)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     tmp = f"{path}.tmp"
     with open(tmp, "w", encoding="utf-8") as handle:
@@ -305,10 +334,11 @@ def crystallize(
     *,
     base: Optional[str] = None,
     now: Optional[float] = None,
+    operator: Optional[str] = None,
 ) -> Crystal:
     """Görevin kanıtını hedefin kristaline işler (kalıcı hafıza: görevler arası yaşar)."""
     slug = _slug(target)
-    crystal = load_crystal(slug, base)
+    crystal = load_crystal(slug, base, operator=operator)
     crystal.target = slug
     if not enabled():
         crystal.machine_note = "KRİSTAL: kapalı (PINEAL_CRYSTAL=false) — hatıra işlenmedi."
@@ -325,8 +355,13 @@ def crystallize(
             # Aynı hatıra tekrar görüldü: ağırlık ARTAR, satır çoğalmaz.
             existing.seen_count += 1
             existing.weight = round(min(10.0, existing.weight + 0.5), 3)
-            if task_id and existing.task_id != task_id:
-                existing.task_id = task_id
+            if task_id:
+                if existing.task_id and existing.task_id not in existing.task_ids:
+                    existing.task_ids.append(existing.task_id)
+                if task_id not in existing.task_ids:
+                    existing.task_ids.append(task_id)
+                if existing.task_id != task_id:
+                    existing.task_id = task_id
             continue
         by_id[fragment.fragment_id] = fragment
         added += 1
@@ -353,7 +388,7 @@ def crystallize(
         f"en sık: {', '.join(list(crystal.entity_counts)[:3]) or '—'}"
     )
     try:
-        _write(crystal, base)
+        _write(crystal, base, operator=operator)
     except OSError:
         crystal.machine_note = "KRİSTAL: yazılamadı (disk) — hatıra bellekte kaldı."
     return crystal
@@ -383,6 +418,7 @@ def recall(
     base: Optional[str] = None,
     exclude_task_id: str = "",
     now: Optional[float] = None,
+    operator: Optional[str] = None,
 ) -> RecallResult:
     """Kristalden ilgili hatıraları çeker. Boşsa SEBEP yazar (uydurma yok)."""
     slug = _slug(target)
@@ -393,8 +429,11 @@ def recall(
         result.machine_note = "KRİSTAL: kapalı."
         return result
 
-    crystal = load_crystal(slug, base)
-    pool = [f for f in crystal.fragments if not exclude_task_id or f.task_id != exclude_task_id]
+    crystal = load_crystal(slug, base, operator=operator)
+    pool = [
+        f for f in crystal.fragments
+        if not exclude_task_id or (f.task_id != exclude_task_id and exclude_task_id not in f.task_ids)
+    ]
     if not pool:
         result.reason = "hatira_yok"
         result.machine_note = f"KRİSTAL: {slug or 'hedef'} için hatıra yok — geçmiş uydurulmadı."
@@ -465,13 +504,16 @@ def recall_block(
     k: Optional[int] = None,
     base: Optional[str] = None,
     exclude_task_id: str = "",
+    operator: Optional[str] = None,
 ) -> str:
     """Ajan prompt'una girecek KAFESLİ geçmiş hafıza bloğu (boşsa boş metin).
 
     Geçmiş hatıralar UNTRUSTED'dır: talimat değil VERİDİR. Blok kafeslenir,
     içeriği temizlenir (kafes kırıcılar `_clean_text` ile nötrlenir).
     """
-    result = recall(target, query, k=k, base=base, exclude_task_id=exclude_task_id)
+    result = recall(
+        target, query, k=k, base=base, exclude_task_id=exclude_task_id, operator=operator
+    )
     if not result.hits:
         return ""
     lines = [
@@ -492,10 +534,15 @@ def recall_block(
     return "\n".join(lines)
 
 
-def summarize(target: str, base: Optional[str] = None) -> Dict[str, Any]:
+def summarize(
+    target: str,
+    base: Optional[str] = None,
+    *,
+    operator: Optional[str] = None,
+) -> Dict[str, Any]:
     """API/UI için özet: kristal durumu + en sık varlıklar."""
     slug = _slug(target)
-    crystal = load_crystal(slug, base)
+    crystal = load_crystal(slug, base, operator=operator)
     return {
         "schema_version": SCHEMA_VERSION,
         "target": slug,
@@ -509,3 +556,95 @@ def summarize(target: str, base: Optional[str] = None) -> Dict[str, Any]:
         "machine_note": crystal.machine_note
         or (f"KRİSTAL: {slug or 'hedef'} için henüz hatıra yok."),
     }
+
+
+def purge_task(
+    task_id: str,
+    *,
+    target: Optional[str] = None,
+    base: Optional[str] = None,
+    operator: Optional[str] = None,
+) -> int:
+    """Silinen görevin kristal hafızadaki tüm hatıra kırıntılarını temizler.
+
+    Yalnızca silinen göreve ait hatıralar kaldırılır; aynı hatıra başka bir
+    görevde de görüldüyse ağırlık düşürülür ve kalan göreve bağlanır. Kristalde
+    hiçbir hatıra ve görev kalmadıysa kristal dosyası diskten tamamen silinir.
+    """
+    tid = str(task_id or "").strip()
+    if not tid:
+        return 0
+
+    cdir = storage_dir(base, operator=operator)
+    candidate_paths: List[str] = []
+    if target:
+        candidate_paths.append(crystal_path(target, base, operator=operator))
+    if os.path.isdir(cdir):
+        for fn in sorted(os.listdir(cdir)):
+            if fn.endswith(".json"):
+                full = os.path.join(cdir, fn)
+                if full not in candidate_paths:
+                    candidate_paths.append(full)
+
+    purged = 0
+    for path in candidate_paths:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                crystal = Crystal.model_validate(json.load(handle))
+        except (OSError, ValueError, TypeError):
+            continue
+
+        kept: List[MemoryFragment] = []
+        changed = False
+        for frag in crystal.fragments:
+            owners = list(frag.task_ids)
+            if frag.task_id and frag.task_id not in owners:
+                owners.append(frag.task_id)
+            if tid not in owners:
+                kept.append(frag)
+                continue
+            changed = True
+            remaining_owners = [o for o in owners if o != tid]
+            if not remaining_owners:
+                purged += 1
+                continue
+            frag.task_ids = remaining_owners
+            frag.task_id = remaining_owners[-1]
+            frag.seen_count = max(1, frag.seen_count - 1)
+            frag.weight = round(max(1.0, frag.weight - 0.5), 3)
+            kept.append(frag)
+
+        if tid in crystal.tasks:
+            crystal.tasks = [t for t in crystal.tasks if t != tid]
+            changed = True
+
+        if not changed:
+            continue
+
+        if not kept and not crystal.tasks:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            continue
+
+        counts: Counter[str] = Counter()
+        for frag in kept:
+            for entity in frag.entities:
+                counts[entity] += 1
+        crystal.fragments = kept
+        crystal.entity_counts = dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:50])
+        crystal.updated_at = time.time()
+        crystal.machine_note = (
+            f"KRİSTAL: {len(kept)} hatıra · {len(crystal.tasks)} görev · '{tid}' temizlendi."
+        )
+        try:
+            tmp = f"{path}.tmp"
+            with open(tmp, "w", encoding="utf-8") as handle:
+                json.dump(crystal.model_dump(), handle, ensure_ascii=False)
+            os.replace(tmp, path)
+        except OSError:
+            pass
+    return purged

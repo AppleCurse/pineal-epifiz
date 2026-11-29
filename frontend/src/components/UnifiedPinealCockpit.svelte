@@ -295,10 +295,41 @@
     );
   }
 
+  const SOCIAL_HOSTS = [
+    'instagram.com',
+    'instagr.am',
+    'x.com',
+    'twitter.com',
+    'tiktok.com',
+    'youtube.com',
+    'youtu.be',
+    'linkedin.com',
+    'github.com',
+    'reddit.com',
+    'threads.net',
+    't.me',
+    'facebook.com',
+    'fb.com',
+    'medium.com',
+    'pinterest.com',
+  ];
+
+  function isCompanyDomainInput(urlStr: string): boolean {
+    const raw = (urlStr || '').trim();
+    if (!raw || raw.startsWith('@') || raw.includes(' ') || raw.includes('@') || isPhoneInput(raw)) {
+      return false;
+    }
+    const m = raw.match(/^(?:https?:\/\/)?(?:www\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z]{2,24})+)(?:\/.*)?$/i);
+    if (!m) return false;
+    const host = m[1].toLowerCase();
+    return !SOCIAL_HOSTS.some((sh) => host === sh || host.endsWith('.' + sh));
+  }
+
   $: platformWarning =
     routingData?.cross_platform_enabled === false &&
     targetUrl.trim() &&
     !isPhoneInput(targetUrl) &&
+    !isCompanyDomainInput(targetUrl) &&
     !isInstagramOrX(targetUrl)
       ? 'Not: Sistemde yalnızca Instagram ve X varsayılan olarak açık. Diğer siteler için sunucuda ENABLE_CROSS_PLATFORM ayarının açık olması gerekir.'
       : null;
@@ -1004,6 +1035,7 @@
           {sourceDescriptions}
           {jurors}
           {isPhoneInput}
+          {isCompanyDomainInput}
           {getPillarHasData}
           {pillarSummaries}
           {launchAnalysis}

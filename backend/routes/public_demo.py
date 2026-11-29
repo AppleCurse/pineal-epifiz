@@ -12,7 +12,7 @@ Bu modül iki şey sağlar:
 
 1. ``GET /api/public/demo-reports`` ve ``/api/public/demo-reports/{id}``
    → **2 statik örnek rapor**. Gerçek bir görev çalıştırılmaz, kişi verisi
-   taşımaz, her alan "SENTEİTK" olarak etiketlidir.
+   taşımaz, her alan "SENTETİK" olarak etiketlidir.
 2. ``GET /api/public/notice`` → ``agent_core/legal/notice.py``'deki
    sorumluluk reddi / kullanım koşulları. Arayüz aynı kaynaktan okur.
 
@@ -66,13 +66,13 @@ DEMO_REPORTS: dict[str, dict[str, Any]] = {
         "title": "Açık Kaynak Profil Tutarlılık Analizi",
         "subtitle": "Kamu profili iddialarının açık kaynak verisiyle karşılaştırılması",
         "scenario": "Bireysel profil — açık kaynak OSINT",
-        "subject_label": "@ornek-kullanici (SENTEİTK)",
+        "subject_label": "@ornek-kullanici (SENTETİK)",
         "generated_at": "2026-11-20T09:00:00Z",
         "duration_seconds": 412,
         "engine": "7 sütun / 14 ajan",
         "synthetic": True,
         "notice": (
-            "Bu rapor SENTEİTİK bir örnektir. Gerçek bir kişi analiz edilmemiştir; "
+            "Bu rapor SENTETİK bir örnektir. Gerçek bir kişi analiz edilmemiştir; "
             "alanlar ürünün çıktı biçimini göstermek için üretilmiştir."
         ),
         "confidence": {
@@ -138,13 +138,13 @@ DEMO_REPORTS: dict[str, dict[str, Any]] = {
         "title": "Kurumsal Dijital Ayak İzi Envanteri",
         "subtitle": "Bir alan adının açık kaynak varlık ve tutarlılık taraması",
         "scenario": "Kurumsal — marka itibarı / due diligence",
-        "subject_label": "ornek-sirket.com.tr (SENTEİTK)",
+        "subject_label": "ornek-sirket.com.tr (SENTETİK)",
         "generated_at": "2026-11-20T10:30:00Z",
         "duration_seconds": 268,
         "engine": "7 sütun / 9 ajan",
         "synthetic": True,
         "notice": (
-            "Bu rapor SENTEİTİK bir örnektir. Gerçek bir kurum taranmamıştır; "
+            "Bu rapor SENTETİK bir örnektir. Gerçek bir kurum taranmamıştır; "
             "alanlar kurumsal kullanım senaryosunu göstermek için üretilmiştir."
         ),
         "confidence": {
@@ -218,7 +218,7 @@ def register_public_routes(app) -> None:
         """İki örnek raporun **özet** listesi (gövde yok, hızlı)."""
         return {
             "synthetic": True,
-            "notice": "Bu raporlar SENTEİTİKTİR; gerçek kişi/kurum verisi taşımaz.",
+            "notice": "Bu raporlar SENTETİKTİR; gerçek kişi/kurum verisi taşımaz.",
             "count": len(DEMO_REPORTS),
             "reports": [
                 {

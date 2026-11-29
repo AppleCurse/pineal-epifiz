@@ -2793,6 +2793,11 @@ class PinealExecutor:
                     raise InsufficientEvidenceError(
                         f"{agent_name}: sorumluluk mührü reddetti (eksik kanıt)"
                     )
+                from agent_core.services.quote_guard import audit_narrative_quotes
+
+                _output_record["quote_audit"] = audit_narrative_quotes(
+                    _output_record.get("result"), input_data
+                )
                 status.evidence_chain.append(_output_record)
                 if claim_gate_record is not None:
                     status.evidence_chain.append(claim_gate_record)
@@ -3170,6 +3175,11 @@ class PinealExecutor:
                     raise InsufficientEvidenceError(
                         f"{agent_name}: sorumluluk mührü reddeti (eksik kanıt)"
                     )
+                from agent_core.services.quote_guard import audit_narrative_quotes
+
+                output_record["quote_audit"] = audit_narrative_quotes(
+                    output_record.get("result"), input_data
+                )
                 status.evidence_chain.append(output_record)
                 self._append_tier2_canonical_output(status, agent_name, result)
                 if research_note is not None:

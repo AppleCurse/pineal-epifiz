@@ -328,3 +328,58 @@ def guard_report(report: Dict[str, Any], input_data: Dict[str, Any]) -> Tuple[Di
 
     report["quote_guard"] = stats
     return report, stats
+
+
+def audit_narrative_quotes(payload: Any, input_data: Dict[str, Any]) -> Dict[str, Any]:
+    """DepthAnalyst dışındaki anlatı çıktılarındaki tırnak içi alıntıları denetler.
+
+    Pydantic çıktı şemalarını (`extra="forbid"`) bozmadan kanıt kaydı düzeyinde
+    doğrulanmış / doğrulanamamış alıntı dökümü üretir.
+    """
+    tp = (input_data.get("target_profile") or {}) if isinstance(input_data, dict) else {}
+    visual = (input_data.get("visual_evidence") or {}) if isinstance(input_data, dict) else {}
+    source_texts: List[str] = [str(tp.get("bio", ""))]
+    source_texts += [str(p) for p in (tp.get("posts") or [])]
+    source_texts += [str(t) for t in (tp.get("post_times") or [])]
+    source_texts += [str(tp.get("username", ""))]
+    for key in ("detected_objects", "environment_and_places", "activity_signals"):
+        source_texts += [str(x) for x in (visual.get(key) or [])]
+    for src in ((input_data.get("public_web_sources") if isinstance(input_data, dict) else None) or []):
+        text = src.get("text") if isinstance(src, dict) else None
+        if isinstance(text, str) and text.strip():
+            source_texts.append(text[:20000])
+    if isinstance(input_data, dict):
+        claim_index = verification_claim_index(input_data)
+        anchors = verification_quote_anchors(claim_index)
+        source_texts += [claim_index[cid]["evidence_quote"] for cid in anchors]
+    corpus = _source_corpus(source_texts)
+
+    strings: List[str] = []
+
+    def _collect(val: Any) -> None:
+        if isinstance(val, str):
+            strings.append(val)
+        elif isinstance(val, dict):
+            for k, v in val.items():
+                if k not in {"_provenance", "responsibility", "quote_audit"}:
+                    _collect(v)
+        elif isinstance(val, (list, tuple)):
+            for item in val:
+                _collect(item)
+
+    _collect(payload)
+    extracted: List[str] = []
+    for text in strings:
+        for match in re.findall(r'"([^"\n]{8,240})"', text):
+            cleaned = match.strip()
+            if cleaned and cleaned not in extracted:
+                extracted.append(cleaned)
+
+    verified = [q for q in extracted if quote_matches(q, corpus)]
+    unverified = [q for q in extracted if q not in verified]
+    return {
+        "quotes_checked": len(extracted),
+        "verified_count": len(verified),
+        "unverified_count": len(unverified),
+        "unverified_quotes": unverified[:10],
+    }

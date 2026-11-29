@@ -11,8 +11,19 @@ Tüketici: ``agent_core/task_executor.py``.
 Test: ``tests/unit/test_router.py``, ``tests/unit/test_consolidation_faz1_5.py``.
 """
 
+import re
 from pydantic import BaseModel, ConfigDict
 from typing import List, Dict
+
+_SOCIAL_HOSTS = frozenset({
+    "instagram.com", "instagr.am", "x.com", "twitter.com", "tiktok.com",
+    "youtube.com", "youtu.be", "linkedin.com", "github.com", "reddit.com",
+    "threads.net", "t.me", "facebook.com", "fb.com", "medium.com", "pinterest.com",
+})
+_BARE_DOMAIN_RE = re.compile(
+    r"^(?:https?://)?(?:www\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z]{2,24})+)(?:/.*)?$",
+    re.I,
+)
 
 # ASPASIA TRUE CHIEF LAYER — goal sozlesmesinin TEK kaynagi (burasi).
 # Goal id'leri UYDURMA degil: her goal, router'in gercekten secip kanit
@@ -71,6 +82,30 @@ class CognitiveRouter:
             return True
         return any(agent in GOAL_FOCUS[g] for g in goals)
 
+    @staticmethod
+    def _is_company_domain_only(target: Dict, input_data: Dict) -> bool:
+        """Kişisel profil verisi taşımayan yalın kurumsal alan adını tespit eder."""
+        explicit_type = str(
+            input_data.get("target_type") or target.get("entity_type") or ""
+        ).strip().lower()
+        if explicit_type in {"company", "organization", "domain"}:
+            return True
+        if target.get("bio") or target.get("posts") or target.get("images"):
+            return False
+        raw = str(
+            target.get("url") or target.get("username") or target.get("name") or ""
+        ).strip()
+        if not raw or raw.startswith("@") or " " in raw or "@" in raw:
+            return False
+        m = _BARE_DOMAIN_RE.match(raw)
+        if not m:
+            return False
+        host = m.group(1).lower()
+        for sh in _SOCIAL_HOSTS:
+            if host == sh or host.endswith("." + sh):
+                return False
+        return True
+
     async def analyze(self, input_data: Dict) -> RoutePlan:
         target = input_data.get("target_profile") or {}
         user = input_data.get("user_profile") or {}
@@ -78,6 +113,16 @@ class CognitiveRouter:
             target = {}
         if not isinstance(user, dict):
             user = {}
+
+        if self._is_company_domain_only(target, input_data):
+            return RoutePlan(
+                agents=[],
+                reasoning=(
+                    "Kurumsal alan adı algılandı — bireysel psikoloji ajanları "
+                    "atlandı; şirket tarama hattı (/api/company/scan) kullanılmalıdır"
+                ),
+                priority=2,
+            )
 
         # A present-but-empty object is not analysis-ready input. Route only
         # agents that can receive actual target/user evidence.

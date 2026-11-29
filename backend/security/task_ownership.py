@@ -41,6 +41,7 @@ __all__ = [
     "TaskForbiddenError",
     "adopt",
     "db_path",
+    "forget_owner",
     "owner_of",
     "record_owner",
     "task_access",
@@ -146,6 +147,27 @@ def record_owner(task_id: str, principal: Optional[str]) -> None:
 def adopt(task_id: str, principal: Optional[str]) -> None:
     """Sahipsiz görevi çağıran adına sahiplenir (eski kanıt için geçiş yolu)."""
     record_owner(task_id, principal)
+
+
+def forget_owner(task_id: str) -> bool:
+    """Silinen görevin sahiplik kaydını tablodan temizler."""
+    if not task_id:
+        return False
+    connection = _connect()
+    if connection is None:
+        return False
+    try:
+        with _lock:
+            cur = connection.execute(
+                "DELETE FROM task_owners WHERE task_id = ?", (task_id,)
+            )
+            connection.commit()
+            return bool(cur.rowcount)
+    except sqlite3.Error as exc:  # pragma: no cover - bozuk DB
+        logger.warning("TASK_OWNER_DELETE_FAILED: %s", str(exc)[:160])
+        return False
+    finally:
+        connection.close()
 
 
 def task_access(task_id: str, principal: Optional[str]) -> Optional[str]:

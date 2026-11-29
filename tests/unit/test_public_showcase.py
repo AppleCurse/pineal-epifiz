@@ -74,7 +74,7 @@ def test_demo_reports_are_labelled_synthetic_everywhere(token_mode):
         assert listing["notice"]
         for summary in listing["reports"]:
             assert summary["synthetic"] is True
-            assert summary["subject_label"].endswith("(SENTEİTK)")
+            assert summary["subject_label"].endswith("(SENTETİK)")
 
 
 def test_unknown_demo_report_is_404_not_a_leak(token_mode):

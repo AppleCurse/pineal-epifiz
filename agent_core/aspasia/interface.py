@@ -785,7 +785,7 @@ class DiskMemoryBridge:
         try:
             names = sorted(
                 (n for n in os.listdir(storage)
-                 if n.endswith(".json") and n != "learnings.json"),
+                 if n.endswith(".json") and n != "learnings.json" and not n.startswith("learnings_")),
                 reverse=True,
             )
         except OSError:
