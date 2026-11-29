@@ -945,8 +945,8 @@ class LLMGateway:
     def __init__(self):
         # BOSS-1: tek sözleşme — NINEROUTER_* > PINEAL_LLM_* > OPENROUTER_*
         self.openrouter_base_url, self.api_key, self.transport_provider = resolve_legacy_endpoint()
-        self.local_base_url = self.LOCAL_DEFAULT_URL
-        self.local_model = self.LOCAL_DEFAULT_MODEL
+        self.local_base_url = os.getenv("LOCAL_LLM_URL", self.LOCAL_DEFAULT_URL)
+        self.local_model = os.getenv("LOCAL_LLM_MODEL", self.LOCAL_DEFAULT_MODEL)
         self.request_timeout_seconds = min(
             45.0,
             max(0.1, self._env_float("LLM_REQUEST_TIMEOUT_SECONDS", 45.0)),
@@ -2706,7 +2706,12 @@ class LLMGateway:
             raise ValueError("at least one message is required")
         selected_model = route.model if route is not None else self.MODEL_REGISTRY.get(model, model)
         is_local_request = route.local if route is not None else bool(self.use_local)
-        if route is None and is_local_request and selected_model == "local":
+        if (
+            route is None
+            and is_local_request
+            and self.local_model
+            and (selected_model == "local" or selected_model in self.MODEL_PRICING or "/" in selected_model)
+        ):
             selected_model = self.local_model
         provider = route.provider_id if route is not None else (
             "local" if is_local_request else self.transport_provider
