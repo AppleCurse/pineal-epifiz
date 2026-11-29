@@ -617,4 +617,106 @@ describe('Modern modular cockpit', () => {
     const nextStep = await screen.findByTestId('decision-section-next-step');
     expect(nextStep.textContent).toContain('Eldeki Kanıt Kesin Karar İçin Yetersiz');
   });
+
+  it('unlocks research mode & cross fallback from Settings, shows change diff on main screen, bridges side-room findings, and translates Lilith hormone labels', async () => {
+    const calls = installFetch((path, init) => {
+      if (path.startsWith('/api/vault/status')) return jsonResponse({ locked: false });
+      if (path.startsWith('/api/llm/routing')) {
+        return jsonResponse({
+          has_openrouter: true,
+          capability_profile: 'strict',
+          allow_cross_platform_fallback: false,
+          routing: {},
+        });
+      }
+      if (path === '/api/vault' && init?.method === 'POST') {
+        return jsonResponse({ status: 'secured' });
+      }
+      if (path === '/api/commander/inject' && init?.method === 'POST') {
+        return jsonResponse({ status: 'injected' });
+      }
+      if (path === '/api/experimental/maigret/scan' && init?.method === 'POST') {
+        return jsonResponse({
+          available: true,
+          hits: [{ site: 'GitHub', url: 'https://github.com/ada_ornek' }],
+        });
+      }
+      if (path === '/api/lilith/strategy' && init?.method === 'POST') {
+        return jsonResponse({
+          status: 'ok',
+          lilith: { hook: 'Sade açılış cümlesi', psychological_angle: 'Ortak üretim ritmi' },
+          neuro_metrics: { viral_coefficient_score: 7.2, dominant_neurotransmitter: 'dopamine' },
+          counter_moves: [],
+        });
+      }
+      return undefined;
+    });
+
+    const { container } = render(UnifiedPinealCockpit);
+
+    // 1) Ayarlardan Tam Araştırma Kipi + açık kaynak geçişi kaydı
+    const settingsBtn = screen.getByTestId('open-settings-btn');
+    await fireEvent.click(settingsBtn);
+    const modeSelect = (await screen.findByLabelText(/Çalışma kipi seçimi/i)) as HTMLSelectElement;
+    await fireEvent.change(modeSelect, { target: { value: 'research_operator' } });
+    const crossCheck = screen.getByLabelText(/Açık kaynak ve çapraz aramaya otomatik geç/i) as HTMLInputElement;
+    await fireEvent.click(crossCheck);
+    await fireEvent.click(screen.getByRole('button', { name: /KAYDET VE UYGULA/i }));
+
+    await waitFor(() => {
+      const vaultCall = calls.find((c) => c.path === '/api/vault' && c.method === 'POST');
+      expect(vaultCall).toBeTruthy();
+      expect(vaultCall!.body.capability_profile).toBe('research_operator');
+      expect(vaultCall!.body.allow_cross_platform_fallback).toBe(true);
+    });
+    await fireEvent.click(screen.getAllByRole('button', { name: /^Kapat$/i })[0]);
+
+    // 2) Çapraz Tarama odasından Aktif İncelemeye Ekle köprüsü
+    const crossTab = container.querySelector<HTMLButtonElement>('button[data-tab="cross"]');
+    await fireEvent.click(crossTab!);
+    const usernameInput = await screen.findByPlaceholderText(/ornek_kullanici/i);
+    await fireEvent.input(usernameInput, { target: { value: 'ada_ornek' } });
+    await fireEvent.click(screen.getByRole('button', { name: /Kullanıcı Adını Tara/i }));
+
+    const attachBtn = await screen.findByTestId('attach-maigret-btn');
+    await fireEvent.click(attachBtn);
+    await waitFor(() => {
+      expect(calls.some((c) => c.path === '/api/commander/inject' && c.method === 'POST')).toBe(true);
+    });
+
+    // Ana Ekranda hem eklenen yan oda bulgusu hem önceki incelemeyle fark kutusu görünür
+    taskStatus.update((prev: any) => ({
+      ...prev,
+      task_id: 'scan_t2',
+      status: 'completed',
+      target_profile: { username: 'ada_ornek' },
+      changes: {
+        available: true,
+        previous_task_id: 'scan_t1',
+        added: [{ summary: 'GitHub profili doğrulandı' }],
+        changed: [],
+        removed: [],
+      },
+    }));
+    const homeTab = container.querySelector<HTMLButtonElement>('button[data-tab="home"]');
+    await fireEvent.click(homeTab!);
+
+    const knowSection = await screen.findByTestId('decision-section-know');
+    expect(knowSection.textContent).toContain('@ada_ornek için 1 platform eşleşmesi bulundu.');
+    const diffBox = await screen.findByTestId('change-diff-box');
+    expect(diffBox.textContent).toContain('Önceki İncelemeden Bu Yana Ne Değişti?');
+    expect(diffBox.textContent).toContain('GitHub profili doğrulandı');
+
+    // 3) Lilith iletişim ekranında sahte hormon etiketi yerine dürüst Türkçe gösterge basılır
+    const lilithTab = container.querySelector<HTMLButtonElement>('button[data-tab="lilith"]');
+    await fireEvent.click(lilithTab!);
+    const lilithUsers = await screen.findAllByPlaceholderText(/@kullanici/i);
+    await fireEvent.input(lilithUsers[lilithUsers.length - 1], { target: { value: 'ada_ornek' } });
+    const goalInput = await screen.findByPlaceholderText(/Ne tür bir ilk mesaj/i);
+    await fireEvent.input(goalInput, { target: { value: 'Tanışma mesajı' } });
+    await fireEvent.click(screen.getByRole('button', { name: /STRATEJİ ÜRET/i }));
+
+    expect(await screen.findByText(/Merak ve Dikkat Gücü/)).toBeTruthy();
+    expect(screen.queryByText(/Baskın Tetik:/)).toBeNull();
+  });
 });

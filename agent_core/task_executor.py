@@ -109,7 +109,7 @@ class ResumeBlockedError(RuntimeError):
 
 
 class TaskStatus(TaskSnapshot):
-    pass
+    changes: Dict[str, Any] | None = None
 
 
 # [FIX #3] Upstream bulgular bütçesi: downstream ajan promptlarına
@@ -792,6 +792,119 @@ class PinealExecutor:
             + " gerekçe=" + str(len(consensus.rejected)),
         )
 
+    def _build_longitudinal_profile(
+        self, current_task_id: str, target_profile: dict | None
+    ) -> dict:
+        """Aynı hedefe ait geçmiş görevlerdeki zaman damgalı paylaşımları birleştirir.
+
+        Yalnız operatörün kendi yalıtılmış ``CanonicalMemory.storage_path`` dizini
+        okunur ve yalnız aynı ``target_key`` eşleşmesi alınır. Mevcut görevin
+        ``target_profile`` sözlüğü mutasyona uğratılmaz; yalnız Yaşam Kırılması
+        analizine kronolojik birleşik kopya verilir.
+        """
+        base_profile = dict(target_profile or {})
+        raw_storage = getattr(self.memory, "storage_path", None)
+        if not raw_storage:
+            return base_profile
+
+        try:
+            import json as _json
+            from pathlib import Path as _Path
+            from agent_core.services.change_tracker import target_key
+
+            t_key = target_key(base_profile, [])
+            storage_dir = _Path(str(raw_storage))
+            if not t_key or not storage_dir.is_dir():
+                return base_profile
+
+            cur_posts = list(base_profile.get("posts") or [])
+            cur_times = list(base_profile.get("post_times") or [])
+            cur_types = list(base_profile.get("post_evidence_types") or [])
+            cur_meta = list(base_profile.get("posts_meta") or [])
+
+            seen: set[tuple[str, str]] = set()
+            merged_rows: list[tuple[str, str, str, Any]] = []
+
+            def _collect_from(
+                posts: list[Any],
+                times: list[Any],
+                ev_types: list[Any],
+                metas: list[Any],
+            ) -> int:
+                added = 0
+                limit = min(len(posts), len(times))
+                for idx in range(limit):
+                    p_text = str(posts[idx] or "").strip()
+                    p_time = str(times[idx] or "").strip()
+                    if not p_text or not p_time:
+                        continue
+                    sig = (p_time, p_text[:160])
+                    if sig in seen:
+                        continue
+                    seen.add(sig)
+                    ev_t = (
+                        str(ev_types[idx] or "platform_post")
+                        if idx < len(ev_types)
+                        else "platform_post"
+                    )
+                    meta_item = metas[idx] if idx < len(metas) else {}
+                    merged_rows.append((p_time, p_text, ev_t, meta_item))
+                    added += 1
+                return added
+
+            _collect_from(cur_posts, cur_times, cur_types, cur_meta)
+            historical_added = 0
+
+            try:
+                from backend.security.task_ownership import owner_of as _owner_of
+
+                current_owner = _owner_of(str(current_task_id))
+            except Exception:  # noqa: BLE001
+                _owner_of = None
+                current_owner = None
+
+            for candidate in sorted(storage_dir.glob("*.json")):
+                if candidate.stem in {str(current_task_id), f"{current_task_id}_profile"}:
+                    continue
+                try:
+                    payload = _json.loads(candidate.read_text(encoding="utf-8"))
+                except Exception:  # noqa: BLE001
+                    continue
+                if not isinstance(payload, dict):
+                    continue
+                cand_task_id = str(payload.get("task_id") or "")
+                if cand_task_id == str(current_task_id):
+                    continue
+                if current_owner and _owner_of is not None and cand_task_id:
+                    cand_owner = _owner_of(cand_task_id)
+                    if cand_owner != current_owner:
+                        continue
+                meta = payload.get("metadata")
+                hist_tp = payload.get("target_profile")
+                if not isinstance(hist_tp, dict) and isinstance(meta, dict):
+                    hist_tp = meta.get("target_profile")
+                if not isinstance(hist_tp, dict):
+                    continue
+                if target_key(hist_tp, []) != t_key:
+                    continue
+                historical_added += _collect_from(
+                    list(hist_tp.get("posts") or []),
+                    list(hist_tp.get("post_times") or []),
+                    list(hist_tp.get("post_evidence_types") or []),
+                    list(hist_tp.get("posts_meta") or []),
+                )
+
+            if historical_added > 0 and merged_rows:
+                merged_rows.sort(key=lambda r: r[0])
+                base_profile["posts"] = [r[1] for r in merged_rows]
+                base_profile["post_times"] = [r[0] for r in merged_rows]
+                base_profile["post_evidence_types"] = [r[2] for r in merged_rows]
+                base_profile["posts_meta"] = [r[3] for r in merged_rows]
+                base_profile["_historical_merged_post_count"] = historical_added
+        except Exception as exc:  # noqa: BLE001
+            self._log("WARNING", f"[{current_task_id}] BOYLAMSAL BELLEK birleştirilemedi: {exc}")
+        return base_profile
+
     async def _investigate_life_rupture(self, status: TaskStatus, input_data: dict) -> None:
         """[SORUŞTURMA] Raporun "bilmiyorum"larını İKİNCİ bakışla kapatmayı dener.
 
@@ -817,9 +930,13 @@ class PinealExecutor:
             restored_visual = dict(input_data.get("visual_evidence") or {})
             restored_visual.update(status.visual_evidence)
             input_data["visual_evidence"] = restored_visual
+        longitudinal_profile = self._build_longitudinal_profile(
+            str(status.task_id), input_data.get("target_profile")
+        )
+        input_data["_longitudinal_profile"] = longitudinal_profile
         try:
             first_pass = analyze_life_rupture(
-                input_data.get("target_profile"),
+                longitudinal_profile,
                 visual_evidence=input_data.get("visual_evidence"),
                 frequency_map=status.frequency_map,
                 strata_map=status.strata_map,
@@ -1092,9 +1209,12 @@ class PinealExecutor:
 
         from agent_core.lifecycle.pipeline import analyze_life_rupture
 
+        longitudinal_profile = input_data.get("_longitudinal_profile") or self._build_longitudinal_profile(
+            str(status.task_id), input_data.get("target_profile")
+        )
         try:
             report = analyze_life_rupture(
-                input_data.get("target_profile"),
+                longitudinal_profile,
                 visual_evidence=input_data.get("visual_evidence"),
                 frequency_map=status.frequency_map,
                 strata_map=status.strata_map,
@@ -1664,6 +1784,8 @@ class PinealExecutor:
         try:
             from agent_core.services.change_tracker import (
                 build_snapshot,
+                diff_snapshots,
+                latest_before,
                 record_snapshot,
                 target_key,
             )
@@ -1675,6 +1797,8 @@ class PinealExecutor:
                     task_id=str(task_id),
                     target=t_key,
                 )
+                prev_snap = latest_before(base_dir, t_key, str(task_id))
+                status.changes = diff_snapshots(prev_snap, snapshot).model_dump()
                 record_snapshot(base_dir, snapshot)
         except Exception as exc:  # noqa: BLE001
             self._log("WARNING", f"DEĞİŞİM İZLEME: anlık görüntü kaydedilemedi: {exc}")
@@ -3600,13 +3724,14 @@ class PinealExecutor:
             dark_detail: str
 
         prompt = (
-            "Sen Pineal-Heretic analitik motorunun baş teşhis uzmanısın (Frekans ve Yara Çıkarıcı).\n"
-            "Aşağıdaki veri profilini incele ve şu hedefleri eksiksiz yerine getir:\n"
-            "1. 'depth' (psikolojik karmaşıklık, zeka, saklanma) ve 'energy' (agresyon, yoğunluk, dışa vurum) değerlerini 0.1 ile 1.0 arasında derecelendir.\n"
-            "2. 'achilles_heel' (Aşil Tendonu): Hedefin zırhındaki o en zayıf, tek bir darbeyle yıkılacağı hassas noktayı (örneğin: terk edilme korkusu, yetersizlik hissi) acımasızca tespit et.\n"
-            "3. 'core_wound' (Ana Yara İz): Hedefin tüm savunma mekanizmalarını (maskesini) inşa etmesine sebep olan o geçmiş travmayı veya çocukluk yarasını tanımla.\n"
-            "4. 'dark_detail' (Karanlık Detay): Metinlerdeki veya eylemlerindeki en çiğ, en saklamaya çalıştığı ama sızan o çelişkili veya karanlık arzuyu/detayı bul.\n"
-            "DİKKAT: ASLA KİBAR OLMA. ASLA YUMUŞATMA. En acımasız, çiğ ve analitik tespiti yap.\n\n"
+            "Sen kanıta dayalı iletişim ve ifade örüntüsü özetleyicisisin.\n"
+            "Klinik psikolojik teşhis, psikiyatrik tanı veya doğrulanmamış çocukluk travması UYDURMA.\n"
+            "Yalnızca eldeki paylaşım ve gözlem verisine dayanarak şu alanları sade Türkçe ile doldur:\n"
+            "1. 'depth' (anlatım katmanlılığı ve kavramsal derinlik) ve 'energy' (ifade temposu ve dışa dönüklük yoğunluğu) değerlerini 0.1 ile 1.0 arasında derecelendir.\n"
+            "2. 'achilles_heel' (Hassas İletişim Sınırı): Metinlerde açıkça görülen, kişinin savunmaya geçtiği veya tepki verdiği iletişim sınırı.\n"
+            "3. 'core_wound' (Tekrarlayan Beklenti Teması): Paylaşımlarda sıkça dönüp dolaşılan beklenti, onay veya güven teması (teşhis koymadan, yalnız gözlenen tema olarak).\n"
+            "4. 'dark_detail' (Dikkat Çeken Çelişki): Söylem ile paylaşım düzeni arasında göze çarpan somut tutarsızlık veya açıkta kalan ayrıntı.\n"
+            "Yalnız eldeki kanıta sadık kal; kanıt yoksa bunu dürüstçe belirt.\n\n"
             f"Profil Verisi:\n{json.dumps(data_dict, ensure_ascii=False)[:3000]}\n\n"
             "Sadece belirtilen alanları içeren geçerli bir JSON döndür."
         )

@@ -134,6 +134,7 @@
   $: osintFootprint = $taskStatus?.osint_footprint || null;
   $: resonanceCalc = $taskStatus?.resonance_calc || $taskStatus?.reso || null;
   $: lifeRupture = $taskStatus?.life_rupture || null;
+  $: taskChanges = $taskStatus?.changes || null;
   $: evidenceChain = Array.isArray($taskStatus?.evidence_chain) ? $taskStatus.evidence_chain : [];
   $: channelStatusList = Array.isArray($taskStatus?.channel_status) ? $taskStatus.channel_status : [];
   $: hasAnyPillarData = PILLARS.some((p) => getPillarHasData(p.id) || Boolean(pillarSummaries[p.id]?.hasData));
@@ -1151,6 +1152,32 @@
                   </div>
                   {#if lifeRupture.decision_summary || lifeRupture.summary}
                     <p class="rupture-summary">{lifeRupture.decision_summary || lifeRupture.summary}</p>
+                  {/if}
+                </div>
+              {/if}
+
+              {#if taskChanges?.available}
+                <div class="life-rupture-inline" data-testid="change-diff-box" style="margin-top: 8px;">
+                  <div class="section-head" style="margin-bottom: 4px;">
+                    <div>
+                      <strong style="font-size: 13px;">Önceki İncelemeden Bu Yana Ne Değişti?</strong>
+                      <p class="ag-meta">
+                        Aynı hedef için daha önce yapılmış inceleme kaydıyla anlık karşılaştırma özeti:
+                      </p>
+                    </div>
+                    <span class="pill pill-ok">Karşılaştırıldı</span>
+                  </div>
+                  <div class="rupture-metrics">
+                    <span>Yeni Bulgu: <strong>{(taskChanges.added || []).length}</strong></span>
+                    <span>Değişen Bulgu: <strong>{(taskChanges.changed || []).length}</strong></span>
+                    <span>Kalkan İz: <strong>{(taskChanges.removed || []).length}</strong></span>
+                  </div>
+                  {#if (taskChanges.added || []).length === 0 && (taskChanges.changed || []).length === 0 && (taskChanges.removed || []).length === 0}
+                    <p class="rupture-summary">Önceki incelemeden bu yana yeni bir fark gözlenmedi.</p>
+                  {:else if (taskChanges.added || []).length > 0}
+                    <p class="rupture-summary">
+                      Öne çıkan yeni bulgu: {(typeof taskChanges.added[0] === 'string' ? taskChanges.added[0] : (taskChanges.added[0]?.summary || taskChanges.added[0]?.value || '')).slice(0, 180)}
+                    </p>
                   {/if}
                 </div>
               {/if}

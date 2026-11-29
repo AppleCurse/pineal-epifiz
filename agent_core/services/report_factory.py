@@ -156,6 +156,19 @@ def render_markdown(
     stats: dict[str, Any],
     channels: list[dict[str, Any]] | None = None,
 ) -> str:
+    observations = [e for e in entries if getattr(e, "epistemic_type", "") == "observation"]
+    inferences = [e for e in entries if getattr(e, "epistemic_type", "") == "inference"]
+    absences = [e for e in entries if getattr(e, "epistemic_type", "") == "absence"]
+    blocked = [
+        row for row in (channels or [])
+        if isinstance(row, dict) and str(row.get("status") or "") in ("not_run", "failed")
+    ]
+    readiness = (
+        "Doğrudan gözlemler mevcut; bulgulara dayanarak kontrollü adım planlanabilir."
+        if observations
+        else "Doğrudan gözlem henüz sınırlı; kesin karar öncesi ek doğrulama önerilir."
+    )
+
     head = [
         f"# {title}",
         "",
@@ -167,6 +180,24 @@ def render_markdown(
         "> Bu rapor yalnız kanonik kanıt zaman çizelgesinden üretildi; içerik "
         "uydurulmadı. Epistemik notlar kanıt kaydından aynen taşınır.",
         "",
+        "## 1. Ne biliyoruz?",
+        "",
+        *(
+            [f"- {obs.content[:240]}" for obs in observations[:8]]
+            if observations
+            else ["- Doğrudan doğrulanmış gözlem kaydı henüz oluşmadı."]
+        ),
+        "",
+        "## 2. Hangi kanıtla biliyoruz?",
+        "",
+        f"- **Doğrudan Gözlemler:** {len(observations)} kayıt",
+        f"- **Olası Yorumlar (kesin kanıt değildir):** {len(inferences)} kayıt",
+        f"- **Kanıtı Eksik / Çalışmayan Noktalar:** {len(absences) + len(blocked)} kayıt",
+        "",
+        "## 3. Hangi adımı atabiliriz?",
+        "",
+        f"- **Karar Durumu:** {readiness}",
+        "",
         "## Kanıt çizelgesi",
         "",
     ]
@@ -174,10 +205,6 @@ def render_markdown(
     lines = head + body
     # [P0 · DENETİM 2026-10-16] Koşmayan kanallar raporda da listelenir:
     # "kanıt yok" ile "kanal hiç çalışmadı" ayrımı belgeye taşınır.
-    blocked = [
-        row for row in (channels or [])
-        if isinstance(row, dict) and str(row.get("status") or "") in ("not_run", "failed")
-    ]
     if blocked:
         lines += [
             "",
@@ -211,7 +238,20 @@ def _write_pdf(path: Path, title: str, subject: str, created_at: str, entries: l
     pdf.drawString(20 * mm, y, f"Hedef: {(subject or '-')[:80]} · Üretim: {created_at}")
     y -= 4 * mm
     pdf.drawString(20 * mm, y, f"Kanıt satırı: {len(entries)} · içerik kanıt kaydından aynen taşınır")
-    y -= 8 * mm
+    y -= 6 * mm
+    obs_count = sum(1 for e in entries if getattr(e, "epistemic_type", "") == "observation")
+    inf_count = sum(1 for e in entries if getattr(e, "epistemic_type", "") == "inference")
+    abs_count = sum(1 for e in entries if getattr(e, "epistemic_type", "") == "absence")
+    pdf.setFont("Helvetica-Bold", 10)
+    pdf.drawString(20 * mm, y, "1. Ne biliyoruz? · 2. Hangi kanitla? · 3. Hangi adim?")
+    y -= 4 * mm
+    pdf.setFont("Helvetica", 9)
+    pdf.drawString(
+        20 * mm,
+        y,
+        f"Gozlem: {obs_count} · Olasi Yorum: {inf_count} · Eksik Kanit: {abs_count}",
+    )
+    y -= 7 * mm
 
     pdf.setFont("Helvetica", 9)
     for entry in entries:

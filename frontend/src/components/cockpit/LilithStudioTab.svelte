@@ -130,6 +130,20 @@
     prefillNames();
     void loadArchetypes();
   });
+  function communicationSignalLabel(raw: string | undefined): string {
+    switch ((raw || '').trim().toLowerCase()) {
+      case 'dopamine':
+        return 'Merak ve Dikkat Gücü';
+      case 'serotonin':
+        return 'Etkileşim ve Güven Dengesi';
+      case 'cortisol':
+        return 'Gerilim ve Savunma Eşiği';
+      case 'oxytocin':
+        return 'Yakınlık ve Gece Ritmi';
+      default:
+        return raw || '—';
+    }
+  }
 </script>
 
 <div class="lilith-page">
@@ -308,8 +322,11 @@
           {/if}
           {#if lilithResult.neuro_metrics}
             <div class="meta-line">
-              Etki Skoru: <strong>{lilithResult.neuro_metrics.viral_coefficient_score ?? '—'}/10</strong> ·
-              Baskın Tetik: <strong>{lilithResult.neuro_metrics.dominant_neurotransmitter ?? '—'}</strong>
+              Dikkat Çekme Puanı: <strong>{lilithResult.neuro_metrics.viral_coefficient_score ?? '—'}/10</strong> ·
+              Öne Çıkan İletişim Göstergesi: <strong>{communicationSignalLabel(lilithResult.neuro_metrics.dominant_neurotransmitter)}</strong>
+            </div>
+            <div class="meta-line" style="font-size: 11px; opacity: 0.82;">
+              Biyolojik ölçüm değildir; paylaşım sıklığı ve metin yapısından hesaplanan iletişim göstergesidir.
             </div>
           {/if}
           {#if lilithResult.shadow?.strategy}

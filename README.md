@@ -236,7 +236,7 @@ Ayrıntılı geçmiş için **[CHANGELOG.md](CHANGELOG.md)** ve **[docs/reports/
 | Monolit sınırı | `backend/api.py` **5601** satır (tavan 5907; yeni uçlar `backend/routes/` modüllerinde tutulur) |
 | Revert-doğrulama | `scripts/revert_verification_p9.py` → **8/8** düzeltme geri alındığında ilgili test kırmızıya döner ve dosya otomatik geri yüklenir |
 | Operatör izolasyonu & silme | `DELETE /api/tasks/{id}` ham görev, kristal hafıza, değişim kaydı, anlamsal bellek, kontrol noktası ve sahiplik izlerini sıfır kalıntıyla siler; `/api/override` ve `/api/commander/inject` dahil tüm kural/hafıza yolları operatör bazında izoledir |
-| Çağrı yeri olmayan uçlar | 84 benzersiz HTTP yolu: **66**'sı UI/edge worker'dan, **81**'si testlerden çağrılıyor; **1**'sinin çağrı yeri yok (`/api/tasks/{task_id}/changes`). Ölçüm `tests/unit/test_http_endpoint_call_sites.py` ile kilitli |
+| Çağrı yeri olmayan uçlar | 84 benzersiz HTTP yolu: **67**'si UI/edge worker'dan, **83**'ü testlerden çağrılıyor; **0**'ının çağrı yeri yok. Ölçüm `tests/unit/test_http_endpoint_call_sites.py` ile kilitli |
 
 **DOĞRULANMADI (sebebiyle):**
 
@@ -268,7 +268,7 @@ Ayrıntılı geçmiş için **[CHANGELOG.md](CHANGELOG.md)** ve **[docs/reports/
 | `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-829 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+831 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
 **İlgili Belgeler:** [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)

@@ -52,10 +52,19 @@ def register_preflight_routes(
     @app.post("/api/target/preflight")
     async def api_target_preflight(req: PreflightPayload):
         raw_url = (req.url or "").strip()
-        cross_enabled = bool(flag_reader("ENABLE_CROSS_PLATFORM"))
-        vault_unlocked = bool(check_vault_interlock(req.client_id))
         room = get_room(req.client_id)
         vault = room.get("vault") or {}
+        authorized_alts = {
+            str(item.get("alternative"))
+            for item in (room.get("authorized_alternatives") or [])
+            if isinstance(item, dict)
+        }
+        cross_enabled = (
+            bool(flag_reader("ENABLE_CROSS_PLATFORM"))
+            or bool(vault.get("allow_cross_platform_fallback"))
+            or bool(authorized_alts & {"public_web_search", "cross_platform"})
+        )
+        vault_unlocked = bool(check_vault_interlock(req.client_id))
 
         reasons: list[str] = []
         if not raw_url:

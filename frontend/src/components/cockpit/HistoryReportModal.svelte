@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
   import { apiFetch, clientId, taskStatus } from '../../store';
+  import { activeTab } from '../../lib/theme';
 
   export let showHistoryModal: boolean = false;
   export let historyModalTab: 'tasks' | 'reports' = 'tasks';
@@ -78,9 +79,21 @@
           <h3>Geçmiş Çalışmalar ve Rapor Fabrikası</h3>
           <p class="modal-sub">Önceki analizleri ekrana geri alabilir veya dosya halinde paket rapor üretebilirsiniz.</p>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" on:click={onClose} aria-label="Kapat">
-          <Icon name="close" size={1} />
-        </button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            on:click={() => {
+              activeTab.set('reports');
+              onClose();
+            }}
+          >
+            Tam Hafıza ve Rapor Odasını Aç
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" on:click={onClose} aria-label="Kapat">
+            <Icon name="close" size={1} />
+          </button>
+        </div>
       </header>
 
       <div class="modal-tabs">
