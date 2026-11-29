@@ -42,8 +42,8 @@
     },
     {
       id: 'company',
-      title: 'Şirket Tarama',
-      subtitle: 'Alan adı, SEO, çalışanlar',
+      title: 'Site & Alan Adı Kontrolü',
+      subtitle: 'Temel sayfa yapısı (sınırlı araç)',
       icon: 'building',
     },
     {
@@ -72,7 +72,7 @@
     },
   ];
 
-  const PRIMARY_TAB_IDS = new Set<CockpitTab>(['home', 'company', 'reports']);
+  const PRIMARY_TAB_IDS = new Set<CockpitTab>(['home', 'cross', 'reports']);
   const PRIMARY_ITEMS = NAV_ITEMS.filter((item) => PRIMARY_TAB_IDS.has(item.id));
   const ADVANCED_ITEMS = NAV_ITEMS.filter((item) => !PRIMARY_TAB_IDS.has(item.id));
   let advancedOpen = false;
