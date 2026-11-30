@@ -200,19 +200,16 @@ foreach ($flag in $enabledFlags) {
 # starlette<0.38.0 dayattigindan ana ortamda (starlette 1.10.0 + CVE-2026-48710) kapali tutulur.
 $env:ENABLE_INTERPRETER = "false"
 
-# Canli dogrulanmis, model_substitution_allowed=True ve sifir bozuk yedekli 9Router + dogrudan Anthropic + Arena zincirleri
+# Canli dogrulanmis, model_substitution_allowed=True ve sifir bozuk yedekli 9Router + Arena + opsiyonel Anthropic zincirleri
+# Not: Anthropic bakiyesini korumak icin once ucretsiz/promosyonlu 9Router + Arena kullanilir.
 $leadModels = @()
-if ($env:ANTHROPIC_API_KEY) {
-    $env:PINEAL_ALLOW_PAID_ESCALATION = "1"
-    $leadModels += "claude-sonnet-4-6"
-}
 if ($env:ARENA_API_KEY) {
     $env:PINEAL_ALLOW_PAID_ESCALATION = "1"
     $leadModels += @("claude-coding-router-preview", "coding-router-preview")
 }
 $depthLead = if ($leadModels.Count -gt 0) { ($leadModels -join ",") + "," } else { "" }
-$env:OPENROUTER_CHAIN_DEPTH = "${depthLead}ag/claude-opus-5-5,ag/claude-sonnet-5-5,cx/gpt-6-luna,ag/gemini-3.8-flash,groq/openai/gpt-oss-120b"
-$env:OPENROUTER_CHAIN_DIALOGUE = "${depthLead}ag/claude-sonnet-5-5,cx/gpt-6-luna,ag/gemini-3.8-flash,groq/openai/gpt-oss-120b"
+$env:OPENROUTER_CHAIN_DEPTH = "ag/claude-opus-5-5,ag/claude-sonnet-5-5,${depthLead}cx/gpt-6-luna,ag/gemini-3.8-flash,groq/openai/gpt-oss-120b"
+$env:OPENROUTER_CHAIN_DIALOGUE = "ag/claude-sonnet-5-5,${depthLead}cx/gpt-6-luna,ag/gemini-3.8-flash,groq/openai/gpt-oss-120b"
 $env:OPENROUTER_CHAIN_FAST = "groq/openai/gpt-oss-120b,ag/gpt-oss-120b-medium,cx/gpt-5.6-luna"
 $env:OPENROUTER_CHAIN_VISION = "cx/gpt-6-luna,ag/gemini-3.8-flash,ag/gemini-4-carbon"
 
@@ -220,7 +217,7 @@ foreach ($deepAgent in @(
     "MIRROR_TRUTH", "DEPTH_ANALYST", "RESONANCE_SYNTHESIZER", "SHADOW_EXECUTOR",
     "COGNITIVE_PROFILER", "FRICTION_DETECTOR", "HUMAN_BEHAVIOR"
 )) {
-    Set-Item -Path "env:OPENROUTER_AGENT_CHAIN_$deepAgent" -Value "${depthLead}ag/claude-opus-5-5,ag/claude-sonnet-5-5,cx/gpt-6-luna,ag/gemini-3.8-flash"
+    Set-Item -Path "env:OPENROUTER_AGENT_CHAIN_$deepAgent" -Value "ag/claude-opus-5-5,ag/claude-sonnet-5-5,${depthLead}cx/gpt-6-luna,ag/gemini-3.8-flash"
 }
 foreach ($simpleAgent in @("PASSION_MAPPER", "LILITH_GROWTH", "PATTERN_INTERRUPT", "AUTONOMOUS_VERIFIER_EXTRACT")) {
     Set-Item -Path "env:OPENROUTER_AGENT_CHAIN_$simpleAgent" -Value "groq/openai/gpt-oss-120b"

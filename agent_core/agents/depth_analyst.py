@@ -73,23 +73,27 @@ class DepthAnalyst:
         raw_claims = raw.get("verifications")
         raw_claims = raw_claims if isinstance(raw_claims, list) else []
         for item in raw_claims:
-            if not isinstance(item, dict) or item.get("claim_origin") != "bio_extracted":
+            if not isinstance(item, dict):
+                continue
+            origin = item.get("claim_origin")
+            is_open_web = item.get("decision_rule") == "acik_web_tamamlayici_arama"
+            if origin != "bio_extracted" and not is_open_web:
                 continue
             status = item.get("truth_status")
             bio_claims.append({
                 "claim_id": item.get("claim_id"),
-                "claim_origin": "bio_extracted",
+                "claim_origin": origin or "open_web_complementary",
                 "claim_text": str(item.get("claim_text") or "")[:300],
                 "truth_status": status if isinstance(status, str) and status in allowed_statuses else "BİLİNMİYOR",
                 "evidence_url": str(item.get("evidence_url") or "")[:300],
-                "evidence_quote": str(item.get("evidence_quote") or "")[:500],
+                "evidence_quote": str(item.get("evidence_quote") or item.get("contradiction_detail") or "")[:500],
                 "direct_refutation_confirmed": item.get("direct_refutation_confirmed") is True,
             })
 
         internal_checks = []
         raw_checks = raw.get("canonical_observation_checks")
         raw_checks = raw_checks if isinstance(raw_checks, list) else []
-        for item in raw_checks:
+        for item in raw_checks[:20]:
             if not isinstance(item, dict) or item.get("claim_origin") != "canonical_observation":
                 continue
             internal_checks.append({
@@ -104,6 +108,7 @@ class DepthAnalyst:
         return {
             "bio_claims": bio_claims,
             "canonical_observation_checks": internal_checks,
+            "canonical_observation_checks_total": len(raw_checks),
         }
 
     async def analyze(self, input_data: Dict[str, Any], evidence_chain: List[Dict[str, Any]]) -> DepthReport:
