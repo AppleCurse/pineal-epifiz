@@ -367,14 +367,18 @@ class InstagramGhostScraper:
         def _parse_num(val_str: Optional[str]) -> Optional[int]:
             if not val_str:
                 return None
-            clean = val_str.strip().upper().replace(',', '').replace(' ', '')
+            raw_val = val_str.strip().upper().replace('İ', 'I').replace(' ', '')
             try:
-                if clean.endswith('M'):
-                    return int(float(clean[:-1]) * 1_000_000)
-                elif clean.endswith('K'):
-                    return int(float(clean[:-1]) * 1_000)
-                else:
-                    return int(float(clean))
+                for suffix, mult in (("MR", 1_000_000_000), ("MN", 1_000_000), ("M", 1_000_000), ("BIN", 1_000), ("B", 1_000), ("K", 1_000)):
+                    if raw_val.endswith(suffix):
+                        num_part = raw_val[: -len(suffix)].replace(',', '.')
+                        return int(round(float(num_part) * mult))
+                # No unit suffix: handle thousands grouping ("1,204" or "1.204")
+                if re.fullmatch(r'\d{1,3}(?:,\d{3})+', raw_val):
+                    return int(raw_val.replace(',', ''))
+                if re.fullmatch(r'\d{1,3}(?:\.\d{3})+', raw_val):
+                    return int(raw_val.replace('.', ''))
+                return int(float(raw_val.replace(',', '')))
             except Exception:
                 return None
 
@@ -391,13 +395,13 @@ class InstagramGhostScraper:
             og_desc_match = re.search(r'<meta property="og:description" content="([^"]*)"', html)
             if og_desc_match:
                 og_desc = og_desc_match.group(1)
-                fol_m = re.search(r'([\d\.,]+(?:\s*[KMkm])?)\s*(?:Takipçi|Followers)', og_desc, re.IGNORECASE)
+                fol_m = re.search(r'([\d\.,]+(?:\s*(?:Mn|Mr|Bin|B|K|M))?)\s*(?:Takipçi|Followers)', og_desc, re.IGNORECASE)
                 if fol_m:
                     follower_count = _parse_num(fol_m.group(1))
-                fing_m = re.search(r'([\d\.,]+(?:\s*[KMkm])?)\s*(?:Takip\b|Following)', og_desc, re.IGNORECASE)
+                fing_m = re.search(r'([\d\.,]+(?:\s*(?:Mn|Mr|Bin|B|K|M))?)\s*(?:Takip(?:\s+edilen)?\b|Following)', og_desc, re.IGNORECASE)
                 if fing_m:
                     following_count = _parse_num(fing_m.group(1))
-                post_m = re.search(r'([\d\.,]+(?:\s*[KMkm])?)\s*(?:Gönderi|Posts)', og_desc, re.IGNORECASE)
+                post_m = re.search(r'([\d\.,]+(?:\s*(?:Mn|Mr|Bin|B|K|M))?)\s*(?:Gönderi|Posts)', og_desc, re.IGNORECASE)
                 if post_m:
                     post_count = _parse_num(post_m.group(1))
 
@@ -1131,8 +1135,6 @@ class InstagramGhostScraper:
                 if (!base && !extraLines.length) return '';
                 return [base, ...extraLines].filter(Boolean).join('\\n');
             }""")
-            if dom_bio_text and len(dom_bio_text.strip()) > 10:
-                html += f'\n<meta content="{dom_bio_text.replace(chr(34), "&quot;")} on Instagram: &quot;{dom_bio_text.replace(chr(34), "&quot;")}&quot;" name="description">\n'
 
             # DOM'daki harici bio linklerini (linktr.ee vb.) doğrudan yakala
             dom_ext_links = await playwright_page.evaluate("""() => {
@@ -1153,20 +1155,61 @@ class InstagramGhostScraper:
             pass
 
         profile = self._parse_real_profile(raw, html, username)
-        if dom_bio_text and len(dom_bio_text.strip()) > 10:
+        if dom_bio_text and len(dom_bio_text.strip()) > 2:
+            dom_updates: Dict[str, Any] = {}
+            if profile.follower_count is None:
+                m_fol = re.search(r'([\d\.,]+(?:\s*(?:Mn|Mr|Bin|B|K|M))?)\s*(?:Takipçi|Followers)', dom_bio_text, re.IGNORECASE)
+                if m_fol:
+                    fake_meta = f'<meta property="og:description" content="{m_fol.group(1)} Takipçi">'
+                    parsed_counts = self._parse_real_profile({}, fake_meta, username)
+                    if parsed_counts.follower_count is not None:
+                        dom_updates["follower_count"] = parsed_counts.follower_count
+            if profile.following_count is None:
+                m_fing = re.search(r'([\d\.,]+(?:\s*(?:Mn|Mr|Bin|B|K|M))?)\s*(?:Takip(?:\s+edilen)?\b|Following)', dom_bio_text, re.IGNORECASE)
+                if m_fing:
+                    fake_meta = f'<meta property="og:description" content="{m_fing.group(1)} Takip">'
+                    parsed_counts = self._parse_real_profile({}, fake_meta, username)
+                    if parsed_counts.following_count is not None:
+                        dom_updates["following_count"] = parsed_counts.following_count
+            if profile.post_count is None:
+                m_post = re.search(r'([\d\.,]+(?:\s*(?:Mn|Mr|Bin|B|K|M))?)\s*(?:Gönderi|Posts)', dom_bio_text, re.IGNORECASE)
+                if m_post:
+                    fake_meta = f'<meta property="og:description" content="{m_post.group(1)} Gönderi">'
+                    parsed_counts = self._parse_real_profile({}, fake_meta, username)
+                    if parsed_counts.post_count is not None:
+                        dom_updates["post_count"] = parsed_counts.post_count
+
             dom_lines = [ln.strip() for ln in dom_bio_text.splitlines() if ln.strip()]
             existing = (profile.biography or "").strip()
             existing_low = existing.lower()
-            extra_lines = [
-                ln for ln in dom_lines
-                if ln.lower() not in existing_low
-                and ln.lower() != username.lower()
-                and not re.search(r'\b(gönderi|takipçi|takip|posts?|followers?|following)\b', ln, re.IGNORECASE)
-                and ln.lower() not in ("takip et", "follow", "mesaj gönder", "message", "seçenekler", "options")
-            ]
+            full_name_low = (profile.full_name or "").strip().lower()
+            ui_chrome = {
+                "takip et", "takip ediliyor", "follow", "following",
+                "mesaj gönder", "message", "seçenekler", "options",
+                "benzer hesaplar", "similar accounts", "threads",
+                "profili düzenle", "edit profile", "gönderiler", "reels", "etiketlenenler",
+            }
+            seen_extra: set = set()
+            extra_lines = []
+            for ln in dom_lines:
+                low = ln.lower()
+                if (
+                    low in existing_low
+                    or low in seen_extra
+                    or low == username.lower()
+                    or low == f"@{username.lower()}"
+                    or (full_name_low and low == full_name_low)
+                    or low in ui_chrome
+                    or re.search(r'^\s*[\d\.,]+(?:\s*(?:mn|mr|bin|b|k|m))?\s*(?:gönderi|takipçi|takip(?:\s+edilen)?|posts?|followers?|following)\s*$', ln, re.IGNORECASE)
+                ):
+                    continue
+                seen_extra.add(low)
+                extra_lines.append(ln)
             if extra_lines:
                 merged_bio = "\n".join([existing, *extra_lines]).strip() if existing else "\n".join(extra_lines)
-                profile = profile.model_copy(update={"biography": merged_bio[:1500]})
+                dom_updates["biography"] = merged_bio[:1500]
+            if dom_updates:
+                profile = profile.model_copy(update=dom_updates)
 
         # [2026-10-23 · SAYFALAMA] Izgara ilk yuklemede ~12 gonderi verir.
         # Kaydirma ile gelen yeni shortcode'lar gercek post sayfalarindan

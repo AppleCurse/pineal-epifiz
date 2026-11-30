@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from typing import Any, Dict, List, Mapping, Optional
 
 import cv2
@@ -51,14 +52,14 @@ class MicroSignal(BaseModel):
 
 
 class DigitalColdReading(BaseModel):
-    observations: List[str] = Field(description="Somut gözlemler")
-    possible_interpretations: List[str] = Field(description="Gözlemlerin olası psikolojik anlamları")
+    observations: List[str] = Field(default_factory=list, description="Somut gözlemler")
+    possible_interpretations: List[str] = Field(default_factory=list, description="Gözlemlerin olası psikolojik anlamları")
     confidence: float = Field(ge=0.0, le=1.0)
-    alternative_interpretations: List[str] = Field(description="Farklı bağlamlarda olası alternatif yorumlar")
-    unsupported_claims: List[str] = Field(description="Kanıtla desteklenmeyen veya çelişen varsayımlar")
-    micro_signals: List[MicroSignal]
-    achilles_score: float = Field(ge=0.0, le=100.0)
-    resonance_potential: float = Field(ge=0.0, le=1.0)
+    alternative_interpretations: List[str] = Field(default_factory=list, description="Farklı bağlamlarda olası alternatif yorumlar")
+    unsupported_claims: List[str] = Field(default_factory=list, description="Kanıtla desteklenmeyen veya çelişen varsayımlar")
+    micro_signals: List[MicroSignal] = Field(default_factory=list)
+    achilles_score: float = Field(default=0.0, ge=0.0, le=100.0)
+    resonance_potential: float = Field(default=0.0, ge=0.0, le=1.0)
     data_confidence: bool = False
     fallback_reason: Optional[str] = None
 
@@ -219,8 +220,15 @@ class HumanBehaviorAnalyzer:
             f"{sacred_rules}\n\n"
             f"{upstream_block}\n\n"
             "Bu verileri analiz et, mikro sinyalleri yakala ve psikolojik yorumunu gözlem/hipotez şeklinde "
-            "tespit et. Beklenen formata (JSON) uygun cevap ver. "
-            "Bu kanıtları temkinli biçimde özetle ve beklenen JSON formatında cevap ver."
+            "tespit et. SADECE şu alanları içeren geçerli bir JSON nesnesi döndür (ekstra alan ekleme):\n"
+            "- observations: string listesi\n"
+            "- possible_interpretations: string listesi\n"
+            "- confidence: 0.0 ile 1.0 arası sayı\n"
+            "- alternative_interpretations: string listesi\n"
+            "- unsupported_claims: string listesi\n"
+            "- micro_signals: [{signal_type, confidence, location, evidence, psychological_weight}] listesi\n"
+            "- achilles_score: 0.0 ile 100.0 arası sayı\n"
+            "- resonance_potential: 0.0 ile 1.0 arası sayı"
         )
 
         try:
@@ -274,6 +282,7 @@ class HumanBehaviorAnalyzer:
             else "insufficient_behavioral_evidence"
         )
         return result.model_copy(update={
+            "micro_signals": result.micro_signals if result.micro_signals else all_signals,
             "confidence": conf if has_valid_evidence else 0.0,
             "achilles_score": min(max(float(final_achilles), 0.0), 100.0),
             "data_confidence": has_valid_evidence,

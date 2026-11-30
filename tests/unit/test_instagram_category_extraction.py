@@ -76,4 +76,162 @@ async def test_autonomous_verifier_runs_complementary_open_web_search_when_no_cl
     assert "Özlem Leman Davran" in calls[0][0]
     assert len(report.verifications) == 1
     assert report.verifications[0].decision_rule == "acik_web_tamamlayici_arama"
+    assert report.verifications[0].evidence_url == "https://example.com/ozlem-leman-davran"
     assert "Açık Web Bulgusu" in report.verifications[0].contradiction_detail
+    assert report.status == "UNVERIFIED"
+    assert report.data_confidence is False
+    assert report.confidence == 0.0
+
+
+def test_parse_real_profile_parses_turkish_thousands_and_millions():
+    scraper = InstagramGhostScraper()
+    html = (
+        '<html><head>'
+        '<meta property="og:title" content="Özlem Leman Davran 🗝️ (@lemandavran) • Instagram">'
+        '<meta property="og:description" content="80,4 B Takipçi, 875 Takip edilen, 439 Gönderi - '
+        'Özlem Leman Davran Instagram\'da: &quot;🎭 🎈&quot;">'
+        '</head><body>'
+        '<script>{"category_name":"Oyuncu","is_private":false}</script>'
+        '</body></html>'
+    )
+    profile = scraper._parse_real_profile({}, html, "lemandavran")
+    assert profile.follower_count == 80_400
+    assert profile.following_count == 875
+    assert profile.post_count == 439
+    assert profile.biography == "Kategori: Oyuncu\n🎭 🎈"
+
+
+@pytest.mark.asyncio
+async def test_autonomous_verifier_supports_real_search_result_fields():
+    from agent_core.services.search_engine import SearchResult
+
+    class _RealFieldSearch:
+        tavily_key = "tvly-test-real"
+        serpapi_key = None
+        exa_key = None
+
+        async def search(self, query, num_results=2):
+            return SimpleNamespace(
+                available=True,
+                results=[
+                    SearchResult(
+                        query=query,
+                        source_url="https://www.sinematurk.com/kisi/ozlem-leman-davran",
+                        content="Özlem Leman Davran tiyatro, sinema ve dizi oyuncusudur.",
+                    )
+                ],
+            )
+
+    class _EmptyClaimGateway:
+        async def query_json_chain(self, prompt, schema, **kwargs):
+            return schema(claims=[])
+
+    verifier = AutonomousVerifier(_RealFieldSearch())
+    report = await verifier._verify_bio_claims(
+        {"target_profile": {"name": "Özlem Leman Davran 🗝️", "username": "lemandavran", "bio": "🎭 🎈"}},
+        None,
+        _EmptyClaimGateway(),
+    )
+    assert report.status == "UNVERIFIED"
+    assert report.data_confidence is False
+    assert report.confidence == 0.0
+    assert len(report.verifications) == 1
+    assert report.verifications[0].evidence_url == "https://www.sinematurk.com/kisi/ozlem-leman-davran"
+    assert "oyuncusudur" in report.verifications[0].contradiction_detail
+
+
+@pytest.mark.asyncio
+async def test_declared_category_oyuncu_is_verified_via_five_source_panel():
+    from agent_core.agents.autonomous_verifier import VerificationResult
+    from agent_core.services.search_engine import SearchResult
+
+    src_url = "https://www.sinematurk.com/kisi/ozlem-leman-davran"
+    src_text = "Özlem Leman Davran tiyatro, sinema ve dizi oyuncusudur."
+    queries = []
+
+    class _FiveSourceSearch:
+        tavily_key = "tvly-test-five"
+        serpapi_key = None
+        exa_key = None
+
+        async def search(self, query, num_results=2):
+            queries.append((query, num_results))
+            return SimpleNamespace(
+                available=True,
+                results=[SearchResult(query=query, source_url=src_url, content=src_text)],
+            )
+
+    class _CategoryPanelGateway:
+        def get_agent_chain(self, agent_name, task):
+            if agent_name == "autonomous_verifier":
+                return ["anthropic/claude-sonnet-5"]
+            raise KeyError(agent_name)
+
+        async def query_json_chain(self, prompt, schema, **kwargs):
+            agent_name = kwargs.get("agent_name", "")
+            if agent_name == "autonomous_verifier_extract":
+                return schema(claims=[])  # LLM tek kelimelik kategoriyi atlasa bile yakalanmalı
+            if str(agent_name).startswith("pineal_juror"):
+                return VerificationResult(
+                    claim_text="Oyuncu",
+                    truth_status="DOĞRULANDI",
+                    evidence_url=src_url,
+                    evidence_quote="tiyatro, sinema ve dizi oyuncusudur",
+                )
+            raise AssertionError(f"beklenmeyen ajan: {agent_name}")
+
+    verifier = AutonomousVerifier(_FiveSourceSearch())
+    report = await verifier.execute(
+        {
+            "target_profile": {
+                "name": "Özlem Leman Davran 🗝️",
+                "username": "lemandavran",
+                "bio": "Kategori: Oyuncu\n🎭 🎈",
+            }
+        },
+        None,
+        _CategoryPanelGateway(),
+    )
+    assert queries == [("Özlem Leman Davran Oyuncu", 5)]
+    assert report.status == "VERIFIED"
+    assert report.data_confidence is True
+    assert report.overall_authenticity_score == 1.0
+    assert report.verifications[0].claim_text == "Oyuncu"
+    assert report.verifications[0].truth_status == "DOĞRULANDI"
+    assert report.verifications[0].evidence_url == src_url
+
+
+@pytest.mark.asyncio
+async def test_human_behavior_local_image_path_does_not_raise_nameerror(tmp_path):
+    import cv2
+    import numpy as np
+    from agent_core.agents.human_behavior import DigitalColdReading, HumanBehaviorAnalyzer
+
+    img_path = tmp_path / "post_0.jpg"
+    img = np.full((80, 80, 3), 120, dtype=np.uint8)
+    cv2.imwrite(str(img_path), img)
+
+    class _FakeHBGateway:
+        async def query_json_chain(self, prompt, schema, **kwargs):
+            return DigitalColdReading(
+                observations=["Görsel incelendi"],
+                possible_interpretations=["Sakin kompozisyon"],
+                confidence=0.75,
+            )
+
+    analyzer = HumanBehaviorAnalyzer()
+    reading = await analyzer.execute(
+        {
+            "target_profile": {
+                "bio": "Kategori: Oyuncu",
+                "posts": ["Yeni oyun provası"],
+                "post_times": ["20:30"],
+                "images": [str(img_path)],
+            }
+        },
+        None,
+        _FakeHBGateway(),
+    )
+    assert reading.data_confidence is True
+    assert len(reading.micro_signals) >= 1
+

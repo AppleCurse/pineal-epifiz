@@ -64,7 +64,7 @@ agents:
 
   human_behavior:
     min_data_score: 0.45
-    min_llm_confidence: 0.25
+    min_llm_confidence: 0.45
     graceful_degradation: true
 
   shadow_executor:

@@ -2422,7 +2422,12 @@ class LLMGateway:
         if is_local_request:
             if (
                 self.local_model
-                and (not model or model == "local" or model in self.MODEL_PRICING or "/" in model)
+                and (
+                    not model
+                    or model == "local"
+                    or model in self.MODEL_PRICING
+                    or ("/" in model and not model.startswith("local/"))
+                )
             ):
                 selected_model = self.local_model
             else:

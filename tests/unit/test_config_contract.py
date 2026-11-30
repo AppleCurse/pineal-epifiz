@@ -167,7 +167,7 @@ def test_agent_timeout_default_is_bound_to_thresholds():
     default_cfg = cfg.get_agent_config("bu_ajan_configte_yok")
     assert default_cfg.timeout_seconds == 120.0
     assert cfg.get_agent_config("pineal_7pillar").timeout_seconds == 60.0
-    assert cfg.get_agent_config("depth_analyst").timeout_seconds == 150.0
+    assert cfg.get_agent_config("depth_analyst").timeout_seconds == 210.0
 
 
 def test_agent_timeout_stays_below_mission_budget():
