@@ -189,7 +189,7 @@ class VisionAnalyzer:
         """
         Fotoğraf URL'lerini indirir ve Multimodal Vision modeliyle inceler.
         """
-        valid_urls = [u for u in image_urls if isinstance(u, str) and u.startswith("http")][:4]
+        valid_urls = [u for u in image_urls if isinstance(u, str) and u.startswith("http")][:8]
         if not valid_urls:
             return VisualEvidence(
                 detected_objects=[],

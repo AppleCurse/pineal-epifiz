@@ -64,16 +64,18 @@ def _providers_of(variants):
 def test_pool_known_providers_cover_fifteen_direct():
     # FAZ-2-P4: google-gemini-backup (2. Google key, aynı endpoint) direct
     # havuza alındı — 429 sonrası merdiven otomatik backup'a düşer.
-    assert len(_AGENT_DIRECT_PROVIDER_KEYS) == 15
+    # + anthropic (/v1/messages) + arena (OpenAI-compat) -> 17 doğrudan sağlayıcı.
+    assert len(_AGENT_DIRECT_PROVIDER_KEYS) == 17
     ids = [pid for pid, _ in _AGENT_DIRECT_PROVIDER_KEYS]
     for expected in ("groq", "deepseek", "cerebras", "nous-research", "mistral",
                      "together", "fireworks", "alibaba-dashscope", "google-gemini",
-                     "google-gemini-backup"):
+                     "google-gemini-backup", "anthropic", "arena"):
         assert expected in ids
     # vertex farklı protokol ister — diagnostic'ta kalır (transport yok).
     diag = [pid for pid, _ in _DIAGNOSTIC_ONLY_PROVIDERS]
     assert "google-gemini-vertex" in diag
     assert "google-gemini-backup" not in diag
+    assert "anthropic" not in diag
 
 
 def test_pool_spans_providers_with_attested_models(monkeypatch):

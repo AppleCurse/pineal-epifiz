@@ -421,6 +421,16 @@ class InstagramGhostScraper:
                 if len(parts) > 1 and not parts[1].startswith("See Instagram") and not parts[1].startswith("Instagram fotoğraflarını"):
                     biography = parts[1].strip()
 
+            # 3b. Profil kategorisi / meslek etiketi (ör. Oyuncu, Sanatçı, Actor)
+            cat_match = re.search(r'"(?:category_name|business_category_name)"\s*:\s*"([^"]+)"', html)
+            if cat_match:
+                cat_val = html_lib.unescape(cat_match.group(1).strip())
+                if cat_val and cat_val.lower() not in ("none", "null"):
+                    if not biography:
+                        biography = f"Kategori: {cat_val}"
+                    elif cat_val.lower() not in biography.lower():
+                        biography = f"Kategori: {cat_val}\n{biography}"
+
             # 4. Profile Picture
             profile_pic_match = re.search(r'<meta property="og:image" content="([^"]+)"', html) or re.search(r'"profile_pic_url":"([^"]+)"', html)
             profile_pic_url = profile_pic_match.group(1).replace("&amp;", "&").replace("\\u0026", "&") if profile_pic_match else None
@@ -730,16 +740,57 @@ class InstagramGhostScraper:
             if og_img and og_img.group(1).replace("&amp;", "&").startswith("http"):
                 detail["display_url"] = og_img.group(1).replace("&amp;", "&")
 
-        # 4) article:published_time meta.
+        # 4) article:published_time meta veya gorunur <time datetime="..."> etiketi.
         if "taken_at" not in detail:
-            pub = re.search(
-                r'<meta[^>]*property="article:published_time"[^>]*content="([^"]+)"',
-                post_html, re.IGNORECASE,
+            pub = (
+                re.search(
+                    r'<meta[^>]*property=["\']article:published_time["\'][^>]*content=["\']([^"\']+)["\']',
+                    post_html, re.IGNORECASE,
+                )
+                or re.search(
+                    r'<time[^>]*datetime=["\']([^"\']+)["\']',
+                    post_html, re.IGNORECASE,
+                )
             )
             if pub:
                 parsed = InstagramGhostScraper._parse_dt(pub.group(1))
                 if parsed is not None:
                     detail["taken_at"] = parsed
+
+        # 5) Guncel Instagram post meta/DOM ozeti (og:description / h1 / <video>).
+        if "caption" not in detail:
+            import html as html_lib
+
+            og_desc = re.search(
+                r'<meta[^>]*property=["\']og:description["\'][^>]*content=["\']([^"\']+)["\']',
+                post_html, re.IGNORECASE,
+            ) or re.search(
+                r'<meta[^>]*name=["\']description["\'][^>]*content=["\']([^"\']+)["\']',
+                post_html, re.IGNORECASE,
+            )
+            if og_desc:
+                desc_txt = html_lib.unescape(og_desc.group(1)).strip()
+                cap_m = re.search(r':\s*["\u201c](.+?)["\u201d]\s*\.?$', desc_txt, re.DOTALL)
+                if cap_m and cap_m.group(1).strip():
+                    detail["caption"] = cap_m.group(1).strip()[:2200]
+                elif desc_txt and "see instagram" not in desc_txt.lower():
+                    detail["caption"] = desc_txt[:2200]
+            if "caption" not in detail:
+                h1_m = re.search(r'<h1[^>]*>(.*?)</h1>', post_html, re.DOTALL | re.IGNORECASE)
+                if h1_m:
+                    h1_txt = html_lib.unescape(re.sub(r'<[^>]+>', ' ', h1_m.group(1))).strip()
+                    if h1_txt:
+                        detail["caption"] = h1_txt[:2200]
+
+        if "post_type" not in detail:
+            if re.search(r'<video\b', post_html, re.IGNORECASE) or re.search(
+                r'<meta[^>]*property=["\']og:type["\'][^>]*content=["\'][^"\']*video',
+                post_html, re.IGNORECASE,
+            ):
+                detail["post_type"] = "video"
+                detail["is_video"] = True
+            elif "display_url" in detail:
+                detail["post_type"] = "image"
         return detail
 
     async def _enrich_posts_with_details(self, playwright_page, posts: List[InstagramPost]) -> List[InstagramPost]:
@@ -1060,27 +1111,25 @@ class InstagramGhostScraper:
         raw = self._extract_from_html(html, username)
         
         # DOM tabanlı Header & Bio kurtarma (özellikle gizli ve modern Instagram sayfalarında)
+        dom_bio_text = ""
         try:
             dom_bio_text = await playwright_page.evaluate("""() => {
-                // 1. Standart header
-                let h = document.querySelector('header');
-                if (h && h.innerText && h.innerText.trim().length > 15) return h.innerText;
-
-                // 2. Main header veya ilk section
-                let mh = document.querySelector('main header') || document.querySelector('main section');
-                if (mh && mh.innerText && mh.innerText.trim().length > 15) return mh.innerText;
-
-                // 3. Role="main" veya genel section
-                let rm = document.querySelector('[role="main"] section') || document.querySelector('section');
-                if (rm && rm.innerText && rm.innerText.trim().length > 15) return rm.innerText;
-
-                // 4. h1/h2 yakınındaki profil üst bloğu
-                let h1 = document.querySelector('h1') || document.querySelector('h2');
-                if (h1 && h1.parentElement) {
-                    let parent = h1.closest('header') || h1.closest('section') || h1.parentElement.parentElement;
-                    if (parent && parent.innerText && parent.innerText.trim().length > 15) return parent.innerText;
+                const pick = (el) => (el && el.innerText) ? el.innerText.trim() : '';
+                let h = pick(document.querySelector('header'));
+                let mh = pick(document.querySelector('main header'));
+                const extraLines = [];
+                const seen = new Set();
+                for (const node of document.querySelectorAll('header div[dir="auto"], main header div[dir="auto"], [role="main"] section div[dir="auto"]')) {
+                    const txt = (node.innerText || '').trim();
+                    if (txt && txt.length >= 2 && txt.length <= 80 && !seen.has(txt)) {
+                        seen.add(txt);
+                        extraLines.push(txt);
+                        if (extraLines.length >= 12) break;
+                    }
                 }
-                return '';
+                const base = (mh && mh.length > h.length) ? mh : (h || pick(document.querySelector('[role="main"] section')) || pick(document.querySelector('section')));
+                if (!base && !extraLines.length) return '';
+                return [base, ...extraLines].filter(Boolean).join('\\n');
             }""")
             if dom_bio_text and len(dom_bio_text.strip()) > 10:
                 html += f'\n<meta content="{dom_bio_text.replace(chr(34), "&quot;")} on Instagram: &quot;{dom_bio_text.replace(chr(34), "&quot;")}&quot;" name="description">\n'
@@ -1104,6 +1153,20 @@ class InstagramGhostScraper:
             pass
 
         profile = self._parse_real_profile(raw, html, username)
+        if dom_bio_text and len(dom_bio_text.strip()) > 10:
+            dom_lines = [ln.strip() for ln in dom_bio_text.splitlines() if ln.strip()]
+            existing = (profile.biography or "").strip()
+            existing_low = existing.lower()
+            extra_lines = [
+                ln for ln in dom_lines
+                if ln.lower() not in existing_low
+                and ln.lower() != username.lower()
+                and not re.search(r'\b(gönderi|takipçi|takip|posts?|followers?|following)\b', ln, re.IGNORECASE)
+                and ln.lower() not in ("takip et", "follow", "mesaj gönder", "message", "seçenekler", "options")
+            ]
+            if extra_lines:
+                merged_bio = "\n".join([existing, *extra_lines]).strip() if existing else "\n".join(extra_lines)
+                profile = profile.model_copy(update={"biography": merged_bio[:1500]})
 
         # [2026-10-23 · SAYFALAMA] Izgara ilk yuklemede ~12 gonderi verir.
         # Kaydirma ile gelen yeni shortcode'lar gercek post sayfalarindan

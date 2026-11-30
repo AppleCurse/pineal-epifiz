@@ -98,6 +98,7 @@ Aşağıdaki sosyal medya profil verilerini ve fotoğraflardan çıkarılan SOMU
 Bu kişinin GERÇEKTE neye tutku duyduğunu, hangi konuların ve eylemlerin onu motive ettiğini analiz et.
 Asla genel geçer astroloji veya kişisel gelişim genellemeleri yapma. 
 Yalnızca verilen metinlerdeki ve fotoğraflarda fiilen tespit edilen somut nesne/mekan delillerine dayan.
+Tek bir karede görülen pasta, içecek, manzara veya obje ASLA "ana tutku / hayat tutkusu" ilan edilemez; en az birkaç farklı paylaşımda tekrar eden örüntü yoksa yalnızca "tekil görsel gözlem" olarak belirt (ikincil gözlem veya boş liste dön).
 
 Hedef Biyografi:
 "{bio}"
@@ -203,6 +204,7 @@ yazdığı gönderi DEĞİLDİR):
 {visual_text}
 
 Confidence kuralı: confidence alanını verilen doğrudan ve gözlemsel kanıtın tamlığına göre 0.1 ile 1.0 arasında ölç.
+Sakin/kontrollü profil kuralı: Eğer profilde açık bir tartışma, sert tepki veya polemik yoksa bunu veri yokluğu sayma; "kişisel hayatını ve polemikleri dışarıda tutan kontrollü bir iletişim sınırı sergiliyor" şeklinde dürüst bir sınır gözlemi olarak `boundary_signals` / `sensitivities` alanına kaydet.
 
 Aşağıdaki JSON şemasına birebir uygun yanıt ver:
 {{

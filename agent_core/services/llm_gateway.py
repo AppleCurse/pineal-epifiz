@@ -202,6 +202,172 @@ class LLMChatResult:
     response: Any = field(repr=False)
 
 
+class _AnthropicMessagesCompletions:
+    """Adapter exposing OpenAI-like `.create(...)` over Anthropic `/v1/messages`."""
+
+    def __init__(self, base_url: str, api_key: str, http_client: Optional[httpx.AsyncClient] = None) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._api_key = api_key
+        self._http_client = http_client
+
+    @staticmethod
+    def _convert_messages(
+        messages: List[dict[str, Any]],
+        response_format: Optional[dict[str, Any]] = None,
+    ) -> tuple[Optional[str], List[dict[str, Any]]]:
+        system_parts: list[str] = []
+        converted: list[dict[str, Any]] = []
+        for msg in messages:
+            role = str(msg.get("role") or "user")
+            content = msg.get("content", "")
+            if role == "system":
+                if isinstance(content, str) and content.strip():
+                    system_parts.append(content)
+                elif isinstance(content, list):
+                    for part in content:
+                        if isinstance(part, dict) and part.get("type") == "text" and part.get("text"):
+                            system_parts.append(str(part["text"]))
+                continue
+
+            anth_role = "assistant" if role == "assistant" else "user"
+            if isinstance(content, list):
+                blocks: list[dict[str, Any]] = []
+                for part in content:
+                    if not isinstance(part, dict):
+                        continue
+                    ptype = part.get("type")
+                    if ptype == "text":
+                        blocks.append({"type": "text", "text": str(part.get("text", ""))})
+                    elif ptype == "image_url":
+                        url = str((part.get("image_url") or {}).get("url") or "")
+                        if url.startswith("data:") and ";base64," in url:
+                            header, b64 = url.split(";base64,", 1)
+                            media_type = header[5:] or "image/png"
+                            blocks.append({
+                                "type": "image",
+                                "source": {"type": "base64", "media_type": media_type, "data": b64},
+                            })
+                        elif url:
+                            blocks.append({
+                                "type": "image",
+                                "source": {"type": "url", "url": url},
+                            })
+                norm_content: Any = blocks or [{"type": "text", "text": ""}]
+            else:
+                norm_content = [{"type": "text", "text": str(content or "")}]
+
+            if converted and converted[-1]["role"] == anth_role:
+                converted[-1]["content"].extend(norm_content)
+            else:
+                converted.append({"role": anth_role, "content": norm_content})
+
+        if response_format and isinstance(response_format, Mapping):
+            rf_type = response_format.get("type")
+            if rf_type in ("json_object", "json_schema"):
+                system_parts.append("Respond strictly with valid JSON only, without markdown fences.")
+
+        system_text = "\n\n".join(system_parts) if system_parts else None
+        return system_text, (converted or [{"role": "user", "content": [{"type": "text", "text": ""}]}])
+
+    async def create(
+        self,
+        *,
+        model: str,
+        messages: List[dict[str, Any]],
+        max_tokens: Optional[int] = None,
+        temperature: Optional[float] = None,
+        top_p: Optional[float] = None,
+        stop: Optional[Any] = None,
+        response_format: Optional[dict[str, Any]] = None,
+        timeout: Optional[float] = None,
+        **_: Any,
+    ) -> Any:
+        from types import SimpleNamespace
+
+        system_text, anth_messages = self._convert_messages(messages, response_format=response_format)
+        payload: dict[str, Any] = {
+            "model": model,
+            "messages": anth_messages,
+            "max_tokens": int(max_tokens or 4096),
+        }
+        if system_text:
+            payload["system"] = system_text
+        if temperature is not None:
+            payload["temperature"] = float(temperature)
+        if top_p is not None:
+            payload["top_p"] = float(top_p)
+        if stop is not None:
+            payload["stop_sequences"] = [stop] if isinstance(stop, str) else list(stop)
+
+        headers = {
+            "x-api-key": self._api_key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        }
+        endpoint = f"{self._base_url}/messages"
+        req_timeout = min(max(float(timeout or 45.0), 45.0), 50.0)
+        if self._http_client is not None:
+            resp = await self._http_client.post(endpoint, json=payload, headers=headers, timeout=req_timeout)
+        else:
+            async with open_client(
+                purpose="llm",
+                timeout=req_timeout,
+                follow_redirects=False,
+                trust_env=False,
+            ) as client:
+                resp = await client.post(endpoint, json=payload, headers=headers)
+        try:
+            resp.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            setattr(exc, "status_code", resp.status_code)
+            raise
+
+        data = resp.json()
+        text_chunks = [
+            str(block.get("text") or "")
+            for block in (data.get("content") or [])
+            if isinstance(block, Mapping) and block.get("type") == "text"
+        ]
+        usage_raw = data.get("usage") or {}
+        in_tok = int(usage_raw.get("input_tokens") or 0)
+        out_tok = int(usage_raw.get("output_tokens") or 0)
+        return SimpleNamespace(
+            id=data.get("id"),
+            model=data.get("model") or model,
+            choices=[
+                SimpleNamespace(
+                    index=0,
+                    message=SimpleNamespace(
+                        role="assistant",
+                        content="".join(text_chunks),
+                        tool_calls=None,
+                    ),
+                    finish_reason=data.get("stop_reason") or "stop",
+                )
+            ],
+            usage=SimpleNamespace(
+                prompt_tokens=in_tok,
+                completion_tokens=out_tok,
+                total_tokens=in_tok + out_tok,
+            ),
+        )
+
+
+class _AnthropicMessagesClient:
+    """Minimal AsyncOpenAI-shaped wrapper around `_AnthropicMessagesCompletions`."""
+
+    def __init__(self, base_url: str, api_key: str, http_client: Optional[httpx.AsyncClient] = None) -> None:
+        from types import SimpleNamespace
+
+        self.chat = SimpleNamespace(
+            completions=_AnthropicMessagesCompletions(
+                base_url=base_url,
+                api_key=api_key,
+                http_client=http_client,
+            )
+        )
+
+
 @dataclass(frozen=True)
 class GatewayRoute:
     """One authorized OpenAI-compatible transport selected by the router."""
@@ -221,6 +387,7 @@ class GatewayRoute:
     # spend accounting daima effective (input/output_per_million) kullanır.
     list_input_per_million_usd: Optional[float] = None
     list_output_per_million_usd: Optional[float] = None
+    protocol: str = "openai_chat"
 
     @property
     def pricing(self) -> Optional[dict[str, float]]:
@@ -364,15 +531,16 @@ _AGENT_DIRECT_PROVIDER_KEYS: tuple[tuple[str, str], ...] = (
     ("perplexity", "PERPLEXITY_API_KEY"),
     ("google-gemini", "GEMINI_API_KEY"),
     ("google-gemini-backup", "GEMINI_BACKUP_API_KEY"),
+    ("anthropic", "ANTHROPIC_API_KEY"),
+    ("arena", "ARENA_API_KEY"),
 )
 
-# FAZ 3: tasiyicisi openai_chat olmayan uzak saglayicilar. Rota TEKLIF
+# FAZ 3: tasiyicisi openai_chat/anthropic_messages olmayan uzak saglayicilar. Rota TEKLIF
 # EDILMEZ (transport yok); anahtarlari yalniz route_diagnostics'te
 # "gorunur" (key_present + transport_unsupported) — operator envanterinin
 # akibetini tek ekranda gorur, sessiz yutma olmaz.
 _DIAGNOSTIC_ONLY_PROVIDERS: tuple[tuple[str, str], ...] = (
     ("openai", "OPENAI_API_KEY"),
-    ("anthropic", "ANTHROPIC_API_KEY"),
     ("xai", "XAI_API_KEY"),
     ("cohere", "COHERE_API_KEY"),
     ("azure-openai", "AZURE_OPENAI_API_KEY"),
@@ -1339,6 +1507,8 @@ class LLMGateway:
         """
         if isinstance(exc, ProviderResponseError):
             return False
+        if isinstance(exc, (httpx.TimeoutException, httpx.TransportError, TimeoutError)):
+            return True
         try:
             from openai import APIConnectionError, APITimeoutError
             if isinstance(exc, APIConnectionError) and LLMGateway._nested_value_error(exc):
@@ -1390,6 +1560,8 @@ class LLMGateway:
         """Retry only errors known to be transient on new gateway surfaces."""
         if isinstance(exc, ProviderResponseError):
             return False
+        if isinstance(exc, (httpx.TimeoutException, httpx.TransportError, TimeoutError)):
+            return True
         try:
             from openai import APIConnectionError, APITimeoutError
 
@@ -1692,7 +1864,11 @@ class LLMGateway:
                 #     edilir; daha ucuz kanal YOKSA (yalnız-kanal, örn. gemini
                 #     OR-legacy tek taşıma) legacy koşulsuz kalır — kestirme
                 #     kapatma heavy/vision ajanlarını kırmaz (only_channel).
-                free_legacy = pol.is_free(model)
+                free_legacy = pol.is_free(model) or (
+                    self.transport_provider == "9router"
+                    and model.startswith("groq/")
+                    and pol.is_free(model[len("groq/"):], "groq")
+                )
                 if free_legacy:
                     gate_context = "free"
                 elif tier == "simple":
@@ -1745,7 +1921,11 @@ class LLMGateway:
             except Exception:
                 logger.debug("Sağlayıcı katalogda bulunamadı: %s", provider_id, exc_info=True)
                 continue
-            if provider.protocol is not ProviderProtocol.OPENAI_CHAT or not provider.base_url:
+            if (
+                provider.protocol
+                not in (ProviderProtocol.OPENAI_CHAT, ProviderProtocol.ANTHROPIC_MESSAGES)
+                or not provider.base_url
+            ):
                 continue
             matched = None
             for candidate in provider.models:
@@ -1864,8 +2044,16 @@ class LLMGateway:
                     output_per_million_usd=None if pricing is None else pricing["out"],
                     list_input_per_million_usd=None if list_pricing is None else list_pricing["in"],
                     list_output_per_million_usd=None if list_pricing is None else list_pricing["out"],
+                    protocol=provider.protocol.value,
                 ),
             ))
+        if (
+            self.transport_provider == "9router"
+            and "/" not in model
+            and not model.startswith("pineal-")
+            and any(item[1] == 0 for item in variants)
+        ):
+            variants = [item for item in variants if item[1] == 0]
         variants.sort(key=lambda item: (item[0], item[1]))
         if not variants and tier_denied_transport:
             # (b'') FAZ-2: ENFORCE (simple free-only) TÜM taşımaları reddetti —
@@ -1975,7 +2163,11 @@ class LLMGateway:
             if provider is None:
                 skipped[provider_id] = {"reason": "no_catalog", **info}
                 continue
-            if provider.protocol is not ProviderProtocol.OPENAI_CHAT or not provider.base_url:
+            if (
+                provider.protocol
+                not in (ProviderProtocol.OPENAI_CHAT, ProviderProtocol.ANTHROPIC_MESSAGES)
+                or not provider.base_url
+            ):
                 skipped[provider_id] = {"reason": "transport_unsupported", **info}
                 continue
             matched_id: Optional[str] = None
@@ -2154,7 +2346,7 @@ class LLMGateway:
         credential_fingerprint = hashlib.sha256(
             (route.api_key or "").encode("utf-8")
         ).hexdigest()
-        cache_key = (route.connection_id, route.base_url, credential_fingerprint)
+        cache_key = (route.connection_id, route.base_url, credential_fingerprint, route.protocol)
         if (
             not route.local
             and self.client is not None
@@ -2176,15 +2368,22 @@ class LLMGateway:
                     follow_redirects=False,
                     trust_env=False,
                 )
-            client = AsyncOpenAI(
-                base_url=route.base_url,
-                api_key=route.api_key or "not-needed",
-                default_headers=(
-                    {"Host": route.host_header} if route.host_header else None
-                ),
-                http_client=http_client,
-                max_retries=0,
-            )
+            if route.protocol == "anthropic_messages":
+                client = _AnthropicMessagesClient(
+                    base_url=route.base_url,
+                    api_key=route.api_key or "",
+                    http_client=http_client,
+                )
+            else:
+                client = AsyncOpenAI(
+                    base_url=route.base_url,
+                    api_key=route.api_key or "not-needed",
+                    default_headers=(
+                        {"Host": route.host_header} if route.host_header else None
+                    ),
+                    http_client=http_client,
+                    max_retries=0,
+                )
             if len(self._routed_clients) >= 128:
                 self._routed_clients.pop(next(iter(self._routed_clients)))
             self._routed_clients[cache_key] = client

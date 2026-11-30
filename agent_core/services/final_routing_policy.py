@@ -292,6 +292,9 @@ def model_substitution_allowed(requested: str, actual: str) -> bool:
     # 9Router multi-provider lane combos return member models
     if req.startswith("pineal-") or req.endswith("-lane"):
         return True
+    # Arena Router models return canonical "arena-router"
+    if req in ("coding-router-preview", "claude-coding-router-preview") and act == "arena-router":
+        return True
     # [RÖNTGEN 2026-09-23] Sağlayıcı-farkı toleransı YALNIZCA iki taraf da
     # "sağlayıcı/model" biçimindeyse geçerlidir: aynı modelin başka bir
     # sağlayıcı kaydından dönmesi ikame değildir
