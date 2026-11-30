@@ -28,7 +28,7 @@ agents:
 
   depth_analyst:
     # En ağır LLM ajanı (kanıt zincirinin tamamını okur).
-    timeout_seconds: 150
+    timeout_seconds: 210
 
   passion_mapper:
     min_data_score: 0.57
@@ -53,8 +53,18 @@ agents:
     empty_list_penalty: 0.08
 
   friction_detector:
-    min_data_score: 0.55
-    min_llm_confidence: 0.60
+    min_data_score: 0.45
+    min_llm_confidence: 0.25
+    graceful_degradation: true
+
+  cognitive_profiler:
+    min_data_score: 0.45
+    min_llm_confidence: 0.25
+    graceful_degradation: true
+
+  human_behavior:
+    min_data_score: 0.45
+    min_llm_confidence: 0.25
     graceful_degradation: true
 
   shadow_executor:

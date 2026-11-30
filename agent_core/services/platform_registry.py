@@ -310,6 +310,7 @@ def ig_target_profile_update(ig_data: Any) -> dict:
     posts = ig_data.posts or []
     return {
         "username": "@" + ig_data.username,
+        "name": (getattr(ig_data, "full_name", None) or "").strip(),
         "bio": ig_data.biography or "",
         "posts": [p.caption or "" for p in posts],
         # Zaman damgası yoksa "" (None değil): str() ile "None" metnine

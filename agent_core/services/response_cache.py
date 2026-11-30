@@ -127,7 +127,8 @@ class ResponseCache:
                         key        TEXT PRIMARY KEY,
                         value      TEXT NOT NULL,
                         created_at REAL NOT NULL,
-                        expires_at REAL
+                        expires_at REAL,
+                        operator   TEXT NOT NULL DEFAULT ''
                     )
                     """
                 )
@@ -146,6 +147,10 @@ class ResponseCache:
                         "ResponseCache göçü: expires_at kolonu eklendi; mevcut satırlar "
                         "güncel PINEAL_CACHE_TTL (%s) ile dolduruldu.", self.ttl_seconds,
                     )
+                if "operator" not in columns:
+                    conn.execute(
+                        "ALTER TABLE response_cache ADD COLUMN operator TEXT NOT NULL DEFAULT ''"
+                    )
                 if self.ttl_seconds is not None:
                     conn.execute(
                         "UPDATE response_cache SET expires_at = created_at + ? "
@@ -154,6 +159,9 @@ class ResponseCache:
                     )
                 conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_rc_created ON response_cache(created_at)"
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_rc_operator ON response_cache(operator)"
                 )
                 conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_rc_expires ON response_cache(expires_at)"
@@ -259,12 +267,15 @@ class ResponseCache:
             return False
         return time.time() >= float(expires_at)
 
-    def put(self, key: str, value: str) -> None:
+    def put(self, key: str, value: str, operator: Optional[str] = None) -> None:
         # [FIX] Devre dışı cache yazım denemesi yapmaz (aynen get).
         if not self.enabled:
             return
         if not value:
             return
+        from agent_core.utils.operator_scope import active_operator_namespace
+
+        op_ns = active_operator_namespace(operator) or ""
         try:
             with self._lock:
                 conn = self._connect()
@@ -272,8 +283,8 @@ class ResponseCache:
                 expires_at = None if self.ttl_seconds is None else now + self.ttl_seconds
                 conn.execute(
                     "INSERT OR REPLACE INTO response_cache "
-                    "(key, value, created_at, expires_at) VALUES (?, ?, ?, ?)",
-                    (key, value, now, expires_at),
+                    "(key, value, created_at, expires_at, operator) VALUES (?, ?, ?, ?, ?)",
+                    (key, value, now, expires_at, op_ns),
                 )
                 conn.commit()
                 self._writes_since_prune += 1
@@ -285,6 +296,27 @@ class ResponseCache:
         except Exception as exc:
             logger.warning("Cache yazma hatası: %s", exc)
             self.errors += 1
+
+    def purge_operator(self, operator: Optional[str] = None) -> int:
+        """Aktif veya belirtilen operatore ait tum yanit onbellegi satirlarini siler."""
+        if not self.enabled:
+            return 0
+        from agent_core.utils.operator_scope import active_operator_namespace
+
+        op_ns = active_operator_namespace(operator) or ""
+        try:
+            with self._lock:
+                conn = self._connect()
+                cur = conn.execute(
+                    "DELETE FROM response_cache WHERE operator = ?",
+                    (op_ns,),
+                )
+                conn.commit()
+                return cur.rowcount or 0
+        except Exception as exc:
+            logger.warning("Cache operator temizleme hatasi: %s", exc)
+            self.errors += 1
+            return 0
 
     def prune(self) -> int:
         """[AUDIT P0-2] Süresi dolmuş ve tavanı aşan satırları kalıcı siler.

@@ -265,7 +265,10 @@ def adapt_pillar_bundle(
                 "dominant_period_days": frequency.dominant_period_days,
             },
         )
+        skip_empty_buckets = len(frequency.samples) > 30
         for sample in frequency.samples:
+            if skip_empty_buckets and sample.post_count == 0 and float(sample.energy or 0.0) == 0.0:
+                continue
             add(
                 source_key=f"frequency:sample:{sample.platform}:{sample.t.isoformat()}",
                 epistemic_type="observation",

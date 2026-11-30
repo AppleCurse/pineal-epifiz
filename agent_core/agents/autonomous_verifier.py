@@ -720,6 +720,39 @@ class AutonomousVerifier:
             claims_list = []
 
         if not claims_list:
+            import re
+            # Tamamlayıcı açık web araştırması: biyografi kısa/sembolik veya gönderi
+            # metni boş olsa bile hedef tam adı / kullanıcı adı ile açık web araması
+            # çalıştırılır (açık web bulgusu etiketiyle; iddia uydurmadan).
+            name = (target_profile.get("name") or "").strip()
+            username = (target_profile.get("username") or "").strip().lstrip("@")
+            clean_name = re.sub(r"[^\w\sçğıöşüÇĞİÖŞÜ.-]", " ", name).strip()
+            clean_name = re.sub(r"\s+", " ", clean_name)
+            fallback_query = " ".join(part for part in (clean_name, username) if part).strip()
+            if fallback_query:
+                outcome = await self.search_engine.search(fallback_query, num_results=5)
+                if outcome.available and outcome.results:
+                    open_web_verifications = [
+                        VerificationResult(
+                            claim_text=f"Açık web kimlik/meslek araştırması: {fallback_query}",
+                            truth_status=VOTE_UNKNOWN,
+                            evidence_url=str((res.get("url") if isinstance(res, dict) else getattr(res, "url", "")) or ""),
+                            contradiction_detail=(
+                                f"[Açık Web Bulgusu] {((res.get('title') if isinstance(res, dict) else getattr(res, 'title', '')) or '').strip()}: "
+                                f"{((res.get('snippet') or res.get('content') if isinstance(res, dict) else getattr(res, 'snippet', '') or getattr(res, 'content', '')) or '')[:240]}"
+                            ),
+                            decision_rule="acik_web_tamamlayici_arama",
+                        )
+                        for res in outcome.results[:5]
+                    ]
+                    return VerifierReport(
+                        verifications=open_web_verifications,
+                        overall_authenticity_score=0.0,
+                        status="UNVERIFIED",
+                        confidence=0.35,
+                        data_confidence=True,
+                        fallback_reason="open_web_complementary_only",
+                    )
             return VerifierReport(
                 verifications=[],
                 overall_authenticity_score=0.0,

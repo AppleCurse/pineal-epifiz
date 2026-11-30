@@ -160,21 +160,30 @@ class HumanBehaviorAnalyzer:
                 if response is not None:
                     await response.aclose()
 
-        try:
-            async with open_client(
-                purpose="media",
-                follow_redirects=False,
-                timeout=httpx.Timeout(10.0, connect=5.0),
-            ) as client:
-                # Use a shared httpx.AsyncClient to enable connection pooling for concurrent requests
-                tasks = [_fetch_and_analyze_image(client, url) for url in images[: self.MAX_IMAGES]]
-                # [E7-muaf] İç coroutine (`_fetch_and_analyze_image`) her
-                # hatayı yakalar ve [] döner; düşen URL diğerlerini düşürmez.
-                results = await asyncio.gather(*tasks)
-                for res in results:
-                    visual_signals.extend(res)
-        except httpx.HTTPError as exc:
-            logging.warning("Unable to initialize visual analysis client: %s", exc)
+        local_paths = [
+            p for p in images[: self.MAX_IMAGES]
+            if isinstance(p, str) and not self._is_http_url(p) and os.path.isfile(p)
+        ]
+        if local_paths:
+            visual_signals.extend(self._analyze_visual_micro(local_paths))
+
+        http_urls = [u for u in images[: self.MAX_IMAGES] if self._is_http_url(u)]
+        if http_urls:
+            try:
+                async with open_client(
+                    purpose="media",
+                    follow_redirects=False,
+                    timeout=httpx.Timeout(10.0, connect=5.0),
+                ) as client:
+                    # Use a shared httpx.AsyncClient to enable connection pooling for concurrent requests
+                    tasks = [_fetch_and_analyze_image(client, url) for url in http_urls]
+                    # [E7-muaf] İç coroutine (`_fetch_and_analyze_image`) her
+                    # hatayı yakalar ve [] döner; düşen URL diğerlerini düşürmez.
+                    results = await asyncio.gather(*tasks)
+                    for res in results:
+                        visual_signals.extend(res)
+            except httpx.HTTPError as exc:
+                logging.warning("Unable to initialize visual analysis client: %s", exc)
 
         # 4. Combine and mine contradictions
         all_signals = temporal_signals + text_signals + visual_signals
