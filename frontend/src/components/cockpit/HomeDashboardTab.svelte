@@ -625,18 +625,6 @@
       </button>
     </div>
 
-    {#if !$isProcessing && (!targetUrl.trim() || !isAdultDeclared)}
-      <p class="field-help launch-lock-hint" data-testid="launch-lock-hint" role="status">
-        {#if !targetUrl.trim() && !isAdultDeclared}
-          Başlamak için yukarıya bir hedef (kullanıcı adı, profil veya şirket adresi) yazın ve 18+ / KVKK onay kutusunu işaretleyin.
-        {:else if !targetUrl.trim()}
-          Başlamak için yukarıya bir hedef (kullanıcı adı, profil veya şirket adresi) yazın.
-        {:else}
-          Başlamak için 18+ Reşit &amp; KVKK Açık Rıza Beyanı kutusunu işaretleyin.
-        {/if}
-      </p>
-    {/if}
-
     {#if showContextInputs}
       <div class="context-drawer">
         <div class="context-col">

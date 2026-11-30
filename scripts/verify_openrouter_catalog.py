@@ -239,6 +239,8 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         (0.888188, 1.5887),
         (0.888188, 1.5082),
         (0.89, 1.5069),
+        # CI 46476795253 (PR #203) → $0.76909/$1.5851 (oran 0.4852; tarihsel aralık içinde).
+        (0.76909, 1.5851),
         # CI 45326377916 (2026-11-24) → $1.28/$2.56. Oran yine 0.5000 (1:2).
         # Rejim dışı kaldığı için kademe-3 kırmızı verdi; tam-eşleşme listesine
         # alındı, banda GİRMEZ (EXACT_ONLY).

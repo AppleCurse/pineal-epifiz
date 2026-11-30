@@ -38,8 +38,8 @@
       "check_kind": "test_gated",
       "status": "closed",
       "evidence": [
-        "agent_core/agents/human_behavior.py:182: results = await asyncio.gather(*tasks)",
-        "agent_core/agents/human_behavior.py:180: # [E7-muaf] İç coroutine (`_fetch_and_analyze_image`) her",
+        "agent_core/agents/human_behavior.py:183: results = await asyncio.gather(*tasks)",
+        "agent_core/agents/human_behavior.py:181: # [E7-muaf] İç coroutine (`_fetch_and_analyze_image`) her",
         "tests/unit/test_gather_contract.py: kilit işaretleri 4/4 → EXPECTED_EXEMPT_FILES, [E7-muaf], MIN_RATIONALE_CHARS, return_exceptions",
         "anlamsal denetim: 11 çağrının 3'ü return_exceptions=True, 7'si iç coroutine hatayı yakaladığı için korumalı, 1'i bilinçli all-or-nothing; gerçekten korumasız tek nokta (socid_enricher.enrich_urls) onarıldı"
       ],
@@ -87,7 +87,7 @@
       "status": "closed",
       "evidence": [
         "agent_core/agents/human_behavior.py: `input_data: Dict[str, Any]` imzası kalkmış",
-        "agent_core toplam: 219"
+        "agent_core toplam: 220"
       ],
       "note": "Payload Pydantic modele bağlanmış.",
       "regression": false

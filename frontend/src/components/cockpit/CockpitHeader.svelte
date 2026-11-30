@@ -172,7 +172,7 @@
       title="Anahtar gerektirmeyen 2 örnek raporu inceleyin"
     >
       <Icon name="file" size={0.9} />
-      <span>Örnekler</span>
+      <span class="hide-md">Örnekler</span>
     </button>
 
     <button

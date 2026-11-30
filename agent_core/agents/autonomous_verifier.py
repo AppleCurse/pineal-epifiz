@@ -84,6 +84,7 @@ _TR_CHARS = str.maketrans({"ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s"
 MIN_CLAIM_SUPPORT_RATIO = 0.5
 _SUPPORT_STOPWORDS = frozenset({
     "bir", "bu", "ve", "ile", "icin", "oldugu", "oldu", "olan", "daha", "cok",
+    "kategori", "meslek", "unvan",
     "the", "and", "for", "that", "with", "from", "is", "are", "was",
 })
 
@@ -711,46 +712,71 @@ class AutonomousVerifier:
         class ClaimList(BaseModel):
             claims: List[Claim] = []
 
+        import re
+
+        def _sanitize_identity(raw_val: str) -> str:
+            cleaned = re.sub(r"[^\w\sçğıöşüÇĞİÖŞÜ.-]", " ", str(raw_val or "")).strip()
+            return re.sub(r"\s+", " ", cleaned)
+
         try:
             claim_data = await llm_gateway.query_json_chain(
                 claim_prompt, ClaimList, task="fast", agent_name="autonomous_verifier_extract"
             )
-            claims_list = claim_data.claims if hasattr(claim_data, "claims") else []
+            claims_list = list(claim_data.claims) if hasattr(claim_data, "claims") else []
         except Exception:
             claims_list = []
 
+        # Profilde açıkça beyan edilen meslek/kategori etiketi ("Kategori: Oyuncu"
+        # veya target_profile["category"]) varsa ve LLM çıkarımı bunu atladıysa,
+        # iddiayı deterministik olarak doğrulama listesine ekle.
+        if llm_gateway is not None:
+            declared_cat = str(target_profile.get("category") or "").strip()
+            if not declared_cat:
+                cat_m = re.search(r"(?:^|\n)\s*Kategori\s*:\s*([^\n|]+)", bio, re.IGNORECASE)
+                if cat_m:
+                    declared_cat = cat_m.group(1).strip()
+            declared_cat = _sanitize_identity(declared_cat)
+            if declared_cat and declared_cat.lower() not in {"none", "null", "unknown"}:
+                existing_canon = " ".join(_canonical_token(c.claim_text) for c in claims_list)
+                if _canonical_token(declared_cat) and _canonical_token(declared_cat) not in existing_canon:
+                    claims_list.insert(0, Claim(claim_text=declared_cat, category="meslek"))
+
         if not claims_list:
-            import re
             # Tamamlayıcı açık web araştırması: biyografi kısa/sembolik veya gönderi
             # metni boş olsa bile hedef tam adı / kullanıcı adı ile açık web araması
-            # çalıştırılır (açık web bulgusu etiketiyle; iddia uydurmadan).
-            name = (target_profile.get("name") or "").strip()
+            # çalıştırılır (açık web bulgusu etiketiyle; sahte onay veya yüksek güven üretmeden).
+            clean_name = _sanitize_identity(target_profile.get("name") or "")
             username = (target_profile.get("username") or "").strip().lstrip("@")
-            clean_name = re.sub(r"[^\w\sçğıöşüÇĞİÖŞÜ.-]", " ", name).strip()
-            clean_name = re.sub(r"\s+", " ", clean_name)
             fallback_query = " ".join(part for part in (clean_name, username) if part).strip()
             if fallback_query:
                 outcome = await self.search_engine.search(fallback_query, num_results=5)
                 if outcome.available and outcome.results:
-                    open_web_verifications = [
-                        VerificationResult(
-                            claim_text=f"Açık web kimlik/meslek araştırması: {fallback_query}",
-                            truth_status=VOTE_UNKNOWN,
-                            evidence_url=str((res.get("url") if isinstance(res, dict) else getattr(res, "url", "")) or ""),
-                            contradiction_detail=(
-                                f"[Açık Web Bulgusu] {((res.get('title') if isinstance(res, dict) else getattr(res, 'title', '')) or '').strip()}: "
-                                f"{((res.get('snippet') or res.get('content') if isinstance(res, dict) else getattr(res, 'snippet', '') or getattr(res, 'content', '')) or '')[:240]}"
-                            ),
-                            decision_rule="acik_web_tamamlayici_arama",
+                    open_web_verifications = []
+                    for res in outcome.results[:5]:
+                        if isinstance(res, dict):
+                            res_url = str(res.get("source_url") or res.get("url") or "")
+                            res_title = str(res.get("title") or "").strip()
+                            res_body = str(res.get("content") or res.get("snippet") or "").strip()
+                        else:
+                            res_url = str(getattr(res, "source_url", "") or getattr(res, "url", "") or "")
+                            res_title = str(getattr(res, "title", "") or "").strip()
+                            res_body = str(getattr(res, "content", "") or getattr(res, "snippet", "") or "").strip()
+                        prefix = f"{res_title}: " if res_title else ""
+                        open_web_verifications.append(
+                            VerificationResult(
+                                claim_text=f"Açık web kimlik/meslek araştırması: {fallback_query}",
+                                truth_status=VOTE_UNKNOWN,
+                                evidence_url=res_url,
+                                contradiction_detail=f"[Açık Web Bulgusu] {prefix}{res_body[:240]}".strip(),
+                                decision_rule="acik_web_tamamlayici_arama",
+                            )
                         )
-                        for res in outcome.results[:5]
-                    ]
                     return VerifierReport(
                         verifications=open_web_verifications,
                         overall_authenticity_score=0.0,
                         status="UNVERIFIED",
-                        confidence=0.35,
-                        data_confidence=True,
+                        confidence=0.0,
+                        data_confidence=False,
                         fallback_reason="open_web_complementary_only",
                     )
             return VerifierReport(
@@ -767,20 +793,20 @@ class AutonomousVerifier:
         dropped_seats: set = set()
         rules: set = set()
         accounting = {"cast": 0, "counted": 0, "voided_by_gate": 0, "invalid": 0, "seat_errors": 0}
-        for claim in claim_data.claims:
+        for claim in claims_list:
             claim_fields = self._bio_claim_fields(claim.claim_text)
             query = claim.claim_text
-            name = target_profile.get("name", "")
-            username = target_profile.get("username", "")
-            identity = name or (f"@{username.lstrip('@')}" if username else "")
+            clean_name = _sanitize_identity(target_profile.get("name", ""))
+            username = (target_profile.get("username", "") or "").strip()
+            identity = clean_name or (f"@{username.lstrip('@')}" if username else "")
             if identity:
                 query = f"{identity} {query}"
             elif bio:
-                bio_snippet = bio.split(".")[0].strip()[:40]
+                bio_snippet = _sanitize_identity(bio.split(".")[0])[:40]
                 if bio_snippet and bio_snippet != claim.claim_text:
                     query = f"{bio_snippet} {query}"
 
-            outcome = await self.search_engine.search(query, num_results=2)
+            outcome = await self.search_engine.search(query, num_results=5)
             if not outcome.available:
                 verifications.append(VerificationResult(
                     claim_text=claim.claim_text,
@@ -839,6 +865,21 @@ class AutonomousVerifier:
                 sources=sources,
                 claim_id=str(claim_fields.get("claim_id", "") or ""),
             )
+            if (
+                panel_verdict.truth_status == VOTE_UNKNOWN
+                and not panel_verdict.juror_votes
+                and panel_verdict.seat_errors
+                and results
+            ):
+                top_res = results[0]
+                top_url = str(getattr(top_res, "source_url", "") or getattr(top_res, "url", "") or "")
+                top_body = str(getattr(top_res, "content", "") or getattr(top_res, "snippet", "") or "").strip()[:220]
+                if top_body:
+                    note = f"[Açık Web Bulgusu ({top_url})] {top_body}"
+                    existing_detail = (panel_verdict.contradiction_detail or "").strip()
+                    panel_verdict = panel_verdict.model_copy(update={
+                        "contradiction_detail": f"{existing_detail} | {note}" if existing_detail else note,
+                    })
             direct_refutation = self._direct_refutation_is_audited(panel_verdict)
             panel_verdict = panel_verdict.model_copy(update={
                 **claim_fields,
