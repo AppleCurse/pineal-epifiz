@@ -56,6 +56,15 @@ def _entry(item: EvidenceItem) -> EvidenceTimelineEntry:
             tier2_note = (
                 "Agent-labeled observation; not independently verified or source-linked."
             )
+        elif (
+            item.source_engine == "human_behavior"
+            and item.epistemic_type == "inference"
+            and scope.get("reclassified_from") == "observation"
+        ):
+            tier2_note = (
+                "Agent-labeled observation without item-level provenance; treated as an "
+                "unverified inference, not an observed event."
+            )
         elif item.source_engine == "human_behavior" and item.epistemic_type == "inference":
             tier2_note = (
                 "Agent interpretation; unverified and not an observed event or established cause."
@@ -76,6 +85,10 @@ def _entry(item: EvidenceItem) -> EvidenceTimelineEntry:
         window_start=item.window_start,
         window_end=item.window_end,
         source_metrics=item.source_metrics,
+        # Kalibre güven ve kalibrasyon beyanı çizelgede DÜŞÜRÜLMEZ.
+        confidence=item.confidence,
+        calibration_method=item.calibration_method,
+        calibration_ref=item.calibration_ref,
     )
 
 

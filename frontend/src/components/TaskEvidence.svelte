@@ -20,6 +20,16 @@
       default: return 'Durum bilinmiyor';
     }
   }
+  function hasSourceRefs(item: any): boolean {
+    return Array.isArray(item?.provenance_refs)
+      && item.provenance_refs.some((ref: unknown) => typeof ref === 'string' && ref.trim() !== '');
+  }
+  // [P0 · EPİSTEMİK KAPI] Kaynak referansı olmayan "observation" Gözlem
+  // etiketi ALMAZ; tipi bilinmeyen kayıt da varsayılan olarak Gözlem sayılmaz.
+  function itemLabel(item: any): string {
+    if (item?.epistemic_type === 'observation' && !hasSourceRefs(item)) return 'Kaynaksız beyan (gözlem sayılmaz)';
+    return typeLabel(item?.epistemic_type);
+  }
   function typeLabel(type: unknown): string {
     switch (type) {
       case 'observation': return 'Gözlem';
@@ -67,7 +77,7 @@
       <ul>
         {#each canonical as item}
           <li class="evidence-record">
-            <strong>{typeLabel(item.epistemic_type)}</strong> · {item.content}
+            <strong>{itemLabel(item)}</strong> · {item.content}
             <div>Kimlik: {item.evidence_id}</div>
             <div>Kaynak: {item.source_engine || 'Belirtilmemiş'} · Güven: {confidence(item.confidence)}</div>
             <div>Kaynak referansları: {Array.isArray(item.provenance_refs) && item.provenance_refs.length ? item.provenance_refs.join(', ') : 'Belirtilmemiş'}</div>

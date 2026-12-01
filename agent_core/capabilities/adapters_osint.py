@@ -217,6 +217,7 @@ class HoleheCapability(BaseCapability):
                         "reliability": reliability,
                     },
                     confidence=0.3,
+                    calibration_method="fixed_prior:unverified_third_party",
                 )
             )
 

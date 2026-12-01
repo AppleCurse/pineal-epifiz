@@ -10,7 +10,19 @@
   let attachNotice = '';
   let attachBusy = false;
 
-  async function saveToActiveInvestigation(sourceLabel: string, evidenceType: string, summary: string) {
+  function hitUrls(list: any): string[] {
+    if (!Array.isArray(list)) return [];
+    return list
+      .map((h: any) => (typeof h === 'string' ? '' : h?.url || h?.profile_url || h?.link || ''))
+      .filter((u: unknown): u is string => typeof u === 'string' && u.trim() !== '');
+  }
+
+  async function saveToActiveInvestigation(
+    sourceLabel: string,
+    evidenceType: string,
+    summary: string,
+    sourceUrls: string[] = [],
+  ) {
     if (attachBusy) return;
     attachBusy = true;
     attachNotice = '';
@@ -19,6 +31,7 @@
       evidenceType,
       summary,
       epistemicType: 'observation',
+      sourceUrls,
     });
     attachNotice = out.message;
     attachBusy = false;
@@ -342,7 +355,8 @@
                   saveToActiveInvestigation(
                     'Kullanıcı Adı Çapraz Tarama',
                     'cross_username',
-                    `@${maigretUsername.trim()} için ${(maigretResult.hits || maigretResult.found || []).length} olasılıklı aday platform eşleşmesi bulundu.`
+                    `@${maigretUsername.trim()} için ${(maigretResult.hits || maigretResult.found || []).length} olasılıklı aday platform eşleşmesi bulundu.`,
+                    hitUrls(maigretResult.hits || maigretResult.found)
                   )}
               >
                 <Icon name="check" size={0.85} />
@@ -404,7 +418,8 @@
                   saveToActiveInvestigation(
                     'E-posta Kayıt Taraması',
                     'cross_email',
-                    `${holeheEmail.trim()} için ${(holeheResult.registered || holeheResult.hits || []).length} platform üyeliği doğrulandı.`
+                    `${holeheEmail.trim()} için ${(holeheResult.registered || holeheResult.hits || []).length} platform üyeliği doğrulandı.`,
+                    hitUrls(holeheResult.registered || holeheResult.hits)
                   )}
               >
                 <Icon name="check" size={0.85} />
@@ -530,7 +545,8 @@
                   saveToActiveInvestigation(
                     'Web Sayfası Okuyucu',
                     'web_page_excerpt',
-                    `${crawlUrl.trim()}: ${String(crawlResult.markdown || crawlResult.text || '').slice(0, 320)}`
+                    `${crawlUrl.trim()}: ${String(crawlResult.markdown || crawlResult.text || '').slice(0, 320)}`,
+                    [crawlUrl.trim()]
                   )}
               >
                 <Icon name="check" size={0.85} />

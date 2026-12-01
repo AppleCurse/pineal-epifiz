@@ -90,6 +90,7 @@ class LanguageDetectCapability(BaseCapability):
             },
             source_metrics={"chars": finding.chars, "signals": finding.signals},
             confidence=finding.confidence,
+            calibration_method="uncalibrated:detector_score",
         )
         return CapabilityResult(
             capability_id=self.id, available=True, items=(item,), payload=finding, notes=notes

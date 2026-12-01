@@ -35,7 +35,7 @@ Yeni sözleşme (hepsi kodda, hiçbiri görünmez kural değil):
     PARTIALLY_VERIFIED (belirsiz oy onayı engeller).
 """
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing import Any, Dict, Iterable, List, Literal, Optional, Tuple
 
 from agent_core.services.claim_decision_gate import DIRECT_REFUTATION_BASIS
@@ -164,6 +164,9 @@ class VerificationResult(BaseModel):
     claim_id: Optional[str] = None
     claim_origin: Optional[Literal["bio_extracted"]] = None
     claim_source_refs: List[str] = Field(default_factory=list)
+    #: [P0] İddia sınıfı (ör. "meslek"): tek kelimelik meslek/kategori
+    #: beyanlarının ("Oyuncu") claim kapısına girebilmesi için kod yazar.
+    claim_category: str = ""
     direct_refutation_confirmed: bool = False
     direct_refutation_basis: str = ""
 
@@ -217,6 +220,22 @@ class VerifierReport(BaseModel):
     consensus_downgrades: Dict[str, str] = Field(default_factory=dict)
 
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="after")
+    def _unverified_carries_no_confidence(self):
+        """[P0 · KIRMIZI ÇİZGİ] ``status="UNVERIFIED"`` hiçbir zaman
+        ``data_confidence=True`` veya ``confidence > 0.0`` taşıyamaz.
+
+        Her üretim yolu bunu zaten yazar; bu doğrulayıcı gelecekteki bir
+        regresyonun sessizce güven üretmesini kod düzeyinde kapatır
+        (fail-closed: güven sıfırlanır, gerekçe yazılır).
+        """
+        if self.status == "UNVERIFIED" and (self.data_confidence or self.confidence > 0.0):
+            object.__setattr__(self, "data_confidence", False)
+            object.__setattr__(self, "confidence", 0.0)
+            if not self.fallback_reason:
+                object.__setattr__(self, "fallback_reason", "unverified_confidence_cleared")
+        return self
 
 
 class AutonomousVerifier:
@@ -665,9 +684,12 @@ class AutonomousVerifier:
     # girerse "bağımsız hakem" işlevi kanıtla değil komşu iddiayla hizalanır.
     async def _verify_bio_claims(self, input_data: Dict, memory, llm_gateway) -> VerifierReport:
         target_profile = input_data.get('target_profile', {})
-        bio = target_profile.get('bio', '')
+        bio = target_profile.get('bio', '') or ''
+        declared_category_field = str(target_profile.get('category') or '').strip()
 
-        if not bio:
+        # [P0] Bio boş olsa bile profil kategori alanında meslek beyanı
+        # ("Oyuncu") varsa iddia yakalanır ve dış web aramasıyla doğrulanır.
+        if not bio and not declared_category_field:
             return VerifierReport(
                 verifications=[],
                 overall_authenticity_score=0.0,
@@ -729,14 +751,19 @@ class AutonomousVerifier:
         # Profilde açıkça beyan edilen meslek/kategori etiketi ("Kategori: Oyuncu"
         # veya target_profile["category"]) varsa ve LLM çıkarımı bunu atladıysa,
         # iddiayı deterministik olarak doğrulama listesine ekle.
+        declared_cat_source_ref = ""
+        declared_cat_canon = ""
         if llm_gateway is not None:
             declared_cat = str(target_profile.get("category") or "").strip()
+            declared_cat_source_ref = "target_profile.category" if declared_cat else ""
             if not declared_cat:
                 cat_m = re.search(r"(?:^|\n)\s*Kategori\s*:\s*([^\n|]+)", bio, re.IGNORECASE)
                 if cat_m:
                     declared_cat = cat_m.group(1).strip()
+                    declared_cat_source_ref = "target_profile.bio"
             declared_cat = _sanitize_identity(declared_cat)
             if declared_cat and declared_cat.lower() not in {"none", "null", "unknown"}:
+                declared_cat_canon = _canonical_token(declared_cat)
                 existing_canon = " ".join(_canonical_token(c.claim_text) for c in claims_list)
                 if _canonical_token(declared_cat) and _canonical_token(declared_cat) not in existing_canon:
                     claims_list.insert(0, Claim(claim_text=declared_cat, category="meslek"))
@@ -795,6 +822,14 @@ class AutonomousVerifier:
         accounting = {"cast": 0, "counted": 0, "voided_by_gate": 0, "invalid": 0, "seat_errors": 0}
         for claim in claims_list:
             claim_fields = self._bio_claim_fields(claim.claim_text)
+            claim_fields["claim_category"] = str(claim.category or "")[:40]
+            if (
+                declared_cat_source_ref == "target_profile.category"
+                and declared_cat_canon
+                and _canonical_token(claim.claim_text) == declared_cat_canon
+            ):
+                # Beyan profil kategori alanından geldi: kaynak dürüstçe yazılır.
+                claim_fields["claim_source_refs"] = ["target_profile.category"]
             query = claim.claim_text
             clean_name = _sanitize_identity(target_profile.get("name", ""))
             username = (target_profile.get("username", "") or "").strip()

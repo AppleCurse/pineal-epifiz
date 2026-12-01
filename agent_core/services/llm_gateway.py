@@ -11,6 +11,12 @@ Sorumluluklar:
     ayrılır (``_reserve_budget``), sonra gözlenen kullanımla kapatılır
     (``_settle_budget``); ``OPENROUTER_MAX_SPEND_USD`` aşılırsa
     ``SpendCapExceeded`` — üretimde pozitif olması fail-closed kapıdır.
+  * **Preflight tavanları** (ağ isteğinden ÖNCE): tahmini girdi token'ı
+    (``PINEAL_MAX_PROMPT_TOKENS_PER_CALL`` → ``PromptTokenCapExceeded``),
+    çağrı başı en kötü durum maliyeti (``PINEAL_MAX_COST_PER_CALL_USD`` →
+    ``CallCostCapExceeded``) ve ``capture_calls`` task_id'si başına kümülatif
+    maliyet (``PINEAL_MAX_COST_PER_TASK_USD`` → ``TaskCostCapExceeded``).
+    Hepsi ``SpendCapExceeded`` alt sınıfıdır: zincir yedek modele düşmez.
   * **Dürüst hata sözleşmesi**: 200 ama boş ``choices`` →
     ``ProviderEmptyResponseError``; model değişimi yalnız izinliyse
     (``ModelSubstitutionDeniedError``); retry YALNIZ geçici hata sınıflarına
@@ -27,6 +33,7 @@ fail-open'dır ve yalnız metin parçalarına dokunur.
 Tüketici: tüm ajanlar/servisler + ``backend/api.py``.
 Test: ``tests/unit/test_llm_gateway.py``, ``tests/unit/test_gateway_cost_and_retry.py``,
 ``tests/unit/test_concurrent_spend_cap.py``, ``tests/unit/test_llm_call_observability.py``,
+``tests/unit/test_gateway_preflight_caps.py``,
 ``tests/integration/test_llm_gateway_integration.py``.
 """
 
@@ -39,6 +46,7 @@ import os
 import threading
 import time
 import uuid
+from collections import OrderedDict
 from contextlib import contextmanager
 from functools import lru_cache
 from dataclasses import dataclass, field
@@ -462,6 +470,45 @@ _active_agent_tier: contextvars.ContextVar[Optional[str]] = contextvars.ContextV
 class SpendCapExceeded(RuntimeError):
     """P2-MALİYET: canlı harcama üst limiti aşıldı — daha fazla çağrı reddedilir."""
 
+    #: Telemetri kaydına yazılan hata kodu (alt sınıflar kendi kodunu taşır).
+    error_code = "OPENROUTER_SPEND_CAP_EXCEEDED"
+
+
+class PromptTokenCapExceeded(SpendCapExceeded):
+    """[P0 · PREFLIGHT] Tek çağrının tahmini girdi token'ı tavanı aştı.
+
+    Ağ isteği HİÇ gönderilmeden reddedilir (650k-token sıçramalarına karşı).
+    ``SpendCapExceeded`` alt sınıfıdır: zincir bir sonraki modele DÜŞMEZ —
+    aynı devasa prompt'u başka modele taşımak sorunu çözmez, maliyeti katlar.
+    """
+
+    error_code = "PROMPT_TOKEN_CAP_EXCEEDED"
+
+
+class CallCostCapExceeded(SpendCapExceeded):
+    """[P0 · PREFLIGHT] Tek çağrının en kötü durum maliyeti çağrı tavanını aştı."""
+
+    error_code = "CALL_COST_CAP_EXCEEDED"
+
+
+class TaskCostCapExceeded(SpendCapExceeded):
+    """[P0 · PREFLIGHT] Görevin (task_id) kümülatif + rezerve maliyeti tavanı aştı."""
+
+    error_code = "TASK_COST_CAP_EXCEEDED"
+
+
+#: Kaba ama muhafazakâr token tahmini: ~3 karakter/token. Türkçe/İngilizce
+#: metinde gerçek oran genelde 3.5–4.5'tir; bölen küçük tutularak tahmin
+#: YUKARI yanlı kalır (tavan gevşek değil sıkı uygulanır).
+_CHARS_PER_TOKEN_ESTIMATE = 3
+
+
+def estimate_prompt_tokens(text: str, *, image_count: int = 0, image_token_reserve: int = 0) -> int:
+    """Tokenizer'sız, deterministik ve yukarı yanlı girdi token tahmini."""
+    length = len(text or "")
+    text_tokens = -(-length // _CHARS_PER_TOKEN_ESTIMATE)  # ceil
+    return int(text_tokens + 64 + max(0, image_count) * max(0, image_token_reserve))
+
 
 class ProviderResponseError(RuntimeError):
     """An upstream response/transport failed without a safe client-side fix."""
@@ -645,6 +692,13 @@ def _is_fallback_allowed(
 
 
 class LLMGateway:
+    # [P0 · PREFLIGHT] Varsayılan tavanlar (env ile ezilebilir; <=0 kapatır).
+    DEFAULT_MAX_PROMPT_TOKENS_PER_CALL = 150_000
+    DEFAULT_MAX_COST_PER_CALL_USD = 1.00
+    DEFAULT_MAX_COST_PER_TASK_USD = 5.00
+    #: Görev harcama defteri tavanı (bellek sızıntısı yok; en eski görev düşer).
+    _TASK_LEDGER_LIMIT = 2048
+
     # [BOSS-4] Çapraz jüri paneli: bu koltuklar bağımsız hakemdir; üreten
     # ajanın ailesiyle aynı olan koltuk karar anında düşürülür.
     JURY_PANEL_AGENTS: tuple[str, ...] = (
@@ -1136,6 +1190,22 @@ class LLMGateway:
         self._budget_lock = threading.Lock()
         self._reserved_spend_usd = 0.0
         self._budget_reservations: dict[str, float] = {}
+        # [P0 · PREFLIGHT] Çağrı/görev bazlı tavanlar. <=0 => kapalı.
+        #  * PINEAL_MAX_PROMPT_TOKENS_PER_CALL: tek çağrının tahmini girdi token'ı
+        #  * PINEAL_MAX_COST_PER_CALL_USD: tek çağrının en kötü durum rezervasyonu
+        #  * PINEAL_MAX_COST_PER_TASK_USD: aynı task_id altında harcanan + rezerve
+        self.max_prompt_tokens_per_call = int(
+            self._env_float("PINEAL_MAX_PROMPT_TOKENS_PER_CALL", self.DEFAULT_MAX_PROMPT_TOKENS_PER_CALL)
+        )
+        self.call_cost_cap_usd = self._env_float(
+            "PINEAL_MAX_COST_PER_CALL_USD", self.DEFAULT_MAX_COST_PER_CALL_USD
+        )
+        self.task_cost_cap_usd = self._env_float(
+            "PINEAL_MAX_COST_PER_TASK_USD", self.DEFAULT_MAX_COST_PER_TASK_USD
+        )
+        self._task_spend_usd: "OrderedDict[str, float]" = OrderedDict()
+        self._task_reserved_usd: dict[str, float] = {}
+        self._reservation_task: dict[str, str] = {}
         # MP-ROUTING: agent-path provider quota pre-checks (lazy, policy-backed)
         self._agent_governor = None
         # (b'') FAZ-1: tier-gate denetim izi (bounded; FAZ-2-ENFORCE kararları
@@ -1381,20 +1451,122 @@ class LLMGateway:
         prompt_tokens = len(encoded) + 64 + self.image_token_reserve * image_parts
         return (prompt_tokens * rates["in"] + max_tokens * rates["out"]) / 1_000_000.0
 
-    def _reserve_budget(self, call_id: str, amount: float) -> None:
-        """Atomically reserve worst-case cost before any paid provider call."""
+    def _estimate_chat_prompt_tokens(self, messages: List[dict[str, Any]]) -> int:
+        """Sohbet mesajlarından metin + görsel parça sayısıyla token tahmini."""
+        text_parts: List[str] = []
+        image_parts = 0
+        for message in messages or []:
+            content = message.get("content") if isinstance(message, dict) else None
+            if isinstance(content, str):
+                text_parts.append(content)
+            elif isinstance(content, list):
+                for part in content:
+                    if not isinstance(part, dict):
+                        continue
+                    if part.get("type") == "image_url":
+                        image_parts += 1
+                    elif isinstance(part.get("text"), str):
+                        text_parts.append(part["text"])
+        return estimate_prompt_tokens(
+            "\n".join(text_parts),
+            image_count=image_parts,
+            image_token_reserve=self.image_token_reserve,
+        )
+
+    @staticmethod
+    def _active_task_key() -> Optional[str]:
+        """Maliyet defteri anahtarı: ``capture_calls`` ile bağlanan task_id."""
+        scope = _active_call_scope.get()
+        task_id = getattr(scope, "task_id", None) if scope is not None else None
+        return task_id if isinstance(task_id, str) and task_id else None
+
+    def preflight_prompt_guard(
+        self,
+        estimated_tokens: int,
+        *,
+        model: Optional[str] = None,
+    ) -> None:
+        """[P0 · PREFLIGHT] Ağ isteğinden ÖNCE tahmini girdi token tavanı.
+
+        Tavan aşılırsa ``PromptTokenCapExceeded`` — çağrı ağa çıkmaz,
+        rezervasyon yapılmaz. ``max_prompt_tokens_per_call <= 0`` kapatır.
+        """
+        cap = self.max_prompt_tokens_per_call
+        if cap > 0 and estimated_tokens > cap:
+            raise PromptTokenCapExceeded(
+                f"PROMPT_TOKEN_CAP_EXCEEDED: estimated_prompt_tokens={estimated_tokens} "
+                f"> cap={cap} (PINEAL_MAX_PROMPT_TOKENS_PER_CALL)"
+                + (f", model={model}" if model else "")
+                + "; istek gönderilmedi."
+            )
+
+    def task_spend_usd(self, task_id: str) -> float:
+        """Bir görevin kesinleşmiş harcaması (rezervasyonlar hariç)."""
         with self._budget_lock:
+            return float(self._task_spend_usd.get(task_id, 0.0))
+
+    def _task_ledger_add_locked(self, task_key: str, cost: float) -> None:
+        self._task_spend_usd[task_key] = self._task_spend_usd.get(task_key, 0.0) + cost
+        self._task_spend_usd.move_to_end(task_key)
+        while len(self._task_spend_usd) > self._TASK_LEDGER_LIMIT:
+            oldest, _ = self._task_spend_usd.popitem(last=False)
+            if oldest in self._task_reserved_usd:
+                # Uçuşta rezervasyonu olan görev defterden düşürülmez.
+                self._task_spend_usd[oldest] = 0.0
+                break
+
+    def _pop_task_reservation_locked(self, call_id: str, amount: float) -> Optional[str]:
+        task_key = self._reservation_task.pop(call_id, None)
+        if task_key is not None:
+            remaining = self._task_reserved_usd.get(task_key, 0.0) - amount
+            if remaining > 1e-12:
+                self._task_reserved_usd[task_key] = remaining
+            else:
+                self._task_reserved_usd.pop(task_key, None)
+        return task_key
+
+    def _reserve_budget(self, call_id: str, amount: float) -> None:
+        """Atomically reserve worst-case cost before any paid provider call.
+
+        [P0 · PREFLIGHT] Global tavana ek olarak çağrı başı ve görev başı
+        (``capture_calls`` task_id'si) maliyet tavanları da burada, aynı kilit
+        altında ve ağ isteğinden ÖNCE uygulanır.
+        """
+        task_key = self._active_task_key()
+        with self._budget_lock:
+            if self.call_cost_cap_usd > 0 and amount > self.call_cost_cap_usd:
+                raise CallCostCapExceeded(
+                    f"CALL_COST_CAP_EXCEEDED: worst_case=${amount:.6f} > "
+                    f"cap=${self.call_cost_cap_usd:.6f} (PINEAL_MAX_COST_PER_CALL_USD); "
+                    "istek gönderilmedi."
+                )
+            if task_key is not None and self.task_cost_cap_usd > 0:
+                task_projected = (
+                    self._task_spend_usd.get(task_key, 0.0)
+                    + self._task_reserved_usd.get(task_key, 0.0)
+                    + amount
+                )
+                if task_projected > self.task_cost_cap_usd:
+                    raise TaskCostCapExceeded(
+                        f"TASK_COST_CAP_EXCEEDED: task={task_key[:64]} "
+                        f"projected=${task_projected:.6f} > cap=${self.task_cost_cap_usd:.6f} "
+                        "(PINEAL_MAX_COST_PER_TASK_USD); istek gönderilmedi."
+                    )
             projected = self.spend_usd + self._reserved_spend_usd + amount
             if self.spend_cap_usd > 0 and projected > self.spend_cap_usd:
                 raise SpendCapExceeded(self._cap_message_locked(projected=projected))
             self._budget_reservations[call_id] = amount
             self._reserved_spend_usd += amount
+            if task_key is not None:
+                self._reservation_task[call_id] = task_key
+                self._task_reserved_usd[task_key] = self._task_reserved_usd.get(task_key, 0.0) + amount
 
     def _release_budget(self, call_id: str) -> None:
         """Release a reservation after failure, rejection, or cancellation."""
         with self._budget_lock:
             amount = self._budget_reservations.pop(call_id, 0.0)
             self._reserved_spend_usd = max(0.0, self._reserved_spend_usd - amount)
+            self._pop_task_reservation_locked(call_id, amount)
 
     def _settle_budget(
         self,
@@ -1409,6 +1581,7 @@ class LLMGateway:
         with self._budget_lock:
             reserved = self._budget_reservations.pop(call_id, 0.0)
             self._reserved_spend_usd = max(0.0, self._reserved_spend_usd - reserved)
+            task_key = self._pop_task_reservation_locked(call_id, reserved)
             # A paid response without trustworthy usage must not erase its spend
             # reservation and silently reopen capacity under the hard cap.
             cost = reserved if reserved > 0 and not usage_is_trustworthy else observed_cost
@@ -1421,6 +1594,8 @@ class LLMGateway:
                 )
             self.spend_usd += cost
             self.total_cost += cost
+            if task_key is not None:
+                self._task_ledger_add_locked(task_key, cost)
         return cost
 
     def _cap_exceeded(self) -> bool:
@@ -1451,6 +1626,9 @@ class LLMGateway:
                 "reserved_usd": self._reserved_spend_usd,
                 "cap_usd": self.spend_cap_usd,
                 "active_reservations": len(self._budget_reservations),
+                "call_cost_cap_usd": self.call_cost_cap_usd,
+                "task_cost_cap_usd": self.task_cost_cap_usd,
+                "max_prompt_tokens_per_call": self.max_prompt_tokens_per_call,
             }
 
     def _pricing_guard(
@@ -2601,6 +2779,20 @@ class LLMGateway:
                 log_call(cache_hit=True, record_provider="cache")
                 return cached
 
+        # [P0 · PREFLIGHT] Girdi token tavanı: ağ/rezervasyon öncesi.
+        try:
+            self.preflight_prompt_guard(
+                estimate_prompt_tokens(
+                    compressed_prompt + (system_prompt or ""),
+                    image_count=len(images or []),
+                    image_token_reserve=self.image_token_reserve,
+                ),
+                model=selected_model,
+            )
+        except PromptTokenCapExceeded as cap_exc:
+            log_call(error=cap_exc.error_code)
+            raise
+
         budget_reserved = False
         if not is_local_request:
             try:
@@ -2619,8 +2811,8 @@ class LLMGateway:
                 try:
                     self._reserve_budget(call_id, reservation)
                     budget_reserved = True
-                except SpendCapExceeded:
-                    log_call(error="OPENROUTER_SPEND_CAP_EXCEEDED")
+                except SpendCapExceeded as cap_exc:
+                    log_call(error=cap_exc.error_code)
                     raise
             elif self.spend_cap_usd > 0 and os.getenv("PINEAL_ALLOW_UNPRICED_MODELS", "0") != "1":
                 log_call(error="UNKNOWN_PRICING_FOR_SPEND_CAP")
@@ -2766,11 +2958,11 @@ class LLMGateway:
                 settle_failed_request(exc)
                 log_call(error="CANCELLED", attempt=attempt)
                 raise
-            except SpendCapExceeded:
+            except SpendCapExceeded as cap_exc:
                 if budget_reserved:
                     self._release_budget(call_id)
                     budget_reserved = False
-                log_call(error="OPENROUTER_SPEND_CAP_EXCEEDED", attempt=attempt)
+                log_call(error=cap_exc.error_code, attempt=attempt)
                 raise
             except Exception as exc:
                 error_text = str(exc).lower()
@@ -2808,8 +3000,8 @@ class LLMGateway:
                         try:
                             self._reserve_budget(call_id, reservation)
                             budget_reserved = True
-                        except SpendCapExceeded:
-                            log_call(error="OPENROUTER_SPEND_CAP_EXCEEDED", attempt=attempt)
+                        except SpendCapExceeded as cap_exc:
+                            log_call(error=cap_exc.error_code, attempt=attempt)
                             raise
                         continue
 
@@ -3045,6 +3237,16 @@ class LLMGateway:
                 raise RuntimeError("LLM_KEY_MISSING")
             target_client = self.client
 
+        # [P0 · PREFLIGHT] Girdi token tavanı: ağ/rezervasyon öncesi.
+        try:
+            self.preflight_prompt_guard(
+                self._estimate_chat_prompt_tokens(outbound_messages),
+                model=selected_model,
+            )
+        except PromptTokenCapExceeded as cap_exc:
+            log_call(error=cap_exc.error_code)
+            raise
+
         budget_reserved = False
         if not is_local_request:
             try:
@@ -3066,8 +3268,8 @@ class LLMGateway:
                 try:
                     self._reserve_budget(call_id, reservation)
                     budget_reserved = True
-                except SpendCapExceeded:
-                    log_call(error="OPENROUTER_SPEND_CAP_EXCEEDED")
+                except SpendCapExceeded as cap_exc:
+                    log_call(error=cap_exc.error_code)
                     raise
             elif self.spend_cap_usd > 0:
                 log_call(error="UNKNOWN_PRICING_FOR_SPEND_CAP")
@@ -3166,8 +3368,8 @@ class LLMGateway:
                 settle_failed_request(exc)
                 log_call(error="CANCELLED", attempt=attempt)
                 raise
-            except SpendCapExceeded:
-                log_call(error="OPENROUTER_SPEND_CAP_EXCEEDED", attempt=attempt)
+            except SpendCapExceeded as cap_exc:
+                log_call(error=cap_exc.error_code, attempt=attempt)
                 raise
             except Exception as exc:
                 settle_failed_request(exc)
@@ -3329,6 +3531,16 @@ class LLMGateway:
             log_call(error=f"CLIENT_INIT::{type(exc).__name__}")
             raise
 
+        # [P0 · PREFLIGHT] Girdi token tavanı: ağ/rezervasyon öncesi.
+        try:
+            self.preflight_prompt_guard(
+                self._estimate_chat_prompt_tokens(messages),
+                model=selected_model,
+            )
+        except PromptTokenCapExceeded as cap_exc:
+            log_call(error=cap_exc.error_code)
+            raise
+
         if not route.local:
             try:
                 self._pricing_guard(
@@ -3349,8 +3561,8 @@ class LLMGateway:
                 try:
                     self._reserve_budget(call_id, reservation)
                     budget_reserved = True
-                except SpendCapExceeded:
-                    log_call(error="OPENROUTER_SPEND_CAP_EXCEEDED")
+                except SpendCapExceeded as cap_exc:
+                    log_call(error=cap_exc.error_code)
                     raise
             elif self.spend_cap_usd > 0:
                 log_call(error="UNKNOWN_PRICING_FOR_SPEND_CAP")

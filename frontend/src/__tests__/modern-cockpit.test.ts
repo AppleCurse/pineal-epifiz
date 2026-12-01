@@ -570,6 +570,13 @@ describe('Modern modular cockpit', () => {
                 evidence_id: 'ev-obs-1',
                 epistemic_type: 'observation',
                 content: 'Paylaşımların %70 kadarı 22:00 sonrasında yapılmış.',
+                provenance_refs: ['target_profile.post_times'],
+                confidence: 0.9,
+              },
+              {
+                evidence_id: 'ev-obs-unsourced',
+                epistemic_type: 'observation',
+                content: 'Hedef her hafta sonu dağa çıkıyor.',
                 confidence: 0.9,
               },
               {
@@ -595,6 +602,8 @@ describe('Modern modular cockpit', () => {
 
     expect(obsCol.textContent).toContain('Açık profilde 14 gönderi kaydı okundu.');
     expect(obsCol.textContent).toContain('Paylaşımların %70 kadarı 22:00 sonrasında yapılmış.');
+    // [P0] Kaynaksız "gözlem" GÖZLEM sütununa giremez; eksik kanıt sütununda KAYNAKSIZ görünür.
+    expect(obsCol.textContent).not.toContain('Hedef her hafta sonu dağa çıkıyor.');
 
     expect(infCol.textContent).toContain('Gece saatlerinde üretime odaklanan sakin bir anlatım dili var.');
     expect(infCol.textContent).toContain('Gece çalışma alışkanlığı baskın görünüyor.');
@@ -602,6 +611,7 @@ describe('Modern modular cockpit', () => {
     expect(gapCol.textContent).toContain('X (Twitter) açık gönderileri çalışmadı');
     expect(gapCol.textContent).toContain('hedefte iz olmadığı anlamına gelmez');
     expect(gapCol.textContent).toContain('Son üç aydaki paylaşım aralığının nedeni doğrulanamadı');
+    expect(gapCol.textContent).toContain('[KAYNAKSIZ] Hedef her hafta sonu dağa çıkıyor.');
 
     const rawFold = screen.getByTestId('raw-evidence-fold') as HTMLDetailsElement;
     expect(rawFold.open).toBe(false);

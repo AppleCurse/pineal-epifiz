@@ -5,8 +5,9 @@ below are classified. Unsupported claims, mixed heuristic signals, free-form
 summaries, and unknown agents remain in their original agent records.
 
 Tier-2 items may lack source-native status or item-level source references.
-Those values remain absent; the adapter never fabricates them. In particular,
-B6's message-context adapter will not admit these unreferenced observations.
+Those values remain absent; the adapter never fabricates them. An
+agent-labeled observation WITHOUT item-level references is typed
+``inference`` (never promoted to ``observation`` / ``[GÖZLEM]``).
 """
 
 from __future__ import annotations
@@ -52,6 +53,34 @@ def _payload(result: Any) -> dict[str, Any] | None:
     return result if isinstance(result, dict) else None
 
 
+_RECLASSIFIED_NOTE = (
+    "Agent-labeled observation without item-level provenance; treated as an "
+    "unverified inference, not an observed event."
+)
+
+
+def _observation_value(value: Any) -> tuple[str, list[str]] | None:
+    """``observations[i]`` → (metin, kaynak referansları).
+
+    Düz string LLM çıktısıdır ve referans taşımaz. Yapılandırılmış girdi
+    (``{"text"|"content": str, "provenance_refs": [str, ...]}``) ise yalnız
+    boş olmayan referans listesiyle kaynak-bağlı sayılır.
+    """
+    if isinstance(value, str):
+        return (value, []) if value.strip() else None
+    if isinstance(value, dict):
+        text = value.get("text") if isinstance(value.get("text"), str) else value.get("content")
+        if not isinstance(text, str) or not text.strip():
+            return None
+        raw_refs = value.get("provenance_refs")
+        refs = [
+            ref.strip() for ref in raw_refs
+            if isinstance(ref, str) and ref.strip()
+        ] if isinstance(raw_refs, list) else []
+        return text, refs
+    return None
+
+
 def _make_item(
     *,
     agent_name: str,
@@ -59,6 +88,7 @@ def _make_item(
     epistemic_type: EpistemicType,
     content: str,
     scope: dict[str, Any],
+    provenance_refs: list[str] | None = None,
 ) -> EvidenceItem:
     clean_content = content.strip()
     return EvidenceItem(
@@ -73,7 +103,7 @@ def _make_item(
         source_engine=agent_name,
         source_status=None,
         content=clean_content,
-        provenance_refs=[],
+        provenance_refs=list(provenance_refs or []),
         scope=scope,
         observed_at=None,
         window_start=None,
@@ -92,6 +122,11 @@ def canonicalize_tier2_output(agent_name: str, result: Any) -> list[EvidenceItem
     ``possible_interpretations`` and ``alternative_interpretations`` are
     inferences, and ``resonance_calc.recommended_approach`` is strategy.
     No free-form field is promoted based on its wording or content.
+
+    [P0 · EPİSTEMİK KAPI] Ajanın "observation" etiketi tek başına GÖZLEM
+    yapmaz: item-level ``provenance_refs`` boşsa kayıt ``inference`` olarak
+    tiplenir (``scope.reclassified_from = "observation"``). Yalnız boş olmayan
+    referans listesi taşıyan yapılandırılmış girdi ``observation`` kalır.
     """
     data = _payload(result)
     if data is None or data.get("data_confidence") is not True:
@@ -108,26 +143,47 @@ def canonicalize_tier2_output(agent_name: str, result: Any) -> list[EvidenceItem
             if not isinstance(values, list):
                 continue
             for index, value in enumerate(values):
-                if not isinstance(value, str) or not value.strip():
-                    continue
+                refs: list[str] = []
+                if field_name == "observations":
+                    parsed = _observation_value(value)
+                    if parsed is None:
+                        continue
+                    text, refs = parsed
+                else:
+                    if not isinstance(value, str) or not value.strip():
+                        continue
+                    text = value
+                item_type: EpistemicType = epistemic_type
                 scope = {
                     "canonicalization": _SCHEMA_VERSION,
                     "field_path": f"{field_name}[{index}]",
-                    "item_provenance": "not_provided_by_agent_output",
-                    "status_semantics": "source status unavailable; not synthesized",
-                    "epistemic_note": (
-                        "Agent-labeled observation; not independently verified or source-linked."
-                        if epistemic_type == "observation"
-                        else "Agent interpretation; unverified and not an observed event or established cause."
+                    "item_provenance": (
+                        "agent_supplied_refs_unverified" if refs else "not_provided_by_agent_output"
                     ),
+                    "status_semantics": "source status unavailable; not synthesized",
                 }
+                if epistemic_type == "observation" and not refs:
+                    item_type = "inference"
+                    scope["reclassified_from"] = "observation"
+                    scope["reclassification_reason"] = "missing_item_provenance"
+                    scope["epistemic_note"] = _RECLASSIFIED_NOTE
+                elif epistemic_type == "observation":
+                    scope["epistemic_note"] = (
+                        "Agent-labeled observation with agent-supplied references; "
+                        "not independently verified."
+                    )
+                else:
+                    scope["epistemic_note"] = (
+                        "Agent interpretation; unverified and not an observed event or established cause."
+                    )
                 items.append(
                     _make_item(
                         agent_name=agent_name,
                         field_path=f"{field_name}[{index}]",
-                        epistemic_type=epistemic_type,
-                        content=value,
+                        epistemic_type=item_type,
+                        content=text,
                         scope=scope,
+                        provenance_refs=refs,
                     )
                 )
         # unsupported_claims and micro_signals are intentionally not mapped:

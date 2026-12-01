@@ -176,3 +176,56 @@ def test_is_empty_uses_evidence_quality_not_field_presence():
     )
     assert report.is_suspicious, report.reason
     assert report.confidence == 0.1, report.confidence
+
+
+# ---------------------------------------------------------------------------
+# [P0 · EPİSTEMİK KAPI] Kaynak alanı beyan edip boş bırakan çıktı data_score
+# şişiremez; kaynaklı çıktı ve kaynak beyanı olmayan şemalar etkilenmez.
+# ---------------------------------------------------------------------------
+
+def _passion(quotes):
+    return PassionProfile(
+        core_passions=["fotoğrafçılık", "dağcılık"],
+        energizing_topics=["doğa yürüyüşü"],
+        flow_triggers=["sabah ışığı"],
+        sentiment_polarity=0.5,
+        evidence_quotes=quotes,
+        confidence=0.9,
+        data_confidence=True,
+    )
+
+
+def test_unsourced_filled_fields_do_not_inflate_weighted_score():
+    engine = UncertaintyEngine()
+    unsourced = engine.evaluate(_passion([]), "passion_mapper")
+    sourced = engine.evaluate(_passion(["Her sabah dağdayım, kamera elimde."]), "passion_mapper")
+
+    assert unsourced.breakdown["provenance_gate"] == {
+        "declared": True, "sourced": False, "content_factor": UncertaintyEngine.UNSOURCED_CONTENT_FACTOR,
+    }
+    assert sourced.breakdown["provenance_gate"]["content_factor"] == 1.0
+    assert unsourced.data_score < sourced.data_score
+    # Eskiden ~0.87 olan kaynaksız profil artık eşik altında: karar-grade değil.
+    assert unsourced.data_score < 0.57, unsourced.data_score
+    assert unsourced.is_suspicious, unsourced.reason
+    assert not sourced.is_suspicious, sourced.reason
+
+
+def test_unsourced_simple_ratio_is_discounted():
+    engine = UncertaintyEngine()
+    score_unsourced, bd = engine.calculate_data_score(
+        {"summary": "dolu metin", "traits": ["a", "b"], "source_urls": []}, "test_agent"
+    )
+    score_sourced, _ = engine.calculate_data_score(
+        {"summary": "dolu metin", "traits": ["a", "b"], "source_urls": ["https://example.test"]}, "test_agent"
+    )
+    assert bd["provenance_gate"]["sourced"] is False
+    assert score_unsourced == (0.5 + 0.5) / 3
+    assert score_sourced == 1.0
+
+
+def test_schema_without_provenance_fields_is_unchanged():
+    engine = UncertaintyEngine()
+    score, bd = engine.calculate_data_score({"name": "gerçek", "evidence": ["kanıt"], "extra": 1}, "test_agent")
+    assert score == 1.0
+    assert bd["provenance_gate"] == {"declared": False, "sourced": False, "content_factor": 1.0}

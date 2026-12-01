@@ -17,6 +17,10 @@ import json
 
 from agent_core.services.upstream_findings import upstream_findings_block
 
+#: Prompt'a giren kanonik gözlem kontrolü tavanı (650k-token sıçramasına karşı).
+_MAX_CANONICAL_CHECKS_IN_PROMPT = 20
+
+
 class DepthFinding(BaseModel):
     topic: str
     observation: str
@@ -66,7 +70,11 @@ class DepthAnalyst:
     def _structured_verification_context(input_data: Dict[str, Any]) -> Dict[str, Any]:
         raw = input_data.get("verifications")
         if not isinstance(raw, dict):
-            return {"bio_claims": [], "canonical_observation_checks": []}
+            return {
+                "bio_claims": [],
+                "canonical_observation_checks": [],
+                "canonical_observation_checks_total": 0,
+            }
 
         allowed_statuses = {"DOĞRULANDI", "YALAN", "BİLİNMİYOR", "ÇELİŞKİLİ"}
         bio_claims = []
@@ -80,22 +88,37 @@ class DepthAnalyst:
             if origin != "bio_extracted" and not is_open_web:
                 continue
             status = item.get("truth_status")
+            quote = item.get("evidence_quote")
+            note = item.get("contradiction_detail")
+            # [KONTRAT] `evidence_quote` YALNIZ hakemin kaynaktan birebir aldığı
+            # alıntıdır; QuoteGuard çıpası da yalnız bu alandan kurulur
+            # (quote_guard.verification_claim_index). `contradiction_detail`
+            # jüri yorumu / açık-web özeti olduğundan buraya SIZDIRILMAZ —
+            # aksi hâlde LLM onu "alıntılanabilir korpus" sanıp alıntılar ve
+            # QuoteGuard bulguyu sahte alıntı diye imha eder. Not ayrı ve
+            # alıntı-dışı etiketli `verifier_note` alanında taşınır.
             bio_claims.append({
                 "claim_id": item.get("claim_id"),
                 "claim_origin": origin or "open_web_complementary",
                 "claim_text": str(item.get("claim_text") or "")[:300],
                 "truth_status": status if isinstance(status, str) and status in allowed_statuses else "BİLİNMİYOR",
                 "evidence_url": str(item.get("evidence_url") or "")[:300],
-                "evidence_quote": str(item.get("evidence_quote") or item.get("contradiction_detail") or "")[:500],
+                "evidence_quote": quote.strip()[:500] if isinstance(quote, str) else "",
+                "verifier_note": note.strip()[:300] if isinstance(note, str) else "",
                 "direct_refutation_confirmed": item.get("direct_refutation_confirmed") is True,
             })
 
         internal_checks = []
         raw_checks = raw.get("canonical_observation_checks")
         raw_checks = raw_checks if isinstance(raw_checks, list) else []
-        for item in raw_checks[:20]:
-            if not isinstance(item, dict) or item.get("claim_origin") != "canonical_observation":
-                continue
+        # Token tavanı: önce kanonik kayıtlar SÜZÜLÜR, sonra ilk N tanesi
+        # alınır (eski `raw_checks[:20]` dilimi geçersiz kayıtlar öndeyse
+        # geçerli olanları sessizce düşürüyordu).
+        canonical_raw = [
+            item for item in raw_checks
+            if isinstance(item, dict) and item.get("claim_origin") == "canonical_observation"
+        ]
+        for item in canonical_raw[:_MAX_CANONICAL_CHECKS_IN_PROMPT]:
             internal_checks.append({
                 "claim_id": item.get("claim_id"),
                 "evidence_id": item.get("evidence_id"),
@@ -108,7 +131,7 @@ class DepthAnalyst:
         return {
             "bio_claims": bio_claims,
             "canonical_observation_checks": internal_checks,
-            "canonical_observation_checks_total": len(raw_checks),
+            "canonical_observation_checks_total": len(canonical_raw),
         }
 
     async def analyze(self, input_data: Dict[str, Any], evidence_chain: List[Dict[str, Any]]) -> DepthReport:
@@ -164,6 +187,8 @@ class DepthAnalyst:
             "- Bir bulgu/çelişki yukarıdaki bir bio iddiasına dayanıyorsa 'source_claim_id' alanına o iddianın "
             "'claim_id' değerini BİREBİR yaz. Kesin statülü (DOĞRULANDI/YALAN/ÇELİŞKİLİ) iddiaların 'evidence_quote' "
             "metni kaynak korpusuna dahildir; 'evidence_quotes' içinde birebir alıntılayabilirsin. "
+            "'verifier_note' hakem/açık-web NOTUDUR, kaynak alıntısı DEĞİLDİR ve korpusa dahil değildir; "
+            "'evidence_quotes' içine koyma. "
             "'verification_status' alanını SEN doldurma; kod, claim_id üzerinden hakem statüsünü kendisi bağlar.\n"
             f"{upstream_block}\n"
             f"{memory_block}\n"

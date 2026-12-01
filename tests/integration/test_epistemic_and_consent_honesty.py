@@ -234,3 +234,28 @@ def test_lilith_prompt_and_key_engine_and_report_epistemic_badges():
     assert "**GÖZLEM (Kaynaktan Doğrudan Okunan):** 1 kayıt" in md
     assert "**ÖLÇÜM (Deterministik Motor Hesabı):** 1 kayıt" in md
     assert "**YORUM (Olası Değerlendirme — kesin kanıt değildir):** 1 kayıt" in md
+
+
+def test_report_does_not_default_unsourced_observation_to_gozlem():
+    """[P0 · EPİSTEMİK KAPI] Kaynaksız 'gözlem' GÖZLEM rozeti almaz, 'Ne biliyoruz?'a girmez."""
+    items = [
+        make_evidence(
+            content="Ajan: hedef yalnız yaşıyor gibi görünüyor.",
+            source_engine="human_behavior",
+            epistemic_type="observation",
+            provenance_refs=[],
+        ),
+    ]
+    timeline = build_evidence_timeline(items)
+    md = render_markdown(
+        title="Kaynaksız Gözlem Testi",
+        subject="@ornek",
+        created_at="2026-12-01T12:00:00Z",
+        entries=list(timeline.entries),
+        stats={"rejected_item_count": 0, "excluded_strategy_count": 0},
+    )
+    assert "[KAYNAKSIZ]" in md
+    assert "[GÖZLEM]" not in md
+    assert "**GÖZLEM (Kaynaktan Doğrudan Okunan):** 0 kayıt" in md
+    assert "**KAYNAKSIZ (Kaynak referansı olmayan beyan — gözlem sayılmaz):** 1 kayıt" in md
+    assert "Doğrudan doğrulanmış gözlem kaydı henüz oluşmadı." in md

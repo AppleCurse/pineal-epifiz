@@ -19,6 +19,7 @@
       evidenceType: 'media_forensics',
       summary: `${mediaSource.trim()} kaynağında ${mediaResult.evidence_total ?? 0} medya bulgusu çıkarıldı.`,
       epistemicType: 'observation',
+      sourceUrls: mediaSource.trim() ? [mediaSource.trim()] : [],
     });
     mediaAttachNotice = out.message;
     mediaAttachBusy = false;

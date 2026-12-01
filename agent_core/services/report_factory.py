@@ -156,14 +156,25 @@ _COMPUTED_ENGINES = frozenset({
 
 
 def _epistemic_badge(entry: Any) -> str:
+    """Rapor rozeti. [P0 · EPİSTEMİK KAPI] ``GÖZLEM`` varsayılan DEĞİLDİR.
+
+    Yalnız ``observation`` tipli VE kaynak referansı taşıyan kayıt GÖZLEM
+    olur. Kaynaksız "gözlem" ``KAYNAKSIZ``; tipi tanınmayan kayıt
+    ``BELİRSİZ`` rozeti alır — ikisi de "Ne biliyoruz?" bölümüne girmez.
+    """
     ep = str(getattr(entry, "epistemic_type", "") or "").lower()
     eng = str(getattr(entry, "source_engine", "") or "").lower()
+    refs = getattr(entry, "provenance_refs", None) or []
     if ep == "absence":
         return "EKSİK"
     if ep == "inference":
         return "YORUM"
+    if ep != "observation":
+        return "BELİRSİZ"
     if any(tok in eng for tok in _COMPUTED_ENGINES):
         return "ÖLÇÜM"
+    if not refs:
+        return "KAYNAKSIZ"
     return "GÖZLEM"
 
 
@@ -187,9 +198,12 @@ def render_markdown(
     stats: dict[str, Any],
     channels: list[dict[str, Any]] | None = None,
 ) -> str:
-    observations = [e for e in entries if getattr(e, "epistemic_type", "") == "observation"]
-    computed = [e for e in observations if _epistemic_badge(e) == "ÖLÇÜM"]
-    raw_observations = [e for e in observations if _epistemic_badge(e) == "GÖZLEM"]
+    all_observations = [e for e in entries if getattr(e, "epistemic_type", "") == "observation"]
+    computed = [e for e in all_observations if _epistemic_badge(e) == "ÖLÇÜM"]
+    raw_observations = [e for e in all_observations if _epistemic_badge(e) == "GÖZLEM"]
+    unsourced = [e for e in all_observations if _epistemic_badge(e) == "KAYNAKSIZ"]
+    # "Ne biliyoruz?" yalnız kaynaklı gözlem + deterministik ölçüm içerir.
+    observations = [e for e in all_observations if _epistemic_badge(e) in ("GÖZLEM", "ÖLÇÜM")]
     inferences = [e for e in entries if getattr(e, "epistemic_type", "") == "inference"]
     absences = [e for e in entries if getattr(e, "epistemic_type", "") == "absence"]
     blocked = [
@@ -226,6 +240,7 @@ def render_markdown(
         f"- **GÖZLEM (Kaynaktan Doğrudan Okunan):** {len(raw_observations)} kayıt",
         f"- **ÖLÇÜM (Deterministik Motor Hesabı):** {len(computed)} kayıt",
         f"- **YORUM (Olası Değerlendirme — kesin kanıt değildir):** {len(inferences)} kayıt",
+        f"- **KAYNAKSIZ (Kaynak referansı olmayan beyan — gözlem sayılmaz):** {len(unsourced)} kayıt",
         f"- **EKSİK (Kanıtı Eksik / Çalışmayan Noktalar):** {len(absences) + len(blocked)} kayıt",
         "",
         "## 3. Hangi adımı atabiliriz?",
