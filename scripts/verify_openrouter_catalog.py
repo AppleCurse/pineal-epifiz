@@ -199,6 +199,8 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         # kademe-3 kuralı haklı olarak kırmızı verdi; yeni durum TAM-EŞLEŞME
         # listesine alındı (banda girmez, ±%2 ile genişletilmez).
         (0.007, 6.8),
+        # CI 46640716764 & 46640709984 (PR #204) → $0.007/$5.8 (EXACT_ONLY).
+        (0.007, 5.8),
     ),
     # CI 38662205946 → $0.4679/$0.9358 · 38787820334 → $0.395328/$0.790656 ·
     # 38789947274 → $0.392022/$0.784044 · 38794722007/38833598719 →
@@ -252,7 +254,7 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
 # the historical interpolation regime or grant an unobserved price ±2% jitter.
 EXACT_ONLY_OBSERVED_OPENROUTER_STATES = {
     "deepseek/deepseek-v4-pro": frozenset({(1.6, 3.2), (1.28, 2.56)}),
-    "z-ai/glm-5.2": frozenset({(0.006, 6.8), (0.007, 6.8)}),
+    "z-ai/glm-5.2": frozenset({(0.006, 6.8), (0.007, 6.8), (0.007, 5.8)}),
 }
 
 # Salınan modellerde kabul edilen göreli bant (bkz. yukarıdaki 2026-10-23 notu).
