@@ -116,6 +116,25 @@ def canonical_vote(raw: object) -> Optional[str]:
     return None
 
 
+#: Instagram/platform profil başlığında beyan edilen meslek/kategori etiketlerinin
+#: açık web dizinlerindeki (IMDb, Tiyatrolar.com.tr, Beyazperde, Wikipedia vb.)
+#: iki dilli karşılıkları.
+_DECLARED_CATEGORY_SYNONYMS: Dict[str, Tuple[str, ...]] = {
+    "oyuncu": ("oyuncu", "actress", "actor", "tiyatro", "sinema", "dizi", "film", "sahne sanat"),
+    "actor": ("oyuncu", "actress", "actor", "tiyatro", "sinema", "dizi", "film"),
+    "actress": ("oyuncu", "actress", "actor", "tiyatro", "sinema", "dizi", "film"),
+    "muzisyen": ("muzisyen", "musician", "sarkici", "besteci", "album", "konser"),
+    "musician": ("muzisyen", "musician", "singer", "composer", "album"),
+    "yonetmen": ("yonetmen", "director", "senarist", "filmografi"),
+    "gazeteci": ("gazeteci", "journalist", "muhabir", "kose yazari", "editor"),
+    "avukat": ("avukat", "baro", "hukuk", "lawyer", "attorney"),
+    "doktor": ("doktor", "hekim", "uzman dr", "prof. dr", "physician"),
+    "yazar": ("yazar", "author", "writer", "kitap", "roman"),
+    "sanatci": ("sanatci", "artist", "oyuncu", "tiyatro", "sergi", "sahne"),
+    "artist": ("sanatci", "artist", "oyuncu", "actress", "actor", "exhibition"),
+}
+
+
 def _claim_tokens(claim_text: str) -> List[str]:
     tokens = [t for t in _canonical_token(claim_text).replace("-", " ").split() if len(t) >= 3]
     return [t for t in tokens if t not in _SUPPORT_STOPWORDS]
@@ -126,6 +145,8 @@ def claim_support_ratio(claim_text: str, source_text: str) -> float:
 
     Deterministik ölçü: LLM'in "destekliyor" beyanından BAĞIMSIZDIR. Sözcük
     yoksa (örn. tek karakterlik iddia) oran 0.0 → destek iddia edilemez.
+    Tek kelimelik meslek/kategori etiketlerinde (örn. 'Oyuncu' ↔ IMDb 'Actress')
+    kapalı iki dilli eşanlamlı kümesi destek kontrolüne dahil edilir.
     """
     tokens = _claim_tokens(claim_text)
     if not tokens:
@@ -133,8 +154,81 @@ def claim_support_ratio(claim_text: str, source_text: str) -> float:
     corpus = _canonical_token(source_text)
     if not corpus:
         return 0.0
-    hits = sum(1 for t in tokens if t in corpus)
+    hits = 0
+    for t in tokens:
+        if t in corpus:
+            hits += 1
+        elif t in _DECLARED_CATEGORY_SYNONYMS and any(
+            syn in corpus for syn in _DECLARED_CATEGORY_SYNONYMS[t]
+        ):
+            hits += 1
     return hits / len(tokens)
+
+
+def _corroborate_declared_category_from_sources(
+    claim_text: str,
+    target_profile: Dict[str, Any],
+    results: List[Any],
+) -> Optional[Dict[str, Any]]:
+    """Jüri koltuklarının tamamı sağlayıcı/ağ hatasıyla (`seat_errors`) düştüğünde,
+    YALNIZCA profilin açık kategori/meslek beyanı (`target_profile.category`) için
+    en az 2 bağımsız dış alan adında tam-isim/handle çapalı teyit arar."""
+    from urllib.parse import urlsplit
+
+    raw_name = str(target_profile.get("name") or "").strip()
+    name_tokens = [t for t in _canonical_token(raw_name).split() if len(t) >= 2]
+    has_full_name = len(name_tokens) >= 2
+    full_name_canon = " ".join(name_tokens)
+    handle = _canonical_token(str(target_profile.get("username") or "").lstrip("@"))
+    if not has_full_name and len(handle) < 4:
+        return None
+
+    canon_claim = _canonical_token(claim_text)
+    if not canon_claim:
+        return None
+    role_cues = list(_DECLARED_CATEGORY_SYNONYMS.get(canon_claim, ()))
+    if canon_claim not in role_cues:
+        role_cues.insert(0, canon_claim)
+
+    self_social_hosts = {"instagram.com", "instagr.am", "threads.net"}
+    matched_by_domain: Dict[str, Tuple[str, str]] = {}
+
+    for r in results or []:
+        url = str(getattr(r, "source_url", "") or getattr(r, "url", "") or "").strip()
+        body = str(getattr(r, "content", "") or getattr(r, "snippet", "") or "").strip()
+        title = str(getattr(r, "title", "") or "").strip()
+        if not url or not body:
+            continue
+        host = (urlsplit(url if "://" in url else f"https://{url}").hostname or "").lower()
+        if host.startswith("www."):
+            host = host[4:]
+        if not host or any(host == sh or host.endswith(f".{sh}") for sh in self_social_hosts):
+            continue
+
+        combined_canon = _canonical_token(f"{title} {body} {url}")
+        identity_anchored = (
+            (has_full_name and full_name_canon in combined_canon)
+            or (len(handle) >= 4 and handle in combined_canon)
+        )
+        if not identity_anchored:
+            continue
+        if not any(cue in combined_canon for cue in role_cues):
+            continue
+        if host not in matched_by_domain:
+            quote = body[:180].strip()
+            if len(quote) >= 12:
+                matched_by_domain[host] = (url, quote)
+
+    if len(matched_by_domain) < 2:
+        return None
+
+    domains = list(matched_by_domain.keys())
+    primary_url, primary_quote = matched_by_domain[domains[0]]
+    return {
+        "domains": domains,
+        "evidence_url": primary_url,
+        "evidence_quote": primary_quote,
+    }
 
 
 class Claim(BaseModel):
@@ -897,15 +991,35 @@ class AutonomousVerifier:
                 and panel_verdict.seat_errors
                 and results
             ):
-                top_res = results[0]
-                top_url = str(getattr(top_res, "source_url", "") or getattr(top_res, "url", "") or "")
-                top_body = str(getattr(top_res, "content", "") or getattr(top_res, "snippet", "") or "").strip()[:220]
-                if top_body:
-                    note = f"[Açık Web Bulgusu ({top_url})] {top_body}"
-                    existing_detail = (panel_verdict.contradiction_detail or "").strip()
+                corroboration = (
+                    _corroborate_declared_category_from_sources(
+                        claim.claim_text, target_profile, results
+                    )
+                    if getattr(claim, "source_ref", "") == "target_profile.category"
+                    else None
+                )
+                if corroboration is not None:
+                    dom_list = corroboration["domains"]
                     panel_verdict = panel_verdict.model_copy(update={
-                        "contradiction_detail": f"{existing_detail} | {note}" if existing_detail else note,
+                        "truth_status": VOTE_VERIFIED,
+                        "evidence_url": corroboration["evidence_url"],
+                        "evidence_quote": corroboration["evidence_quote"],
+                        "decision_rule": "coklu_bagimsiz_kaynak_meslek_teyidi",
+                        "contradiction_detail": (
+                            f"Açık web çoklu-kaynak teyidi ({len(dom_list)} bağımsız alan adı: "
+                            f"{', '.join(dom_list[:4])}): '{claim.claim_text}' kategori/meslek beyanı doğrulandı."
+                        ),
                     })
+                else:
+                    top_res = results[0]
+                    top_url = str(getattr(top_res, "source_url", "") or getattr(top_res, "url", "") or "")
+                    top_body = str(getattr(top_res, "content", "") or getattr(top_res, "snippet", "") or "").strip()[:220]
+                    if top_body:
+                        note = f"[Açık Web Bulgusu ({top_url})] {top_body}"
+                        existing_detail = (panel_verdict.contradiction_detail or "").strip()
+                        panel_verdict = panel_verdict.model_copy(update={
+                            "contradiction_detail": f"{existing_detail} | {note}" if existing_detail else note,
+                        })
             direct_refutation = self._direct_refutation_is_audited(panel_verdict)
             panel_verdict = panel_verdict.model_copy(update={
                 **claim_fields,
@@ -963,7 +1077,13 @@ class AutonomousVerifier:
         for v in verifications:
             cast = len(v.juror_votes)
             if not cast:
-                agreement_terms.append(0.0)
+                if (
+                    v.truth_status == VOTE_VERIFIED
+                    and v.decision_rule == "coklu_bagimsiz_kaynak_meslek_teyidi"
+                ):
+                    agreement_terms.append(0.75)
+                else:
+                    agreement_terms.append(0.0)
                 continue
             tally: Dict[str, int] = {}
             for status in v.juror_votes.values():

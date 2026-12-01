@@ -7,12 +7,22 @@ probability from a numeric source metric.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
+import re
 from typing import Any, Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, model_validator
 
 from agent_core.domain.pillar_models import EvidenceStatus, StrictModel
+
+_EVIDENCE_ID_RE = re.compile(r"^ev_[0-9a-f]{20}$")
+_FORBIDDEN_SOURCE_METRIC_KEYS = frozenset({
+    "confidence",
+    "calibrated_confidence",
+    "truth",
+    "truth_status",
+    "verified",
+})
 
 
 EpistemicType = Literal["observation", "absence", "inference", "strategy"]
@@ -113,7 +123,58 @@ class EvidenceItem(StrictModel):
         le=1.0,
         description="Calibrated confidence only; source scores must remain in source_metrics.",
     )
+    calibration_version: str | None = Field(
+        default=None,
+        description="Identifier of the calibration method/version when confidence is populated.",
+    )
     source_metrics: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def _validate_integrity(self) -> "EvidenceItem":
+        if self.window_start is not None and self.window_end is not None:
+            ws = (
+                self.window_start.replace(tzinfo=timezone.utc)
+                if self.window_start.tzinfo is None
+                else self.window_start.astimezone(timezone.utc)
+            )
+            we = (
+                self.window_end.replace(tzinfo=timezone.utc)
+                if self.window_end.tzinfo is None
+                else self.window_end.astimezone(timezone.utc)
+            )
+            if ws > we:
+                raise ValueError("window_start must not exceed window_end")
+
+        if isinstance(self.source_metrics, dict):
+            bad_keys = sorted(set(self.source_metrics).intersection(_FORBIDDEN_SOURCE_METRIC_KEYS))
+            if bad_keys:
+                raise ValueError(
+                    f"source_metrics must not carry calibrated/verdict keys: {', '.join(bad_keys)}"
+                )
+
+        for ref in self.provenance_refs:
+            clean = str(ref or "").strip()
+            if clean.startswith("ev_"):
+                if not _EVIDENCE_ID_RE.match(clean):
+                    raise ValueError(f"Malformed evidence_id provenance_ref: {clean!r}")
+                if clean == self.evidence_id:
+                    raise ValueError("EvidenceItem cannot cite itself in provenance_refs")
+        return self
+
+    @property
+    def is_grounded_observation(self) -> bool:
+        """True only for concrete source-linked observations (never unreferenced LLM output)."""
+        if self.epistemic_type != "observation":
+            return False
+        refs = [r for r in self.provenance_refs if isinstance(r, str) and r.strip()]
+        if not refs:
+            return False
+        sc = self.scope or {}
+        if sc.get("item_provenance") == "not_provided_by_agent_output":
+            return False
+        if sc.get("unreferenced_agent_assertion") is True:
+            return False
+        return True
 
 
 class EvidenceTimelineEntry(StrictModel):
@@ -141,9 +202,10 @@ class EvidenceTimelineEntry(StrictModel):
         le=1.0,
         description="Calibrated confidence preserved from canonical EvidenceItem when present.",
     )
+    calibration_version: str | None = None
     provenance_grounded: bool = Field(
         default=False,
-        description="True only when non-empty provenance_refs anchor this item to a concrete source.",
+        description="True only when non-empty, non-dangling provenance_refs anchor this item to a concrete source.",
     )
     source_metrics: dict[str, Any] | None = None
 

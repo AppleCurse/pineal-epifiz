@@ -23,6 +23,7 @@ from agent_core.domain.evidence_models import (
     Claim,
     ClaimEpistemicType,
     ClaimVerificationState,
+    EvidenceItem,
 )
 from agent_core.services.identity_context import (
     registrable_domain,
@@ -244,7 +245,18 @@ def aggregate_task_claims(
             raw_ep = str(item.get("epistemic_type") or "inference")
             scope = item.get("scope") if isinstance(item.get("scope"), dict) else {}
             refs = [str(r) for r in (item.get("provenance_refs") or []) if isinstance(r, str) and r.strip()]
-            unreferenced = (
+            try:
+                ev_model = EvidenceItem.model_validate(item)
+                grounded_obs = ev_model.is_grounded_observation
+            except Exception:
+                grounded_obs = bool(
+                    raw_ep == "observation"
+                    and refs
+                    and scope.get("unreferenced_agent_assertion") is not True
+                    and scope.get("item_provenance") != "not_provided_by_agent_output"
+                    and scope.get("not_factual_evidence") is not True
+                )
+            unreferenced = not grounded_obs if raw_ep == "observation" else (
                 not refs
                 or scope.get("unreferenced_agent_assertion") is True
                 or scope.get("item_provenance") == "not_provided_by_agent_output"
@@ -252,7 +264,7 @@ def aggregate_task_claims(
             if raw_ep == "strategy":
                 ep_type: ClaimEpistemicType = "strategy"
                 dnp = True
-            elif raw_ep == "observation" and unreferenced:
+            elif raw_ep == "observation" and not grounded_obs:
                 # Epistemic gate: unreferenced Tier-2 observation is downgraded to hypothesis!
                 ep_type = "hypothesis"
                 dnp = True

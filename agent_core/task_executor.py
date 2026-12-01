@@ -2230,6 +2230,7 @@ class PinealExecutor:
             _corr = correlate_profiles(
                 input_data.get("target_profile"),
                 status.osint_footprint or input_data.get("public_osint"),
+                identity_context=input_data.get("identity_context"),
             )
             _cross_items = _corr.items
             if _corr.matches:
@@ -3449,21 +3450,33 @@ class PinealExecutor:
                         "depth_analyst", depth_rep, depth_scope.records
                     )
                     _depth_summary = dict(status.depth_report)
+                    _r_idx = getattr(depth_rep, "reality_index", None)
+                    _depth_ok = (
+                        getattr(depth_rep, "available", True) is not False
+                        and getattr(depth_rep, "data_confidence", True) is not False
+                        and isinstance(_r_idx, (int, float))
+                    )
                     status.agent_runs["depth_analyst"] = AgentRun(
-                        task_id=task_id, agent_name="depth_analyst", status="completed",
-                        started_at=depth_start, completed_at=depth_end,
-                        output_summary=_depth_summary, call_ids=list(depth_scope.call_ids),
-                        confidence=(
-                            getattr(depth_rep, "reality_index", None)
-                            if isinstance(getattr(depth_rep, "reality_index", None), (int, float))
-                            else None
-                        ),
+                        task_id=task_id,
+                        agent_name="depth_analyst",
+                        status="completed" if _depth_ok else "unavailable",
+                        started_at=depth_start,
+                        completed_at=depth_end,
+                        output_summary=_depth_summary,
+                        call_ids=list(depth_scope.call_ids),
+                        confidence=_r_idx if _depth_ok else None,
                     )
                     q_stats = depth_rep.quote_guard or {}
                     kept = q_stats.get("kept", len(depth_rep.reality_findings))
                     checked = q_stats.get("checked", kept + q_stats.get("dropped_fake_quote", 0))
-                    self._log("INFO", f"[{task_id}] DERİNLİK TURU: gerçeklik endeksi %{int(depth_rep.reality_index * 100)}")
-                    self._log("INFO", f"[{task_id}] KALKAN: {kept}/{checked} bulgu kanıtla ayakta")
+                    if _depth_ok:
+                        self._log("INFO", f"[{task_id}] DERİNLİK TURU: gerçeklik endeksi %{int(_r_idx * 100)}")
+                        self._log("INFO", f"[{task_id}] KALKAN: {kept}/{checked} bulgu kanıtla ayakta")
+                    else:
+                        self._log(
+                            "WARNING",
+                            f"[{task_id}] DERİNLİK TURU: analiz üretilemedi ({getattr(depth_rep, 'fallback_reason', 'unavailable')})",
+                        )
                     # [A-KAPANIŞ] Hakem → DepthReport izi: hangi claim_id hangi bulguyu etkiledi.
                     trace = getattr(depth_rep, "verification_trace", None) or {}
                     if trace.get("claims_available"):

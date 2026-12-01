@@ -47,6 +47,19 @@ _EXCLUDED_RESULT_KEYS = frozenset({
     "request_id",
 })
 
+#: Tekil metin alanlarında YALNIZ izin verilen semantik anahtarlar okunur
+#: (`result.values()` / rastgele anahtar taraması kapalıdır).
+_ALLOWLISTED_SCALAR_KEYS = (
+    "summary",
+    "rationale",
+    "reality_rationale",
+    "essence_one_liner",
+    "verdict",
+    "core_summary",
+    "communication_tone",
+    "thinking_style",
+)
+
 #: List-of-str / bulgu taşıyan öncelikli alanlar.
 _ALLOWLISTED_LIST_KEYS = (
     "observations",
@@ -56,22 +69,66 @@ _ALLOWLISTED_LIST_KEYS = (
 )
 
 
+def _truncate_at_line_boundary(text: str, budget: int = _TOTAL_BUDGET) -> str:
+    """Bütçeyi aşarsa satır ortasından veya kanıt ID'si içinden kesmez."""
+    if len(text) <= budget:
+        return text
+    kept: List[str] = []
+    total = 0
+    for idx, line in enumerate(text.splitlines()):
+        needed = len(line) + (1 if idx > 0 else 0)
+        if total + needed > budget:
+            if not kept:
+                return line[:budget]
+            break
+        kept.append(line)
+        total += needed
+    return "\n".join(kept)
+
+
 def _core(result: Any) -> str:
-    """Kanıt nesnesinden deterministik metin çekirdeği (negatif/meta sızıntısı yok)."""
+    """Kanıt nesnesinden yalnızca izinli semantik alanları çıkarır (serbest dict taraması yok)."""
     if not isinstance(result, dict):
         return ""
     if result.get("data_confidence") is False and str(result.get("status") or "") == "UNVERIFIED":
         return ""
+    if result.get("available") is False:
+        return ""
+
+    # canonical_evidence zarfı: her öğeyi kendi `ev_...` kimliğiyle özetle
+    items = result.get("items")
+    if isinstance(items, list) and items:
+        rendered: List[str] = []
+        for raw_it in items[:3]:
+            if not isinstance(raw_it, dict):
+                continue
+            ev_id = str(raw_it.get("evidence_id") or "").strip()
+            content = str(raw_it.get("content") or "").strip()
+            if not content:
+                continue
+            scope = raw_it.get("scope") or {}
+            unref = (
+                scope.get("unreferenced_agent_assertion") is True
+                or scope.get("item_provenance") == "not_provided_by_agent_output"
+            )
+            ep_tag = "yorum" if unref else str(raw_it.get("epistemic_type") or "observation")
+            prefix = f"[{ev_id}|{ep_tag}] " if ev_id else f"[{ep_tag}] "
+            rendered.append(prefix + content[:110])
+        if rendered:
+            return (" | ".join(rendered))[:_CLAIM_LIMIT]
 
     parts: List[str] = []
-    for k, v in result.items():
+    for k in _ALLOWLISTED_SCALAR_KEYS:
         if k in _EXCLUDED_RESULT_KEYS:
             continue
+        v = result.get(k)
         if isinstance(v, str):
             cleaned = v.strip()
             if len(cleaned) >= 12:
                 parts.append(cleaned)
-        elif k in _ALLOWLISTED_LIST_KEYS and isinstance(v, list):
+    for k in _ALLOWLISTED_LIST_KEYS:
+        v = result.get(k)
+        if isinstance(v, list):
             for item in v[:2]:
                 if isinstance(item, str) and len(item.strip()) >= 8:
                     parts.append(item.strip())
@@ -228,16 +285,41 @@ def build_evidence_digest(room_state: Any) -> str:
 
     lines: List[str] = []
     evidence = (
-        snap.get("evidence_chain")
-        if isinstance(snap, dict)
-        else getattr(snap, "evidence_chain", None)
+        snap.get("evidence_timeline_chain")
+        if isinstance(snap, dict) and snap.get("evidence_timeline_chain")
+        else (
+            snap.get("evidence_chain")
+            if isinstance(snap, dict)
+            else getattr(snap, "evidence_chain", None)
+        )
     ) or []
+
+    # Çift sayım kilidi: Çıktısı zaten `canonical_evidence` (`EvidenceItem`)
+    # katmanına dönüştürülmüş motorların ham `agent_output` kopyası atlanır.
+    canonicalized_engines: set[str] = set()
+    for entry in evidence:
+        if not isinstance(entry, dict) or entry.get("evidence_type") != "canonical_evidence":
+            continue
+        res = entry.get("result")
+        items = res.get("items") if isinstance(res, dict) else None
+        if isinstance(items, list):
+            for raw_it in items:
+                if isinstance(raw_it, dict) and raw_it.get("source_engine"):
+                    canonicalized_engines.add(str(raw_it["source_engine"]))
+
     for entry in evidence:
         if not isinstance(entry, dict):
             continue
         agent = str(entry.get("agent", "?"))[:40]
         etype = str(entry.get("evidence_type", "agent_output"))[:24]
-        core = _core(entry.get("result"))
+        if etype in ("execution_failure", "skipped"):
+            continue
+        if etype == "agent_output" and agent in canonicalized_engines:
+            continue
+        res = entry.get("result")
+        if isinstance(res, dict) and res.get("data_confidence") is False and etype == "agent_output":
+            continue
+        core = _core(res)
         line = f"- [{agent}/{etype}]"
         if core:
             line += ": " + core
@@ -256,7 +338,7 @@ def build_evidence_digest(room_state: Any) -> str:
                 f"\n- [{row.get('channel', '?')}] {row.get('status', 'not_run')}"
                 f" · {row.get('reason') or 'sebep yok'}"
             )
-    return (header + "\n" + body)[:_TOTAL_BUDGET]
+    return _truncate_at_line_boundary(header + "\n" + body, _TOTAL_BUDGET)
 
 
 def build_verdict_digest(room_state: Any) -> str:
@@ -274,5 +356,5 @@ def build_verdict_digest(room_state: Any) -> str:
             ev_tag = ",".join(s["evidence_ids"][:2])
             synth_lines.append(f"- [{s['epistemic_type']}|{ev_tag}] {s['statement']}")
         combined = base + "\n" + "\n".join(synth_lines)
-        return combined[:_TOTAL_BUDGET]
-    return base[:_TOTAL_BUDGET]
+        return _truncate_at_line_boundary(combined, _TOTAL_BUDGET)
+    return _truncate_at_line_boundary(base, _TOTAL_BUDGET)

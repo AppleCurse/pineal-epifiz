@@ -127,11 +127,38 @@ class VoidEngine:
             return VoidReport(machine_note=f"VOID: {len(tokens)} token < min {self.min_tokens}.")
 
         interests = {str(x).lower() for x in p.get("interests") or p.get("following_topics") or []}
+        declared_role = str(
+            p.get("category") or p.get("category_name") or p.get("business_category_name") or ""
+        ).strip().lower()
+        id_ctx = d.get("identity_context") if isinstance(d, dict) else None
+        has_anchored_role = bool(
+            (declared_role and declared_role not in {"none", "null", "unknown"})
+            or (
+                isinstance(id_ctx, dict)
+                and int(id_ctx.get("independent_source_count") or 0) >= 1
+            )
+        )
+        private_sphere_cats = frozenset({
+            "romance",
+            "family",
+            "health",
+            "money",
+            "religion",
+            "politics",
+            "conflict",
+        })
+
+        observed_cats: list[str] = []
+        not_observed_cats: list[str] = []
         out = []
         for cat, spec in CATEGORY_LEXICON.items():
             interest = cat in interests or any(any(c in it for c in spec["cues"]) for it in interests)
             expected = min(1.0, spec["baseline"] + (self.interest_boost if interest else 0.0))
             actual, n, hits, neg_n = _morphological_presence(corpus, cat, spec["cues"])
+            if n > 0 and actual > 0.0:
+                observed_cats.append(cat)
+            else:
+                not_observed_cats.append(cat)
             delta = expected - actual
             score = float(np.clip(delta / max(expected, 1e-6), 0.0, 1.0)) if delta > 0 else 0.0
             if score < 0.12:
@@ -143,11 +170,10 @@ class VoidEngine:
                 if score >= self.void_threshold
                 else EvidenceStatus.INCONCLUSIVE
             )
-            hy = (
-                [AbsenceHypothesis.AUDIENCE_FILTER, AbsenceHypothesis.ROLE_BOUNDARY]
-                if interest
-                else [AbsenceHypothesis.DISINTEREST, AbsenceHypothesis.UNKNOWN]
-            )
+            if interest or (has_anchored_role and cat in private_sphere_cats):
+                hy = [AbsenceHypothesis.ROLE_BOUNDARY, AbsenceHypothesis.AUDIENCE_FILTER]
+            else:
+                hy = [AbsenceHypothesis.DISINTEREST, AbsenceHypothesis.UNKNOWN]
             obs = [
                 f"Kategori '{cat}' incelenen örneklemde düşük/gözlenmedi: beklenen≈{expected:.2f}, gözlenen≈{actual:.2f}.",
                 f"Morfolojik kök eşleşmesi={n} (olumsuz bağlam={neg_n}).",
@@ -169,16 +195,35 @@ class VoidEngine:
         out.sort(key=lambda x: -x.absence_score)
         top = [x.topic for x in out[:5] if x.absence_score >= self.void_threshold]
         idx = float(np.mean([x.absence_score for x in out])) if out else 0.0
+
+        declared_total = p.get("post_count")
+        captured_posts = len(p.get("posts") or [])
+        low_power_sample = bool(
+            len(tokens) < 80
+            and isinstance(declared_total, int)
+            and declared_total > 20
+            and captured_posts < declared_total * 0.15
+        )
+        if low_power_sample:
+            report_status = EvidenceStatus.LOW_POWER
+        elif any(x.status == EvidenceStatus.NOT_OBSERVED_IN_SAMPLE for x in out):
+            report_status = EvidenceStatus.NOT_OBSERVED_IN_SAMPLE
+        elif out:
+            report_status = EvidenceStatus.WEAK
+        else:
+            report_status = EvidenceStatus.INCONCLUSIVE
+
         return VoidReport(
-            status=EvidenceStatus.NOT_OBSERVED_IN_SAMPLE
-            if any(x.status == EvidenceStatus.NOT_OBSERVED_IN_SAMPLE for x in out)
-            else EvidenceStatus.WEAK
-            if out
-            else EvidenceStatus.INCONCLUSIVE,
+            status=report_status,
             signals=out,
             top_voids=top,
             global_absence_index=idx,
             covered_categories=list(CATEGORY_LEXICON),
-            machine_note=f"VOID: {len(out)} örneklem-boşluk sinyali · idx={idx:.2f} · top={','.join(top) or '—'}",
+            observed_categories=observed_cats,
+            not_observed_categories=not_observed_cats,
+            machine_note=(
+                f"VOID: {len(out)} örneklem-boşluk sinyali · gözlenen={len(observed_cats)}/{len(CATEGORY_LEXICON)} · "
+                f"idx={idx:.2f} · top={','.join(top) or '—'}"
+            ),
             evidence_refs=[f"corpus_tokens:{len(tokens)}"],
         )
