@@ -12,6 +12,11 @@ Sözleşme:
       eklenir; sonuçlar tier'lanır (tam eşleşme → parça eşleşmesi).
     - Biyografideki işletme hesapları kazınır; gizli hesapta yalnızca
       kurtarılabilen alanlar (bio/takipçi/takip) saklanır.
+    - [P1 · IdentityContext] ``mode="enrich"``: Instagram kazıması BAŞARILI
+      olduğunda da dosya koşar, ama kazınan profil EZİLMEZ — web bulguları
+      yalnız ``target_profile["identity_context"]`` altına yazılır. Her iki
+      kipte sonuçlar bio-kopya (shingle Jaccard >= 0.60) ve adaş
+      (``entity_match_grade``) süzgecinden geçer.
 """
 
 from __future__ import annotations
@@ -22,6 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable
 
 from agent_core.domain.channel_status import failed as channel_failed
+from agent_core.services.identity_context import build_identity_context, declared_category_of
 from agent_core.scraper.instagram_ghost import (
     InsufficientEvidenceError as ScraperInsufficientEvidenceError,
 )
@@ -55,8 +61,13 @@ async def run_osint_dossier(
     scrape_instagram: Callable[..., Awaitable[dict]],
     cookie: Any,
     log: Callable[[str, str], None],
+    mode: str = "dossier",
 ) -> OSINTResult:
-    """Hedef için açık kaynak dosyası üret; ``target_profile`` YERİNDE güncellenir."""
+    """Hedef için açık kaynak dosyası üret; ``target_profile`` YERİNDE güncellenir.
+
+    ``mode="enrich"``: profil zaten kazındı; yalnız ``identity_context`` yazılır.
+    """
+    enrich = mode == "enrich"
     channel_rows: list[Any] = []
     result = OSINTResult(channel_rows=channel_rows)
     from agent_core.services.profile_router import classify_url
@@ -119,6 +130,12 @@ async def run_osint_dossier(
                 queries.append(f"{bh} instagram")
                 log("INFO", f"ZİNCİRLEME HEDEF TESPİT EDİLDİ: @{bh} (Açık kaynak araştırmasına dahil edildi)")
 
+        # [P1] Beyan edilen kategori/meslek (ör. "Oyuncu") isimle birlikte aranır.
+        declared_category = declared_category_of(target_profile)
+        if declared_category:
+            anchor = name_candidates[0] if name_candidates else clean_u
+            queries.append(f"{anchor} {declared_category}")
+
         # Biyografide meslek/lokasyon varsa ek sorgu:
         specialty_matches = re.findall(r'(?:esthetician|makeup|kuaför|güzellik|estetisyen|artist)', recovered_bio, re.IGNORECASE)
         if specialty_matches:
@@ -163,6 +180,31 @@ async def run_osint_dossier(
 
         ordered_results = (tier1 + tier2 + tier3) or all_raw_results
         snippets = build_snippets(ordered_results)
+        identity = build_identity_context(
+            ordered_results,
+            target_profile=target_profile,
+            handle=clean_u,
+            mode="enrich" if enrich else "dossier",
+            search_available=bool(web_search_status_record.get("available")),
+        )
+        log(
+            "INFO",
+            f"KİMLİK BAĞLAMI: {identity.status} · bağımsız kaynak={identity.independent_source_count} · "
+            f"bio-kopya={identity.bio_copy_count} · adaş riski={'evet' if identity.homonym_risk else 'hayır'}",
+        )
+        if enrich:
+            # Kazınan profil EZİLMEZ; web bulguları ayrı bağlamda durur.
+            target_profile["identity_context"] = identity.model_dump()
+            channel_rows.extend(
+                dossier_channel_rows(
+                    web_search_status=web_search_status,
+                    snippet_count=len(snippets),
+                    found_profile_count=0,
+                    queries_available=available_queries,
+                    queries_requested=len(search_tasks),
+                )
+            )
+            return result
 
         found_profiles = [url] if classify_url(url).runnable else []
         for cl in (clean_links if 'clean_links' in locals() else []):
@@ -192,6 +234,7 @@ async def run_osint_dossier(
             dossier_data["followers"] = target_profile.get("followers")
         if target_profile.get("following") is not None:
             dossier_data["following"] = target_profile.get("following")
+        dossier_data["identity_context"] = identity.model_dump()
         target_profile.update(dossier_data)
 
         # [FAZ 1 · ZİNCİRLEME İŞLETMELERİ KAZIMA]
@@ -255,6 +298,12 @@ async def run_osint_dossier(
         log("WARNING", f"OSINT ARAMA UYARISI: {se}")
         result.error_type = type(se).__name__
         channel_rows.append(channel_failed("search.web", reason=result.error_type))
+        if enrich:
+            # Kazınmış profil korunur; yalnız kimlik bağlamı "erişilemedi" olur.
+            target_profile["identity_context"] = build_identity_context(
+                [], target_profile=target_profile, handle=clean_u, mode="enrich", search_available=False,
+            ).model_dump()
+            return result
         target_profile.update(
             build_dossier_failure_profile(
                 clean_u=clean_u, error_type=result.error_type

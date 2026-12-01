@@ -113,6 +113,14 @@ class InstagramPost(BaseModel):
     video_url: Optional[str] = Field(
         None, description="Video dosyasinin gercek URL'i (mp4), varsa"
     )
+    # [P1 · PostUnit] Sabitlenmiş gönderi bayrağı. None = düğümde bilgi YOK
+    # (False varsayılmaz: sabitlenmemiş olduğu ölçülmedi). Sabitlenmiş eski
+    # gönderi kronolojik örneklemde aykırı değerdir (SamplingWindow).
+    is_pinned: Optional[bool] = None
+    #: Gönderide etiketlenen hesaplar (düğümde varsa); caption @-anmalarından ayrıdır.
+    tagged_users: List[str] = Field(default_factory=list)
+    #: Video izlenme/oynatma sayısı (yalnız düğümde varsa).
+    view_count: Optional[int] = None
 
     @field_validator("display_url")
     @classmethod
@@ -322,6 +330,31 @@ class InstagramGhostScraper:
                 return raw.replace("\\u0026", "&")
             return None
 
+        def _pinned_of(node: Dict[str, Any]) -> Optional[bool]:
+            # [P1] IG düğümleri sabitlemeyi bu listelerden biriyle taşır;
+            # hiçbiri yoksa bilgi YOK (None) — False uydurulmaz.
+            seen_key = False
+            for key in ("pinned_for_users", "timeline_pinned_user_ids", "clips_tab_pinned_user_ids"):
+                if key in node:
+                    seen_key = True
+                    value = node.get(key)
+                    if isinstance(value, list) and value:
+                        return True
+            return False if seen_key else None
+
+        def _tagged_of(node: Dict[str, Any]) -> List[str]:
+            out: List[str] = []
+            try:
+                edges = (node.get("edge_media_to_tagged_user") or {}).get("edges") or []
+                for edge in edges[:20]:
+                    user = ((edge or {}).get("node") or {}).get("user") or {}
+                    name = user.get("username")
+                    if isinstance(name, str) and name and name not in out:
+                        out.append(name)
+            except AttributeError:
+                return out
+            return out
+
         def _walk(obj: Any, depth: int = 0) -> None:
             if depth > 14 or len(found) >= 24:
                 return
@@ -350,6 +383,9 @@ class InstagramGhostScraper:
                     "is_video": bool(obj.get("is_video", False)),
                     "post_type": _post_type_of(obj),
                     "video_url": _video_url_of(obj),
+                    "is_pinned": _pinned_of(obj),
+                    "tagged_users": _tagged_of(obj),
+                    "view_count": _count_of(obj, "video_view_count", "play_count", "view_count"),
                 })
             for value in obj.values():
                 _walk(value, depth + 1)

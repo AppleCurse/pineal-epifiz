@@ -8,6 +8,12 @@ nesneler, mekânlar, eylemler, estetik.
 ``_derive_confidence`` güveni PROMPT'TAN veya sağlayıcıdan değil, indirilen
 gerçek kayıtlardan türetir — kanıtlanmayan görsel için güven üretilmez.
 
+[P1 · PostUnit] Tek ``VisualEvidence`` havuzunun yanında artık GÖRSEL BAŞINA
+etiket üretilir: ``media_labels`` her indirilen görseli kendi ``media_id`` /
+``post_id``'sine bağlar ve ``editorial | set | portrait | personal`` (aksi
+halde ``unknown``) sınıfını taşır. Etiket model YORUMUDUR; geçersiz/eksik
+etiket tahminle doldurulmaz, ``unknown`` kalır.
+
 Tüketici: ``task_executor`` (``_download_images``), ``authenticity_auditor``.
 Test: ``tests/unit/test_gateway_vision.py``.
 """
@@ -58,8 +64,54 @@ class VisualEvidence(BaseModel):
     fallback_reason: str = "not_analyzed"
     # [014] fix: her görsel için indirme provenance'ı (URL başarı/durum/sha/mime).
     image_provenance: List[Dict[str, Any]] = []
+    # [P1] Modelin görsel-başı ham yanıtı (``image`` 1-tabanlı sıra) ve buradan
+    # YEREL olarak türetilen, media_id/post_id'ye bağlı etiketler.
+    per_image: List[Dict[str, Any]] = []
+    media_labels: List[Dict[str, Any]] = []
 
     model_config = ConfigDict(extra="allow")
+
+
+def map_media_labels(
+    ok_records: List[Dict[str, Any]],
+    per_image: Any,
+    media_index: Optional[Dict[str, Dict[str, str]]] = None,
+) -> List[Dict[str, Any]]:
+    """Modelin görsel-başı yanıtını indirilen kayıtlara BİREBİR bağlar.
+
+    ``ok_records[i]`` modele ``Görsel i+1`` olarak gönderilmiştir. Yanıtta o
+    sıraya ait geçerli kategori yoksa etiket ``unknown`` olur; başka görselin
+    etiketi ödünç alınmaz. ``media_index`` (source_url → media_id/post_id)
+    verilmezse media_id URL özetinden kurulur ve post_id ``None`` kalır.
+    """
+    from agent_core.domain.post_units import VISUAL_CATEGORIES, MediaVisualLabel
+
+    by_position: Dict[int, Dict[str, Any]] = {}
+    if isinstance(per_image, list):
+        for entry in per_image:
+            if not isinstance(entry, dict):
+                continue
+            pos = entry.get("image")
+            if isinstance(pos, int) and not isinstance(pos, bool) and pos not in by_position:
+                by_position[pos] = entry
+    index = media_index or {}
+    labels: List[Dict[str, Any]] = []
+    for i, record in enumerate(ok_records):
+        url = str(record.get("source_url") or "")
+        ref = index.get(url) or {}
+        entry = by_position.get(i + 1) or {}
+        raw_cat = str(entry.get("visual_category") or "").strip().lower()
+        category = raw_cat if raw_cat in VISUAL_CATEGORIES else "unknown"
+        cues = entry.get("cues") if isinstance(entry.get("cues"), list) else []
+        labels.append(MediaVisualLabel(
+            media_id=ref.get("media_id") or f"img_{record.get('sha256') or i}",
+            post_id=ref.get("post_id"),
+            source_url=url or None,
+            visual_category=category,
+            cues=[str(c)[:60] for c in cues if isinstance(c, str) and c.strip()][:5]
+            if category != "unknown" else [],
+        ).model_dump())
+    return labels
 
 
 class VisionAnalyzer:
@@ -185,9 +237,17 @@ class VisionAnalyzer:
         rich = sum(1 for f in evidence_fields if _bears(f)) / len(evidence_fields)
         return round(0.5 * download_coverage + 0.5 * rich, 3)
 
-    async def analyze_images(self, image_urls: List[str], target_context: str = "") -> VisualEvidence:
+    async def analyze_images(
+        self,
+        image_urls: List[str],
+        target_context: str = "",
+        media_index: Optional[Dict[str, Dict[str, str]]] = None,
+    ) -> VisualEvidence:
         """
         Fotoğraf URL'lerini indirir ve Multimodal Vision modeliyle inceler.
+
+        ``media_index`` (opsiyonel): ``source_url → {media_id, post_id}``;
+        verilirse görsel-başı etiketler kendi gönderisine bağlanır.
         """
         valid_urls = [u for u in image_urls if isinstance(u, str) and u.startswith("http")][:8]
         if not valid_urls:
@@ -248,8 +308,19 @@ yalnızca gözlem alanlarını doldur:
   "environment_and_places": ["Fotoğrafların çekildiği mekanlar (ör: karanlık oda, stüdyo, orman, sahil, loş kafe vb.)"],
   "aesthetic_style": "Görsel tarz (ör: 35mm analog gren, desatüre monokrom, loş ışık, canlı minimal)",
   "activity_signals": ["Fotoğraflarda yapılan eylemler (ör: film banyosu, gece yürüyüşü, çizim, kayıt vb.)"],
-  "visual_evidence_summary": "Fotoğraflardan çıkan somut ve net 2 cümlelik görsel kanıt özeti"
+  "visual_evidence_summary": "Fotoğraflardan çıkan somut ve net 2 cümlelik görsel kanıt özeti",
+  "per_image": [
+    {{"image": 1, "visual_category": "editorial | set | portrait | personal", "cues": ["kategoriyi gösteren 1-3 somut görsel ipucu"]}}
+  ]
 }}
+
+per_image kuralları: Görseller sunuluş sırasıyla 1..{len(encoded_images)} numaralıdır; her görsel için
+EN FAZLA bir kayıt yaz. Kategoriler:
+- editorial: profesyonel çekim/dergi/kampanya/marka işi (stüdyo ışığı, retuş, styling)
+- set: çekim seti, kamera arkası, kulis, prova, sahne
+- portrait: kişinin poz verdiği portre/selfie (bağlam ikincil)
+- personal: gündelik/özel an (aile, arkadaş, ev, tatil, yemek)
+Emin değilsen o görseli YAZMA (boş bırakılan görsel "unknown" sayılır); tahmin uydurma.
 """
         try:
             image_uris = [f"data:image/jpeg;base64,{b64}" for b64 in encoded_images]
@@ -268,6 +339,7 @@ yalnızca gözlem alanlarını doldur:
             result.data_confidence = bool(ok_records) and has_evidence
             result.fallback_reason = None if result.data_confidence else "empty_vision_output"
             result.image_provenance = provenance
+            result.media_labels = map_media_labels(ok_records, result.per_image, media_index)
             return result
         except Exception as e:
             logger.warning(f"Vision analizi çalışırken hata: {e}")

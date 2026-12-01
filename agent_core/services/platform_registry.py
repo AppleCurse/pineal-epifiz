@@ -320,7 +320,19 @@ def ig_target_profile_update(ig_data: Any) -> dict:
             {"like_count": p.like_count, "comment_count": p.comment_count}
             for p in posts
         ],
+        # Video izlenme sayısı ayrı paralel listede: posts_meta anahtar kümesi
+        # [025] eşitlik kilidiyle sabittir.
+        "posts_view_counts": [getattr(p, "view_count", None) for p in posts],
         "post_types": [p.post_type or "unknown" for p in posts],
+        # [P1 · PostUnit] Gönderi kartları için AYNI hizada hafif listeler.
+        # Kartlar (`build_post_units`) bunlardan talep anında kurulur; metin
+        # ikinci kez kopyalanmaz (prompt'a tüm target_profile dökülen yerlerde
+        # token şişmesi olmasın). is_pinned None = bilgi yok (False değil).
+        "post_ids": [p.shortcode for p in posts],
+        "posts_pinned": [getattr(p, "is_pinned", None) for p in posts],
+        "posts_tagged_users": [list(getattr(p, "tagged_users", []) or []) for p in posts],
+        # Profilin BEYAN ettiği toplam gönderi sayısı (örneklem kapsamı için).
+        "total_posts_declared": getattr(ig_data, "post_count", None),
         # [P0 · DENETİM 2026-10-16] Kanıt tipi: bunlar platformdan KAZINMIŞ
         # gönderilerdir → `platform_post`. (Arama sonucu snippet'ları `posts`
         # alanına yazılmaz; `search_snippets` altında tip etiketiyle durur.)

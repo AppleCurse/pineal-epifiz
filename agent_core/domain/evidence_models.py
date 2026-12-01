@@ -132,9 +132,13 @@ class EvidenceTimeline(StrictModel):
 # [P0] Kanonik iddia (Claim) ve örneklem penceresi (SamplingWindow)
 # --------------------------------------------------------------------------- #
 
-def _claim_norm(value: str) -> str:
+def normalize_claim_text(value: str) -> str:
+    """NFKC + casefold + boşluk sadeleştirme (iddia kimliği ve eşleme için)."""
     text = unicodedata.normalize("NFKC", str(value or "")).casefold()
     return " ".join(text.split())
+
+
+_claim_norm = normalize_claim_text
 
 
 def make_claim_id(subject: str, predicate: str, value: str) -> str:

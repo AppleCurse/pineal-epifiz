@@ -82,7 +82,10 @@ from agent_core.services.llm_gateway import LLMGateway
 from agent_core.services.memory_injector import MemoryInjector
 from agent_core.services.search_engine import SearchEngine
 from agent_core.services.uncertainty_engine import UncertaintyEngine, UncertaintyReport
-from agent_core.services.upstream_findings import classify_upstream_finding
+from agent_core.services.upstream_findings import (
+    append_verification_findings,
+    classify_upstream_finding,
+)
 from agent_core.services.vision_analyzer import VisionAnalyzer
 from agent_core.shadow.shadow_executor import ShadowExecutor
 
@@ -2008,6 +2011,7 @@ class PinealExecutor:
         # Cross-agent findings are task-local executor output. Do not trust a
         # caller-supplied raw list as a typed source or prompt context.
         input_data["_upstream_findings"] = []
+        input_data["_verification_findings"] = []
         input_data.pop("message_evidence_context", None)
         input_data["forensic_evidence"] = []
         input_data["forensic_evidence_status"] = "unavailable"
@@ -2061,8 +2065,18 @@ class PinealExecutor:
             self._rack_update("vision_analyzer", "active")
             try:
                 target_bio = input_data.get("target_profile", {}).get("bio", "")
+                # [P1 · PostUnit] Her görsel kendi gönderisine (media_id/post_id) bağlanır.
+                from agent_core.domain.post_units import build_post_units
+
+                media_index = {
+                    url: {"media_id": mid, "post_id": unit.post_id}
+                    for unit in build_post_units(input_data.get("target_profile", {}))
+                    for url, mid in zip(unit.media_urls, unit.media_ids)
+                }
                 with self._capture_llm_calls(task_id, "vision_analyzer") as vision_scope:
-                    visual_ev = await self.vision_analyzer.analyze_images(raw_imgs, target_context=target_bio)
+                    visual_ev = await self.vision_analyzer.analyze_images(
+                        raw_imgs, target_context=target_bio, media_index=media_index
+                    )
                 input_data["visual_evidence"] = visual_ev.model_dump()
                 status.visual_evidence = visual_ev.model_dump()
                 status.visual_evidence["_provenance"] = self._provenance_for(
@@ -2951,6 +2965,9 @@ class PinealExecutor:
                 _core = self._finding_core(result)
                 if _core:
                     _append_upstream_finding(input_data, agent_name, _core)
+                if agent_name == "autonomous_verifier":
+                    # [P1] Doğrulayıcı kararları ayrı, iddia-düzeyi kanalda taşınır.
+                    append_verification_findings(input_data, result)
 
                 if agent_name == "resonance_calc":
                     status.resonance_score = getattr(result, "compatibility_score", None)
@@ -3328,6 +3345,8 @@ class PinealExecutor:
                 _core = self._finding_core(result)
                 if _core:
                     _append_upstream_finding(input_data, agent_name, _core)
+                if agent_name == "autonomous_verifier":
+                    append_verification_findings(input_data, result)
                 if agent_name == "pattern_interrupt":
                     # [BOSS-7] Rota çıktısı input_data'ya yazılır: ShadowExecutor
                     # aynı mesajı ikinci kez LLM'e soruyordu (görev başına 2×
