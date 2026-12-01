@@ -18,6 +18,11 @@ class EvidenceStatus(str, Enum):
     WEAK = "WEAK"
     INCONCLUSIVE = "INCONCLUSIVE"
     INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+    #: [P2] Ölçüm koştu ama örneklem istatistiksel hüküm için zayıf (ör. 439
+    #: gönderiden 12'si görüldü, sabitlenmiş aykırı gönderi var). OBSERVED DEĞİL.
+    LOW_POWER = "LOW_POWER"
+    #: [P2] Konu örneklemde GÖRÜLMEDİ — hayatta yokluğu anlamına gelmez.
+    NOT_OBSERVED_IN_SAMPLE = "NOT_OBSERVED_IN_SAMPLE"
 
 
 class WaveSample(StrictModel):

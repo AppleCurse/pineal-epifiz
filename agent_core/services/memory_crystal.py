@@ -259,6 +259,54 @@ def _iter_canonical(evidence: Any) -> Iterable[dict]:
     return out
 
 
+#: [P2 · KRİSTAL KAPISI] Kristale yalnız DOĞRULANMIŞ / GÖZLENMİŞ kayıt girer.
+#: Hafıza görevler arası yaşar ve sonraki görevlerin prompt'una geri çağrılır;
+#: çıkarım, strateji, örneklemde-görülmeme ya da doğrulanmamış iddia buraya
+#: girerse bir sonraki görevde "geçmiş bulgu" gibi okunur (kendini besleyen
+#: halüsinasyon). Bu yüzden kapı varsayılan olarak KAPALIDIR.
+_ADMIT_STATES = frozenset({"verified", "observed"})
+_REJECT_STATES = frozenset({
+    "unverified", "unknown", "contradicted", "refuted", "insufficient_data",
+    "low_power", "not_observed_in_sample", "weak", "inferred", "inference",
+    "failed", "error", "blocked", "skipped", "not_run", "unavailable",
+})
+_STATE_KEYS = ("verification_state", "verification_status", "evidence_verification_status", "status")
+_BAD_SOURCE_STATUS = frozenset({"failed", "error", "blocked", "timeout", "not_run", "unavailable"})
+
+
+def _state_of(item: dict) -> str:
+    for key in _STATE_KEYS:
+        value = item.get(key)
+        value = getattr(value, "value", value)
+        if isinstance(value, str) and value.strip():
+            return value.strip().lower()
+    return ""
+
+
+def admission_reason(item: dict) -> Optional[str]:
+    """Kayıt kristale girebilir mi? ``None`` = kabul; aksi hâlde ret sebebi."""
+    if not isinstance(item, dict):
+        return "not_a_record"
+    if item.get("data_confidence") is False:
+        return "data_confidence_false"
+    if str(item.get("source_status") or "").strip().lower() in _BAD_SOURCE_STATUS:
+        return "source_failed"
+    state = _state_of(item)
+    if state in _REJECT_STATES:
+        return f"state:{state}"
+    refs = [r for r in (item.get("provenance_refs") or item.get("source_urls") or []) if str(r).strip()]
+    epistemic = str(item.get("epistemic_type") or "").strip().lower()
+    if epistemic and epistemic != "observation":
+        return f"epistemic:{epistemic}"
+    if state in _ADMIT_STATES:
+        return None if (refs or state == "verified" or epistemic == "observation") else "observed_without_source"
+    if epistemic == "observation" and not refs:
+        return "observation_without_source"
+    if not refs:
+        return "unsourced"
+    return None
+
+
 def _fragment_of(target: str, task_id: str, item: dict) -> Optional[MemoryFragment]:
     """Kanıt kaydından hatıra üretir. İçerik yoksa hatıra DA uydurulmaz."""
     content = str(item.get("content") or item.get("value") or "").strip()
@@ -346,7 +394,11 @@ def crystallize(
 
     by_id: Dict[str, MemoryFragment] = {f.fragment_id: f for f in crystal.fragments}
     added = 0
+    refused = 0
     for item in _iter_canonical(evidence):
+        if admission_reason(item) is not None:
+            refused += 1
+            continue
         fragment = _fragment_of(slug, task_id, item)
         if fragment is None:
             continue
@@ -385,6 +437,7 @@ def crystallize(
     total = len(fragments)
     crystal.machine_note = (
         f"KRİSTAL: {total} hatıra · {len(crystal.tasks)} görev · +{added} yeni · "
+        f"{refused} doğrulanmamış/gözlenmemiş kayıt reddedildi · "
         f"en sık: {', '.join(list(crystal.entity_counts)[:3]) or '—'}"
     )
     try:

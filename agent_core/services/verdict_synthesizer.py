@@ -12,13 +12,23 @@ cevaplanmalıdır. Bu modül HERHANGİ BİR LLM ÇAĞRISI YAPMAZ:
 - toplam bütçe: 2000 karakter (deterministik tavan);
 - kanıt yoksa dürüst "(kanıt kaydı yok)" satırı — uydurma HÜKÜM ÜRETİLMEZ.
 
+[P2 · SENTEZ AYRIMI] İki aşama birbirinden ayrıldı:
+
+1. ``build_evidence_digest()`` — yalnız KANIT: her kayıt kararlı bir
+   ``evidence_id`` alır (zincirdeki ``evidence_id`` ya da ``E<n>``), karar
+   dışı çıktılar ``decision_eligible=False`` ile işaretlenir.
+2. ``build_synthesis_decision()`` — SENTEZ: her cümle ZORUNLU olarak
+   ``evidence_ids`` taşır; kimliksiz, bilinmeyen kimlikli ya da karar dışı
+   kanıta dayanan cümle REDDEDİLİR (sessizce yutulmaz, gerekçesiyle listelenir).
+
 Çıktı Aspasia persona'sına "HÜKÜM BELGESİ" bloğu olarak verilir; persona
 onu doğal dile çevirir, tıbbi/hukuki yoruma dönüştürmesi prompt'ta yasaklıdır.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, List, Optional
+from typing import Any, Iterable, List, Optional, Sequence
 
 _CLAIM_LIMIT = 280
 _TOTAL_BUDGET = 2000
@@ -140,51 +150,208 @@ def _blocked_channels(snap: Any) -> List[dict[str, Any]]:
     return out
 
 
-def build_verdict_digest(room_state: Any) -> str:
-    """Oda durumundan son görevin hüküm belgesini derler (deterministik)."""
+@dataclass(frozen=True)
+class DigestEntry:
+    """Tek bir kanıt kaydının deterministik özeti (sentez değil)."""
+
+    evidence_id: str
+    agent: str
+    evidence_type: str
+    core: str
+    decision_eligible: bool
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class EvidenceDigest:
+    """[P2] Kanıt özeti — sentezden ayrı, kimlikli kayıtlar."""
+
+    task_id: str
+    status: str
+    entries: tuple[DigestEntry, ...] = ()
+    blocked_channels: tuple[dict[str, Any], ...] = ()
+
+    def by_id(self) -> dict[str, DigestEntry]:
+        return {entry.evidence_id: entry for entry in self.entries}
+
+    @property
+    def eligible_ids(self) -> frozenset[str]:
+        return frozenset(e.evidence_id for e in self.entries if e.decision_eligible)
+
+
+@dataclass(frozen=True)
+class SynthesisSentence:
+    text: str
+    evidence_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RejectedSentence:
+    text: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class SynthesisDecision:
+    """[P2] Sentez kararı: yalnız kanıt kimliğiyle bağlanmış cümleler kabul edilir."""
+
+    task_id: str
+    accepted: tuple[SynthesisSentence, ...] = ()
+    rejected: tuple[RejectedSentence, ...] = ()
+
+    @property
+    def has_verdict(self) -> bool:
+        return bool(self.accepted)
+
+    @property
+    def cited_evidence_ids(self) -> frozenset[str]:
+        return frozenset(i for s in self.accepted for i in s.evidence_ids)
+
+
+def _entry_id(entry: dict[str, Any], index: int, seen: set[str]) -> str:
+    raw = entry.get("evidence_id")
+    candidate = str(raw).strip()[:64] if isinstance(raw, str) and raw.strip() else f"E{index + 1}"
+    if candidate in seen:
+        candidate = f"{candidate}#{index + 1}"
+    seen.add(candidate)
+    return candidate
+
+
+def build_evidence_digest(room_state: Any) -> Optional[EvidenceDigest]:
+    """Oda durumundan odaktaki görevin KANIT özetini çıkarır (sentez yok)."""
     if not isinstance(room_state, dict):
-        return ""
+        return None
     active = room_state.get("active_tasks")
     if not isinstance(active, dict) or not active:
-        return ""
+        return None
     task_id, snap = _select_task(room_state, active)
     status = getattr(snap, "status", None)
     status_value = getattr(status, "value", status)
 
-    lines: List[str] = []
+    entries: List[DigestEntry] = []
+    seen: set[str] = set()
     evidence = getattr(snap, "evidence_chain", None) or []
-    for entry in evidence:
+    for index, entry in enumerate(evidence):
         if not isinstance(entry, dict):
             continue
-        agent = str(entry.get("agent", "?"))[:40]
-        etype = str(entry.get("evidence_type", "agent_output"))[:24]
         result = entry.get("result")
         core = _core(result)
-        line = f"- [{agent}/{etype}]"
-        if core:
-            line += ": " + core
-        else:
-            note = _non_decision_note(result)
-            if note:
-                line += " " + note
-        lines.append(line)
-        if len(lines) >= _MAX_LINES:
+        entries.append(
+            DigestEntry(
+                evidence_id=_entry_id(entry, index, seen),
+                agent=str(entry.get("agent", "?"))[:40],
+                evidence_type=str(entry.get("evidence_type", "agent_output"))[:24],
+                core=core,
+                decision_eligible=bool(core),
+                note="" if core else _non_decision_note(result),
+            )
+        )
+        if len(entries) >= _MAX_LINES:
             break
+    return EvidenceDigest(
+        task_id=str(task_id),
+        status=str(status_value),
+        entries=tuple(entries),
+        blocked_channels=tuple(_blocked_channels(snap)),
+    )
 
-    header = f"GÖREV {task_id} — DURUM: {status_value}"
+
+def _sentence_parts(item: Any) -> tuple[str, Any]:
+    if isinstance(item, SynthesisSentence):
+        return item.text, item.evidence_ids
+    if isinstance(item, dict):
+        return str(item.get("text") or ""), item.get("evidence_ids")
+    return str(getattr(item, "text", "") or ""), getattr(item, "evidence_ids", None)
+
+
+def build_synthesis_decision(
+    digest: Optional[EvidenceDigest],
+    sentences: Optional[Iterable[Any]] = None,
+) -> SynthesisDecision:
+    """[P2] Sentez cümlelerini kanıt kimliklerine karşı denetler.
+
+    ``sentences`` verilmezse deterministik varsayılan: karar-uygun her kanıt
+    kaydı için tek cümle (çekirdek metin + kendi kimliği). Verilirse her cümle
+    ``evidence_ids`` taşımak ZORUNDADIR ve kimliklerin TAMAMI özetteki karar-
+    uygun kayıtlara çözümlenmelidir; aksi hâlde cümle reddedilir.
+    """
+    if digest is None:
+        return SynthesisDecision(task_id="")
+    if sentences is None:
+        sentences = [
+            SynthesisSentence(text=e.core, evidence_ids=(e.evidence_id,))
+            for e in digest.entries
+            if e.decision_eligible
+        ]
+    known = digest.by_id()
+    accepted: List[SynthesisSentence] = []
+    rejected: List[RejectedSentence] = []
+    for item in sentences:
+        text, raw_ids = _sentence_parts(item)
+        text = text.strip()[:_CLAIM_LIMIT]
+        if not text:
+            continue
+        if isinstance(raw_ids, str) or not isinstance(raw_ids, (list, tuple, set, frozenset)):
+            ids: Sequence[str] = ()
+        else:
+            ids = tuple(dict.fromkeys(str(i).strip() for i in raw_ids if str(i).strip()))
+        if not ids:
+            rejected.append(RejectedSentence(text, "missing_evidence_ids"))
+            continue
+        unknown = [i for i in ids if i not in known]
+        if unknown:
+            rejected.append(RejectedSentence(text, "unknown_evidence_id:" + ",".join(unknown)))
+            continue
+        ineligible = [i for i in ids if not known[i].decision_eligible]
+        if ineligible:
+            rejected.append(RejectedSentence(text, "non_decision_evidence:" + ",".join(ineligible)))
+            continue
+        accepted.append(SynthesisSentence(text=text, evidence_ids=tuple(ids)))
+    return SynthesisDecision(task_id=digest.task_id, accepted=tuple(accepted), rejected=tuple(rejected))
+
+
+def render_verdict(digest: EvidenceDigest, decision: SynthesisDecision) -> str:
+    """Kanıt özeti + sentez kararını Aspasia bloğu olarak yazar (2000 karakter tavanı)."""
+    lines: List[str] = []
+    for entry in digest.entries:
+        line = f"- [{entry.agent}/{entry.evidence_type}] #{entry.evidence_id}"
+        if entry.core:
+            line += ": " + entry.core
+        elif entry.note:
+            line += " " + entry.note
+        lines.append(line)
+
+    header = f"GÖREV {digest.task_id} — DURUM: {digest.status}"
     body = "\n".join(lines) if lines else "- (kanıt kaydı yok — hiçbir ajan kanıt üretmedi)"
 
     # [P0 · DENETİM 2026-10-16] Hüküm belgesi KOŞMAYAN kanalları da listeler.
     # Aksi hâlde "kanıt yok" ile "kanal hiç çalışmadı" ayrımı belgede kaybolur
     # ve hüküm, eksik veriyi varmış gibi okunur.
-    blocked = _blocked_channels(snap)
-    if blocked:
+    if digest.blocked_channels:
         body += "\nKOŞMAYAN KANALLAR:"
-        for row in blocked:
+        for row in digest.blocked_channels:
             body += (
                 f"\n- [{row.get('channel', '?')}] {row.get('status', 'not_run')}"
                 f" · {row.get('reason') or 'sebep yok'}"
             )
 
-    digest = header + "\n" + body
-    return digest[:_TOTAL_BUDGET]
+    if decision.has_verdict:
+        cited = ", ".join(sorted(decision.cited_evidence_ids))
+        body += f"\nSENTEZ: {len(decision.accepted)} cümle, kanıt kimlikleri: {cited}"
+    else:
+        body += "\nSENTEZ: hüküm yok — karar-uygun kanıt kimliği yok."
+    if decision.rejected:
+        body += f"\nREDDEDİLEN CÜMLE: {len(decision.rejected)} (kanıt kimliği eksik/geçersiz)"
+
+    return (header + "\n" + body)[:_TOTAL_BUDGET]
+
+
+def build_verdict_digest(room_state: Any) -> str:
+    """Oda durumundan son görevin hüküm belgesini derler (deterministik).
+
+    Geriye dönük uyumlu sarmalayıcı: kanıt özeti → sentez kararı → metin.
+    """
+    digest = build_evidence_digest(room_state)
+    if digest is None:
+        return ""
+    return render_verdict(digest, build_synthesis_decision(digest))

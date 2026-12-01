@@ -69,7 +69,17 @@ class KeyEngine:
                     source_pillars=["pulse"],
                 )
             )
-        active = sum(x.status in (EvidenceStatus.OBSERVED, EvidenceStatus.WEAK) for x in reports)
+        # [P2] LOW_POWER / NOT_OBSERVED_IN_SAMPLE ölçüm KOŞTU demektir (kapsama
+        # sayılır); güven/OBSERVED terfisi ayrıca engellenir.
+        active = sum(
+            x.status in (
+                EvidenceStatus.OBSERVED,
+                EvidenceStatus.WEAK,
+                EvidenceStatus.LOW_POWER,
+                EvidenceStatus.NOT_OBSERVED_IN_SAMPLE,
+            )
+            for x in reports
+        )
         conf = active / 6
         summary = {
             k: x.machine_note or x.status.value

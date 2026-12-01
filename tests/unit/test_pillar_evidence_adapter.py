@@ -262,7 +262,10 @@ def test_void_scope_discloses_interest_metadata_used_for_prior_adjustment():
         _bundle(),
         target_profile={"interests": ["family"]},
     )
-    absence = next(item for item in items if item.epistemic_type == "absence")
+    absence = next(
+        item for item in items
+        if item.epistemic_type == "absence" and item.source_engine == "void_engine"
+    )
 
     assert absence.scope["interest_metadata_available"] is True
     assert "optionally boosted" in absence.scope["comparison_basis"]
