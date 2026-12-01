@@ -58,9 +58,31 @@ class TargetPsycheProfiler:
         corpus_items = extract_public_text(target)
         posts_text = render_corpus_block(
             corpus_items,
-            limit=10,
+            limit=14,
             empty_text="Gönderi metni bulunamadı.",
         )
+        # [P1] Çok-modlu PostUnit kartları (tarih, sabitleme, etkileşim, mention,
+        # konu vs keşfet etiketleri, kare bazlı görsel rol) mevcutsa zenginleştir.
+        from agent_core.services.post_units import (
+            build_post_units,
+            build_sampling_window,
+            render_post_units_for_prompt,
+        )
+
+        units = build_post_units(target, visual_evidence)
+        if units:
+            window = build_sampling_window(target)
+            unit_cards = render_post_units_for_prompt(units, window, limit=16)
+            snippet_only = [
+                item for item in corpus_items if item.evidence_type != "platform_post"
+            ]
+            snippet_block = (
+                "\n\nAçık Kaynak / Web Arama Kesitleri (hedefin kendi gönderisi DEĞİLDİR):\n"
+                + render_corpus_block(snippet_only, limit=8, empty_text="")
+                if snippet_only
+                else ""
+            )
+            posts_text = unit_cards + snippet_block
         upstream_block = upstream_findings_block(payload)
         return bio, posts_text, visual_evidence, upstream_block, target
 

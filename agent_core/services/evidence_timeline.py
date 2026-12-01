@@ -61,6 +61,11 @@ def _entry(item: EvidenceItem) -> EvidenceTimelineEntry:
                 "Agent interpretation; unverified and not an observed event or established cause."
             )
     epistemic_note = tier2_note or _EPISTEMIC_NOTES[item.epistemic_type]
+    provenance_refs = [ref for ref in item.provenance_refs if isinstance(ref, str) and ref.strip()]
+    provenance_grounded = bool(provenance_refs) and (
+        scope.get("item_provenance") != "not_provided_by_agent_output"
+        and scope.get("unreferenced_agent_assertion") is not True
+    )
     return EvidenceTimelineEntry(
         evidence_id=item.evidence_id,
         timeline_at=timeline_at,
@@ -75,6 +80,8 @@ def _entry(item: EvidenceItem) -> EvidenceTimelineEntry:
         observed_at=item.observed_at,
         window_start=item.window_start,
         window_end=item.window_end,
+        confidence=item.confidence,
+        provenance_grounded=provenance_grounded,
         source_metrics=item.source_metrics,
     )
 

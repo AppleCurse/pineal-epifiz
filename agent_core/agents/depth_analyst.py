@@ -72,7 +72,7 @@ class DepthAnalyst:
         bio_claims = []
         raw_claims = raw.get("verifications")
         raw_claims = raw_claims if isinstance(raw_claims, list) else []
-        for item in raw_claims:
+        for item in raw_claims[:25]:
             if not isinstance(item, dict):
                 continue
             origin = item.get("claim_origin")
@@ -80,15 +80,21 @@ class DepthAnalyst:
             if origin != "bio_extracted" and not is_open_web:
                 continue
             status = item.get("truth_status")
-            bio_claims.append({
+            entry: Dict[str, Any] = {
                 "claim_id": item.get("claim_id"),
                 "claim_origin": origin or "open_web_complementary",
                 "claim_text": str(item.get("claim_text") or "")[:300],
                 "truth_status": status if isinstance(status, str) and status in allowed_statuses else "BİLİNMİYOR",
                 "evidence_url": str(item.get("evidence_url") or "")[:300],
-                "evidence_quote": str(item.get("evidence_quote") or item.get("contradiction_detail") or "")[:500],
+                # Epistemik kural: evidence_quote YALNIZ kaynaktan birebir alıntı taşır;
+                # contradiction_detail asla sahte alıntı olarak buraya sızdırılmaz.
+                "evidence_quote": str(item.get("evidence_quote") or "")[:500],
                 "direct_refutation_confirmed": item.get("direct_refutation_confirmed") is True,
-            })
+            }
+            contradiction_detail = str(item.get("contradiction_detail") or "").strip()
+            if contradiction_detail:
+                entry["contradiction_detail"] = contradiction_detail[:350]
+            bio_claims.append(entry)
 
         internal_checks = []
         raw_checks = raw.get("canonical_observation_checks")

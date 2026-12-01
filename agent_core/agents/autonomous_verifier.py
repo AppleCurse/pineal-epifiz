@@ -140,6 +140,7 @@ def claim_support_ratio(claim_text: str, source_text: str) -> float:
 class Claim(BaseModel):
     claim_text: str
     category: str = "genel"
+    source_ref: str = "target_profile.bio"
 
 
 class VerificationResult(BaseModel):
@@ -483,13 +484,18 @@ class AutonomousVerifier:
         return "clm_" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
 
     @classmethod
-    def _bio_claim_fields(cls, claim_text: str) -> dict:
+    def _bio_claim_fields(cls, claim_text: str, *, extra_source_refs: Optional[List[str]] = None) -> dict:
+        refs = ["target_profile.bio"]
+        if extra_source_refs:
+            for ref in extra_source_refs:
+                if ref and ref not in refs:
+                    refs.append(ref)
         return {
             "claim_id": cls._stable_claim_id(
                 "bio_extracted", "target_profile.bio", claim_text
             ),
             "claim_origin": "bio_extracted",
-            "claim_source_refs": ["target_profile.bio"],
+            "claim_source_refs": refs,
         }
 
     @staticmethod
@@ -666,8 +672,11 @@ class AutonomousVerifier:
     async def _verify_bio_claims(self, input_data: Dict, memory, llm_gateway) -> VerifierReport:
         target_profile = input_data.get('target_profile', {})
         bio = target_profile.get('bio', '')
+        raw_declared_category = str(
+            target_profile.get('category') or target_profile.get('category_name') or ''
+        ).strip()
 
-        if not bio:
+        if not bio and not raw_declared_category:
             return VerifierReport(
                 verifications=[],
                 overall_authenticity_score=0.0,
@@ -719,10 +728,13 @@ class AutonomousVerifier:
             return re.sub(r"\s+", " ", cleaned)
 
         try:
-            claim_data = await llm_gateway.query_json_chain(
-                claim_prompt, ClaimList, task="fast", agent_name="autonomous_verifier_extract"
-            )
-            claims_list = list(claim_data.claims) if hasattr(claim_data, "claims") else []
+            if bio.strip():
+                claim_data = await llm_gateway.query_json_chain(
+                    claim_prompt, ClaimList, task="fast", agent_name="autonomous_verifier_extract"
+                )
+                claims_list = list(claim_data.claims) if hasattr(claim_data, "claims") else []
+            else:
+                claims_list = []
         except Exception:
             claims_list = []
 
@@ -730,7 +742,9 @@ class AutonomousVerifier:
         # veya target_profile["category"]) varsa ve LLM çıkarımı bunu atladıysa,
         # iddiayı deterministik olarak doğrulama listesine ekle.
         if llm_gateway is not None:
-            declared_cat = str(target_profile.get("category") or "").strip()
+            declared_cat = str(
+                target_profile.get("category") or target_profile.get("category_name") or ""
+            ).strip()
             if not declared_cat:
                 cat_m = re.search(r"(?:^|\n)\s*Kategori\s*:\s*([^\n|]+)", bio, re.IGNORECASE)
                 if cat_m:
@@ -739,7 +753,14 @@ class AutonomousVerifier:
             if declared_cat and declared_cat.lower() not in {"none", "null", "unknown"}:
                 existing_canon = " ".join(_canonical_token(c.claim_text) for c in claims_list)
                 if _canonical_token(declared_cat) and _canonical_token(declared_cat) not in existing_canon:
-                    claims_list.insert(0, Claim(claim_text=declared_cat, category="meslek"))
+                    claims_list.insert(
+                        0,
+                        Claim(
+                            claim_text=declared_cat,
+                            category="meslek",
+                            source_ref="target_profile.category",
+                        ),
+                    )
 
         if not claims_list:
             # Tamamlayıcı açık web araştırması: biyografi kısa/sembolik veya gönderi
@@ -794,7 +815,12 @@ class AutonomousVerifier:
         rules: set = set()
         accounting = {"cast": 0, "counted": 0, "voided_by_gate": 0, "invalid": 0, "seat_errors": 0}
         for claim in claims_list:
-            claim_fields = self._bio_claim_fields(claim.claim_text)
+            extra_refs = (
+                [claim.source_ref]
+                if getattr(claim, "source_ref", "target_profile.bio") != "target_profile.bio"
+                else None
+            )
+            claim_fields = self._bio_claim_fields(claim.claim_text, extra_source_refs=extra_refs)
             query = claim.claim_text
             clean_name = _sanitize_identity(target_profile.get("name", ""))
             username = (target_profile.get("username", "") or "").strip()

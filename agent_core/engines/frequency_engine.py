@@ -35,21 +35,39 @@ def parse_timestamp(v: Any):
 
 
 def extract_post_series(data):
+    from agent_core.services.post_units import detect_pinned_indices
+
     p = data.get("target_profile") or {}
     posts = p.get("posts") or []
     times = p.get("post_times") or []
     meta = p.get("posts_meta") or []
-    out = []
-    for i in range(max(len(posts), len(times), len(meta))):
+    raw_pinned = p.get("pinned_flags") if isinstance(p.get("pinned_flags"), list) else None
+
+    total_len = max(len(posts), len(times), len(meta))
+    parsed_times = []
+    for i in range(total_len):
         x = posts[i] if i < len(posts) else ""
-        text = x if isinstance(x, str) else str(x.get("text") or x.get("caption") or "")
         m = meta[i] if i < len(meta) and isinstance(meta[i], dict) else {}
         ts = (
             parse_timestamp(times[i] if i < len(times) else None)
             or (parse_timestamp(x.get("created_at") or x.get("timestamp")) if isinstance(x, dict) else None)
             or parse_timestamp(m.get("created_at") or m.get("timestamp"))
         )
+        parsed_times.append(ts)
+
+    pinned_indices = detect_pinned_indices(parsed_times, raw_pinned)
+    dated_total = sum(1 for ts in parsed_times if ts is not None)
+    isolate_pinned = bool(pinned_indices) and (dated_total - len(pinned_indices)) >= 4
+
+    out = []
+    for i in range(total_len):
+        if isolate_pinned and i in pinned_indices:
+            continue
+        ts = parsed_times[i]
         if ts:
+            x = posts[i] if i < len(posts) else ""
+            text = x if isinstance(x, str) else str(x.get("text") or x.get("caption") or "")
+            m = meta[i] if i < len(meta) and isinstance(meta[i], dict) else {}
             out.append(
                 (
                     ts,

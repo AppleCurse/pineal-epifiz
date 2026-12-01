@@ -307,11 +307,23 @@ def ig_target_profile_update(ig_data: Any) -> dict:
       ([025] esitlik kilidi); tur bilgisi bu yeni paralel listeden akar.
     - following=None "ölçülmedi" demektir; 0 ölçümdür, birbirine karışmaz.
     """
+    from agent_core.services.post_units import build_post_units, build_sampling_window
+
     posts = ig_data.posts or []
-    return {
+    bio_text = ig_data.biography or ""
+    declared_cat = str(getattr(ig_data, "category_name", None) or "").strip()
+    if not declared_cat and bio_text:
+        cat_match = re.search(r"(?:^|\n)\s*Kategori\s*:\s*([^\n|]+)", bio_text, re.IGNORECASE)
+        if cat_match:
+            declared_cat = cat_match.group(1).strip()
+
+    profile = {
         "username": "@" + ig_data.username,
         "name": (getattr(ig_data, "full_name", None) or "").strip(),
-        "bio": ig_data.biography or "",
+        "bio": bio_text,
+        "category": declared_cat,
+        "post_count": getattr(ig_data, "post_count", None),
+        "post_ids": [p.shortcode for p in posts],
         "posts": [p.caption or "" for p in posts],
         # Zaman damgası yoksa "" (None değil): str() ile "None" metnine
         # dönüşüp quote_guard source'larına sızmasın.
@@ -337,11 +349,14 @@ def ig_target_profile_update(ig_data: Any) -> dict:
         # verilir (task_executor). Profil olmayan adres (haber/video) elenir.
         "external_urls": list(getattr(ig_data, "external_urls", []) or []),
         "detected_urls": detected_profile_urls(
-            ig_data.biography or "",
+            bio_text,
             extra=list(getattr(ig_data, "external_urls", []) or []),
         ),
         "platform": "instagram",
     }
+    profile["sampling_window"] = build_sampling_window(profile).model_dump(mode="json")
+    profile["post_units"] = [u.model_dump(mode="json") for u in build_post_units(profile)]
+    return profile
 
 
 async def scrape_instagram(

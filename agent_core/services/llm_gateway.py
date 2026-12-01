@@ -1128,9 +1128,11 @@ class LLMGateway:
         self.circuit_opened_at = 0.0
         self.live_unlocked = False
         self.total_cost = 0.0
-        # P2-MALİYET: kümülatif harcama ve sert üst limit
+        # P2-MALİYET: kümülatif harcama ve sert üst limit + çağrı başına tavan
         self.spend_usd = 0.0
         self.spend_cap_usd = self._env_float("OPENROUTER_MAX_SPEND_USD", 0.0)
+        self.max_call_cost_usd = self._env_float("PINEAL_MAX_CALL_COST_USD", 1.25)
+        self.max_prompt_bytes = max(4096, int(self._env_float("PINEAL_MAX_PROMPT_BYTES", 320000)))
         self.max_output_tokens = max(1, int(self._env_float("OPENROUTER_MAX_OUTPUT_TOKENS", 4096)))
         self.image_token_reserve = max(0, int(self._env_float("OPENROUTER_IMAGE_TOKEN_RESERVE", 8192)))
         self._budget_lock = threading.Lock()
@@ -1381,9 +1383,22 @@ class LLMGateway:
         prompt_tokens = len(encoded) + 64 + self.image_token_reserve * image_parts
         return (prompt_tokens * rates["in"] + max_tokens * rates["out"]) / 1_000_000.0
 
+    def _enforce_prompt_ceiling(self, prompt_bytes: int) -> None:
+        """Fail closed before network dispatch when an input payload exceeds ceiling."""
+        if self.max_prompt_bytes > 0 and prompt_bytes > self.max_prompt_bytes:
+            raise SpendCapExceeded(
+                f"PINEAL_PROMPT_CEILING_EXCEEDED: prompt_bytes={prompt_bytes} "
+                f"exceeds max_prompt_bytes={self.max_prompt_bytes} (PINEAL_MAX_PROMPT_BYTES)."
+            )
+
     def _reserve_budget(self, call_id: str, amount: float) -> None:
         """Atomically reserve worst-case cost before any paid provider call."""
         with self._budget_lock:
+            if self.max_call_cost_usd > 0 and amount > self.max_call_cost_usd:
+                raise SpendCapExceeded(
+                    f"PINEAL_CALL_COST_CEILING_EXCEEDED: single_call_reserved=${amount:.6f} "
+                    f"exceeds max_call_cost_usd=${self.max_call_cost_usd:.6f} (PINEAL_MAX_CALL_COST_USD)."
+                )
             projected = self.spend_usd + self._reserved_spend_usd + amount
             if self.spend_cap_usd > 0 and projected > self.spend_cap_usd:
                 raise SpendCapExceeded(self._cap_message_locked(projected=projected))
@@ -1450,6 +1465,8 @@ class LLMGateway:
                 "spend_usd": self.spend_usd,
                 "reserved_usd": self._reserved_spend_usd,
                 "cap_usd": self.spend_cap_usd,
+                "max_call_cost_usd": self.max_call_cost_usd,
+                "max_prompt_bytes": self.max_prompt_bytes,
                 "active_reservations": len(self._budget_reservations),
             }
 
@@ -2569,6 +2586,14 @@ class LLMGateway:
             or (getattr(route, "agent_name", None) if route else None)
         )
         compressed_prompt = self._apply_rtk_compression(prompt, task=task_hint, agent_name=agent_hint)
+        prompt_bytes_total = len(compressed_prompt.encode("utf-8")) + len(
+            (system_prompt or "").encode("utf-8")
+        )
+        try:
+            self._enforce_prompt_ceiling(prompt_bytes_total)
+        except SpendCapExceeded:
+            log_call(error="PINEAL_PROMPT_CEILING_EXCEEDED")
+            raise
 
         messages = []
         if system_prompt:
@@ -3044,6 +3069,15 @@ class LLMGateway:
                 log_call(error="LLM_KEY_MISSING")
                 raise RuntimeError("LLM_KEY_MISSING")
             target_client = self.client
+
+        payload_bytes_total = len(
+            json.dumps(request_payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        )
+        try:
+            self._enforce_prompt_ceiling(payload_bytes_total)
+        except SpendCapExceeded:
+            log_call(error="PINEAL_PROMPT_CEILING_EXCEEDED")
+            raise
 
         budget_reserved = False
         if not is_local_request:

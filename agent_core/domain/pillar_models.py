@@ -15,6 +15,8 @@ class StrictModel(BaseModel):
 
 class EvidenceStatus(str, Enum):
     OBSERVED = "OBSERVED"
+    NOT_OBSERVED_IN_SAMPLE = "NOT_OBSERVED_IN_SAMPLE"
+    LOW_POWER = "LOW_POWER"
     WEAK = "WEAK"
     INCONCLUSIVE = "INCONCLUSIVE"
     INSUFFICIENT_DATA = "INSUFFICIENT_DATA"

@@ -58,6 +58,9 @@ class VisualEvidence(BaseModel):
     fallback_reason: str = "not_analyzed"
     # [014] fix: her görsel için indirme provenance'ı (URL başarı/durum/sha/mime).
     image_provenance: List[Dict[str, Any]] = []
+    # [P1] Görsel <-> post bağını koruyan kare bazlı rol değerlendirmesi
+    # (editorial | set | portrait | personal | promotional | unknown).
+    post_visual_items: List[Dict[str, Any]] = []
 
     model_config = ConfigDict(extra="allow")
 
@@ -248,7 +251,10 @@ yalnızca gözlem alanlarını doldur:
   "environment_and_places": ["Fotoğrafların çekildiği mekanlar (ör: karanlık oda, stüdyo, orman, sahil, loş kafe vb.)"],
   "aesthetic_style": "Görsel tarz (ör: 35mm analog gren, desatüre monokrom, loş ışık, canlı minimal)",
   "activity_signals": ["Fotoğraflarda yapılan eylemler (ör: film banyosu, gece yürüyüşü, çizim, kayıt vb.)"],
-  "visual_evidence_summary": "Fotoğraflardan çıkan somut ve net 2 cümlelik görsel kanıt özeti"
+  "visual_evidence_summary": "Fotoğraflardan çıkan somut ve net 2 cümlelik görsel kanıt özeti",
+  "post_visual_items": [
+    {{"image_index": 0, "visual_role": "editorial|set|portrait|personal|promotional", "summary": "Bu karede görünen somut sahne/rol özeti"}}
+  ]
 }}
 """
         try:
@@ -268,6 +274,20 @@ yalnızca gözlem alanlarını doldur:
             result.data_confidence = bool(ok_records) and has_evidence
             result.fallback_reason = None if result.data_confidence else "empty_vision_output"
             result.image_provenance = provenance
+            # [P1] Her kareyi indirilen gerçek kaynak URL'ine deterministik olarak bağla
+            normalized_items: List[Dict[str, Any]] = []
+            for idx, item in enumerate(list(result.post_visual_items or [])):
+                if not isinstance(item, dict):
+                    continue
+                img_idx = item.get("image_index") if isinstance(item.get("image_index"), int) else idx
+                src_url = ok_records[img_idx]["source_url"] if 0 <= img_idx < len(ok_records) else ""
+                normalized_items.append({
+                    "image_index": img_idx,
+                    "source_url": src_url,
+                    "visual_role": str(item.get("visual_role") or "unknown").strip().lower(),
+                    "summary": str(item.get("summary") or "").strip()[:240],
+                })
+            result.post_visual_items = normalized_items
             return result
         except Exception as e:
             logger.warning(f"Vision analizi çalışırken hata: {e}")

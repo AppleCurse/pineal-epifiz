@@ -1,11 +1,17 @@
-"""VOID negative-space engine."""
+"""VOID negative-space engine — Turkish agglutinative morphology & negation aware."""
 
 import asyncio
 import re
 
 import numpy as np
 
-from agent_core.domain.pillar_models import AbsenceHypothesis, EvidenceStatus, VoidReport, VoidSignal
+from agent_core.domain.pillar_models import (
+    AbsenceHypothesis,
+    EvidenceStatus,
+    VoidReport,
+    VoidSignal,
+)
+from agent_core.services.post_units import split_caption_and_hashtags
 
 CATEGORY_LEXICON = {
     "politics": {"cues": {"siyaset", "seçim", "politics", "vote"}, "baseline": 0.18},
@@ -20,15 +26,81 @@ CATEGORY_LEXICON = {
     "conflict": {"cues": {"kavga", "fight", "tartışma"}, "baseline": 0.1},
 }
 
+#: Türkçe sondan eklemeli kök önekleri (örn. aile -> ailem, ailemle, ailemizde;
+#: sevgili -> sevgilim, sevgilimle; kariyer -> kariyerim, kariyerimde).
+#: Kısa kökler ('iş', 'din') yalancı eşleşme üretmemesi için tam çekim listesiyle tutulur.
+_TURKISH_STEM_PREFIXES = {
+    "politics": ("siyaset", "siyasi", "seçim", "secim", "meclis", "demokrasi"),
+    "religion": ("inanç", "inanc", "dua", "ibadet", "şükür", "sukur", "dini"),
+    "family": ("aile", "anne", "baba", "kardeş", "kardes", "oğul", "oglum", "kızım", "kizim", "evlat"),
+    "romance": ("aşk", "askim", "sevgili", "nişanlı", "nisanli", "evlilik", "eşim", "esim"),
+    "career": (
+        "kariyer", "ofis", "meslek", "proje", "sahne", "çekim", "cekim",
+        "tiyatro", "oyuncu", "toplantı", "toplanti",
+    ),
+    "money": ("para", "yatırım", "yatirim", "finans", "ekonomi", "maaş", "maas", "kazanç"),
+    "health": ("sağlık", "saglik", "spor", "antrenman", "uyku", "terapi", "koşu", "kosu", "egzersiz"),
+    "art_creation": (
+        "sanat", "müzik", "muzik", "tasarım", "tasarim", "fotoğraf", "fotograf",
+        "resim", "sergi", "sinema", "edebiyat", "şiir",
+    ),
+    "travel": ("seyahat", "tatil", "yolculuk", "gezi", "havaliman", "uçuş", "ucus"),
+    "conflict": ("kavga", "tartışma", "tartisma", "itiraz", "öfke", "ofke", "çatışma"),
+}
+
+_SHORT_INFLECTED_EXACT = {
+    "career": frozenset({
+        "iş", "işim", "işimde", "işimiz", "işler", "işten", "işe", "işte", "set", "sette",
+    }),
+    "religion": frozenset({"din", "dinim", "dinde"}),
+}
+
+_NEGATION_MARKERS = frozenset({
+    "yok", "değil", "degil", "konuşmam", "konusmam", "girmem",
+    "sevmem", "ilgilenmem", "istemiyorum", "uzak", "asla",
+})
+
 
 def _presence(corpus, cues):
-    # `cues` bir küme: yineleme sırası hash tohumuna bağlıdır. Sıralı liste
-    # deterministik çıktı garantisi verir (7 motor deterministik diye beyan
-    # ediliyor; [RÖNTGEN 2026-09-23]).
+    """Exact token-boundary presence matcher (preserved deterministic contract)."""
     counts = {c: len(re.findall(rf"(?<!\w){re.escape(c)}(?!\w)", corpus, flags=re.IGNORECASE)) for c in cues}
     hits = sorted(c for c, count in counts.items() if count)
     n = sum(counts[c] for c in hits)
     return float(1 - np.exp(-0.45 * n)), n, hits[:8]
+
+
+def _morphological_presence(corpus: str, category: str, cues: set[str]) -> tuple[float, int, list[str], int]:
+    """Turkish agglutinative stem/suffix + negation-window aware topic presence."""
+    words = re.findall(r"[^\W\d_]+", str(corpus or "").lower(), flags=re.UNICODE)
+    if not words:
+        return 0.0, 0, [], 0
+
+    exact_cues = {c.lower() for c in cues} | set(_SHORT_INFLECTED_EXACT.get(category, ()))
+    prefixes = _TURKISH_STEM_PREFIXES.get(category, ())
+
+    hit_counts: dict[str, int] = {}
+    negated_hits = 0
+
+    for idx, word in enumerate(words):
+        matched_key = None
+        if word in exact_cues:
+            matched_key = word
+        else:
+            for pref in prefixes:
+                if word.startswith(pref) and len(word) <= len(pref) + 10:
+                    matched_key = pref
+                    break
+        if matched_key is None:
+            continue
+
+        window_after = words[idx + 1 : idx + 4]
+        if any(w in _NEGATION_MARKERS for w in window_after):
+            negated_hits += 1
+        hit_counts[matched_key] = hit_counts.get(matched_key, 0) + 1
+
+    hits = sorted(hit_counts)
+    total_n = sum(hit_counts.values())
+    return float(1 - np.exp(-0.45 * total_n)), total_n, hits[:8], negated_hits
 
 
 class VoidEngine:
@@ -43,25 +115,29 @@ class VoidEngine:
 
     def _sync(self, d):
         p = d.get("target_profile") or {}
-        corpus = " ".join(
-            [str(p.get("bio") or "")]
-            + [x if isinstance(x, str) else str(x.get("text") or x.get("caption") or "") for x in p.get("posts") or []]
-        ).lower()
-        tokens = re.findall(r"[^\W\d_]+", corpus)
+        cleaned_posts = []
+        for x in p.get("posts") or []:
+            raw = x if isinstance(x, str) else str(x.get("text") or x.get("caption") or "")
+            clean_body, _, _, _ = split_caption_and_hashtags(raw)
+            cleaned_posts.append(clean_body)
+
+        corpus = " ".join([str(p.get("bio") or ""), *cleaned_posts]).lower()
+        tokens = re.findall(r"[^\W\d_]+", corpus, flags=re.UNICODE)
         if len(tokens) < self.min_tokens:
             return VoidReport(machine_note=f"VOID: {len(tokens)} token < min {self.min_tokens}.")
+
         interests = {str(x).lower() for x in p.get("interests") or p.get("following_topics") or []}
         out = []
         for cat, spec in CATEGORY_LEXICON.items():
             interest = cat in interests or any(any(c in it for c in spec["cues"]) for it in interests)
-            expected = min(1, spec["baseline"] + (self.interest_boost if interest else 0))
-            actual, n, hits = _presence(corpus, spec["cues"])
+            expected = min(1.0, spec["baseline"] + (self.interest_boost if interest else 0.0))
+            actual, n, hits, neg_n = _morphological_presence(corpus, cat, spec["cues"])
             delta = expected - actual
-            score = float(np.clip(delta / max(expected, 1e-6), 0, 1)) if delta > 0 else 0
+            score = float(np.clip(delta / max(expected, 1e-6), 0.0, 1.0)) if delta > 0 else 0.0
             if score < 0.12:
                 continue
             status = (
-                EvidenceStatus.OBSERVED
+                EvidenceStatus.NOT_OBSERVED_IN_SAMPLE
                 if score >= self.strong_void and (interest or expected >= 0.2)
                 else EvidenceStatus.WEAK
                 if score >= self.void_threshold
@@ -72,6 +148,10 @@ class VoidEngine:
                 if interest
                 else [AbsenceHypothesis.DISINTEREST, AbsenceHypothesis.UNKNOWN]
             )
+            obs = [
+                f"Kategori '{cat}' incelenen örneklemde düşük/gözlenmedi: beklenen≈{expected:.2f}, gözlenen≈{actual:.2f}.",
+                f"Morfolojik kök eşleşmesi={n} (olumsuz bağlam={neg_n}).",
+            ]
             out.append(
                 VoidSignal(
                     topic=cat,
@@ -82,16 +162,16 @@ class VoidEngine:
                     absence_score=score,
                     status=status,
                     hypotheses=hy,
-                    observables=[f"Kategori '{cat}': beklenen≈{expected:.2f}, gözlenen≈{actual:.2f}.", f"Cue hit={n}."],
+                    observables=obs,
                     evidence_refs=[f"void:{cat}:hits={n}"],
                 )
             )
         out.sort(key=lambda x: -x.absence_score)
         top = [x.topic for x in out[:5] if x.absence_score >= self.void_threshold]
-        idx = float(np.mean([x.absence_score for x in out])) if out else 0
+        idx = float(np.mean([x.absence_score for x in out])) if out else 0.0
         return VoidReport(
-            status=EvidenceStatus.OBSERVED
-            if any(x.status == EvidenceStatus.OBSERVED for x in out)
+            status=EvidenceStatus.NOT_OBSERVED_IN_SAMPLE
+            if any(x.status == EvidenceStatus.NOT_OBSERVED_IN_SAMPLE for x in out)
             else EvidenceStatus.WEAK
             if out
             else EvidenceStatus.INCONCLUSIVE,
@@ -99,6 +179,6 @@ class VoidEngine:
             top_voids=top,
             global_absence_index=idx,
             covered_categories=list(CATEGORY_LEXICON),
-            machine_note=f"VOID: {len(out)} sinyal · idx={idx:.2f} · top={','.join(top) or '—'}",
+            machine_note=f"VOID: {len(out)} örneklem-boşluk sinyali · idx={idx:.2f} · top={','.join(top) or '—'}",
             evidence_refs=[f"corpus_tokens:{len(tokens)}"],
         )
