@@ -20,9 +20,14 @@
       default: return 'Durum bilinmiyor';
     }
   }
-  function typeLabel(type: unknown): string {
+  function typeLabel(item: any): string {
+    const type = item?.epistemic_type;
+    const unreferenced =
+      item?.scope?.item_provenance === 'not_provided_by_agent_output' ||
+      item?.scope?.unreferenced_agent_assertion === true;
     switch (type) {
-      case 'observation': return 'Gözlem';
+      case 'observation':
+        return unreferenced ? 'Ajan beyanı (kaynak bağlantısız)' : 'Gözlem';
       case 'absence': return 'Yokluk kaydı';
       case 'inference': return 'Çıkarım';
       case 'strategy': return 'Strateji';
@@ -67,7 +72,7 @@
       <ul>
         {#each canonical as item}
           <li class="evidence-record">
-            <strong>{typeLabel(item.epistemic_type)}</strong> · {item.content}
+            <strong>{typeLabel(item)}</strong> · {item.content}
             <div>Kimlik: {item.evidence_id}</div>
             <div>Kaynak: {item.source_engine || 'Belirtilmemiş'} · Güven: {confidence(item.confidence)}</div>
             <div>Kaynak referansları: {Array.isArray(item.provenance_refs) && item.provenance_refs.length ? item.provenance_refs.join(', ') : 'Belirtilmemiş'}</div>

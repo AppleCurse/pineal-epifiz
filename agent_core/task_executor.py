@@ -110,6 +110,10 @@ class ResumeBlockedError(RuntimeError):
 
 class TaskStatus(TaskSnapshot):
     changes: Dict[str, Any] | None = None
+    sampling_window: Dict[str, Any] | None = None
+    identity_context: Dict[str, Any] | None = None
+    aggregated_claims: List[Dict[str, Any]] | None = None
+    synthesis_decision: Dict[str, Any] | None = None
 
 
 # [FIX #3] Upstream bulgular bütçesi: downstream ajan promptlarına
@@ -2083,6 +2087,32 @@ class PinealExecutor:
         # özetinden zaman serisi üretmez (sahte tarih olurdu).
         await self._collect_frame_evidence(status, input_data)
 
+        # [P1] Çok-modlu PostUnit kartları + Örneklem Penceresi + Açık Web IdentityContext
+        try:
+            from agent_core.services.identity_context import enrich_public_identity_context
+            from agent_core.services.post_units import build_post_units, build_sampling_window
+
+            _tp_ref = input_data.get("target_profile")
+            if isinstance(_tp_ref, dict):
+                _win = build_sampling_window(_tp_ref).model_dump(mode="json")
+                _units = [
+                    u.model_dump(mode="json")
+                    for u in build_post_units(_tp_ref, input_data.get("visual_evidence"))
+                ]
+                _tp_ref["sampling_window"] = _win
+                _tp_ref["post_units"] = _units
+                input_data["sampling_window"] = _win
+                input_data["post_units"] = _units
+                status.sampling_window = _win
+                if not input_data.get("identity_context"):
+                    _id_ctx = await enrich_public_identity_context(_tp_ref, self.search_engine)
+                    if _id_ctx:
+                        input_data["identity_context"] = _id_ctx
+                if isinstance(input_data.get("identity_context"), dict):
+                    status.identity_context = input_data["identity_context"]
+        except Exception as _p1_exc:
+            self._log("WARNING", f"[{task_id}] PostUnit/IdentityContext hazırlık uyarısı: {str(_p1_exc)[:120]}")
+
         # [FIX #1] OSINT DISCOVERY FAZINA TAŞINDI. Eski konum tüm ajan
         # loop'unun SONUNDAydı: (a) çıktı input_data'ya yazılmadığı
         # için hiçbir ajan onu kullanamıyordu, (b) derinlik motoru
@@ -2200,6 +2230,7 @@ class PinealExecutor:
             _corr = correlate_profiles(
                 input_data.get("target_profile"),
                 status.osint_footprint or input_data.get("public_osint"),
+                identity_context=input_data.get("identity_context"),
             )
             _cross_items = _corr.items
             if _corr.matches:
@@ -2892,6 +2923,13 @@ class PinealExecutor:
                         "result": gate.model_dump(mode="json"),
                         "timestamp": datetime.now(timezone.utc).isoformat(),
                     }
+                    from agent_core.services.claim_aggregator import aggregate_task_claims
+                    _interim_claims = [
+                        c.model_dump(mode="json")
+                        for c in aggregate_task_claims(input_data, status.evidence_chain)
+                    ]
+                    input_data["aggregated_claims"] = _interim_claims
+                    status.aggregated_claims = _interim_claims
 
                 _output_record = self._evidence_record(
                     agent_name,
@@ -3412,21 +3450,33 @@ class PinealExecutor:
                         "depth_analyst", depth_rep, depth_scope.records
                     )
                     _depth_summary = dict(status.depth_report)
+                    _r_idx = getattr(depth_rep, "reality_index", None)
+                    _depth_ok = (
+                        getattr(depth_rep, "available", True) is not False
+                        and getattr(depth_rep, "data_confidence", True) is not False
+                        and isinstance(_r_idx, (int, float))
+                    )
                     status.agent_runs["depth_analyst"] = AgentRun(
-                        task_id=task_id, agent_name="depth_analyst", status="completed",
-                        started_at=depth_start, completed_at=depth_end,
-                        output_summary=_depth_summary, call_ids=list(depth_scope.call_ids),
-                        confidence=(
-                            getattr(depth_rep, "reality_index", None)
-                            if isinstance(getattr(depth_rep, "reality_index", None), (int, float))
-                            else None
-                        ),
+                        task_id=task_id,
+                        agent_name="depth_analyst",
+                        status="completed" if _depth_ok else "unavailable",
+                        started_at=depth_start,
+                        completed_at=depth_end,
+                        output_summary=_depth_summary,
+                        call_ids=list(depth_scope.call_ids),
+                        confidence=_r_idx if _depth_ok else None,
                     )
                     q_stats = depth_rep.quote_guard or {}
                     kept = q_stats.get("kept", len(depth_rep.reality_findings))
                     checked = q_stats.get("checked", kept + q_stats.get("dropped_fake_quote", 0))
-                    self._log("INFO", f"[{task_id}] DERİNLİK TURU: gerçeklik endeksi %{int(depth_rep.reality_index * 100)}")
-                    self._log("INFO", f"[{task_id}] KALKAN: {kept}/{checked} bulgu kanıtla ayakta")
+                    if _depth_ok:
+                        self._log("INFO", f"[{task_id}] DERİNLİK TURU: gerçeklik endeksi %{int(_r_idx * 100)}")
+                        self._log("INFO", f"[{task_id}] KALKAN: {kept}/{checked} bulgu kanıtla ayakta")
+                    else:
+                        self._log(
+                            "WARNING",
+                            f"[{task_id}] DERİNLİK TURU: analiz üretilemedi ({getattr(depth_rep, 'fallback_reason', 'unavailable')})",
+                        )
                     # [A-KAPANIŞ] Hakem → DepthReport izi: hangi claim_id hangi bulguyu etkiledi.
                     trace = getattr(depth_rep, "verification_trace", None) or {}
                     if trace.get("claims_available"):
@@ -3460,6 +3510,26 @@ class PinealExecutor:
                         "error_message": str(e)[:250],
                     }
                     self._log("WARNING", f"[{task_id}] Derinlik analizi atlandı: {e}")
+
+            # --- [P1/P2] KANONİK İDDİA TEKİLLEŞTİRME + KALİBRE SENTEZ KARARI ---
+            try:
+                from agent_core.services.claim_aggregator import aggregate_task_claims
+                from agent_core.services.verdict_synthesizer import build_synthesis_decision
+
+                _final_claims = [
+                    c.model_dump(mode="json")
+                    for c in aggregate_task_claims(input_data, status.evidence_chain)
+                ]
+                input_data["aggregated_claims"] = _final_claims
+                status.aggregated_claims = _final_claims
+                status.synthesis_decision = build_synthesis_decision(
+                    {
+                        "evidence_timeline": input_data.get("evidence_timeline"),
+                        "aggregated_claims": _final_claims,
+                    }
+                )
+            except Exception as _agg_exc:
+                self._log("WARNING", f"[{task_id}] ClaimAggregator/Synthesis uyarısı: {str(_agg_exc)[:120]}")
 
 
 

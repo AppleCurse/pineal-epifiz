@@ -66,6 +66,43 @@ def _valid_claim_id(value: Any) -> bool:
     return isinstance(value, str) and re.fullmatch(r"clm_[0-9a-f]{20}", value) is not None
 
 
+_ALLOWED_BIO_REFS = frozenset({
+    "target_profile.bio",
+    "target_profile.category",
+    "target_profile.category_name",
+})
+_CATEGORY_REFS = frozenset({
+    "target_profile.category",
+    "target_profile.category_name",
+})
+
+
+def _matches_declared_role_attribution(message_tokens: list[str], role_token: str) -> bool:
+    """Match direct role attribution for a single-word declared category (e.g. 'Oyuncu')
+    without turning the noun into a naive topic filter ('oyuncularla', 'mimarlarla')."""
+    if not role_token or len(role_token) < 3:
+        return False
+    role_prefixes = {"bir", "basarili", "unlu", "profesyonel", "deneyimli", "aktif", "as"}
+    role_suffixes = {"olarak", "kimligi", "kimligin", "kimligiyle", "meslegi", "kariyeri"}
+    copula_forms = {
+        f"{role_token}sin",
+        f"{role_token}sun",
+        f"{role_token}siniz",
+        f"{role_token}sunuz",
+        f"{role_token}ymissin",
+        f"{role_token}ymussun",
+    }
+    for idx, tok in enumerate(message_tokens):
+        if tok in copula_forms:
+            return True
+        if tok == role_token:
+            prev_tok = message_tokens[idx - 1] if idx > 0 else ""
+            next_tok = message_tokens[idx + 1] if idx + 1 < len(message_tokens) else ""
+            if prev_tok in role_prefixes or next_tok in role_suffixes:
+                return True
+    return False
+
+
 def _decision_for(raw: Any) -> ClaimGateDecision | None:
     result = _mapping(raw)
     if result.get("claim_origin") != "bio_extracted":
@@ -92,7 +129,7 @@ def _decision_for(raw: Any) -> ClaimGateDecision | None:
     eligible = status == "YALAN"
     if eligible:
         reason = "claim_text_missing" if not claim_text else "missing_bio_source_ref"
-        eligible = bool(claim_text) and "target_profile.bio" in source_refs
+        eligible = bool(claim_text) and any(ref in _ALLOWED_BIO_REFS for ref in source_refs)
     if eligible:
         reason = "direct_refutation_not_confirmed"
         eligible = (
@@ -119,13 +156,19 @@ def _decision_for(raw: Any) -> ClaimGateDecision | None:
             and not invalid_votes
             and not seat_errors
         )
+    has_category_ref = any(ref in _CATEGORY_REFS for ref in source_refs)
+    tokens = _exact_claim_tokens(claim_text)
     if eligible:
-        # A one-token match is indistinguishable from a word/topic-level filter.
-        # Abstain rather than expanding a claim-level veto to a generic term.
+        # A generic one-token bio word is indistinguishable from a topic filter unless it
+        # comes from an explicit profile category declaration (e.g. 'Oyuncu', 'Doktor').
         reason = "claim_not_specific_enough_for_exact_phrase_gate"
-        eligible = len(_exact_claim_tokens(claim_text)) >= 2
+        eligible = len(tokens) >= 2 or (len(tokens) == 1 and has_category_ref)
     if eligible:
-        reason = "unanimous_claim_linked_refutation_with_valid_source_quote"
+        reason = (
+            "unanimous_category_role_refutation_with_valid_source_quote"
+            if len(tokens) == 1 and has_category_ref
+            else "unanimous_claim_linked_refutation_with_valid_source_quote"
+        )
 
     return ClaimGateDecision(
         claim_id=claim_id,
@@ -186,18 +229,22 @@ def filter_message_for_claim_gate(
             or decision.get("direct_refutation_confirmed") is not True
             or decision.get("direct_refutation_basis") != DIRECT_REFUTATION_BASIS
             or not isinstance(source_refs, list)
-            or "target_profile.bio" not in source_refs
+            or not any(ref in _ALLOWED_BIO_REFS for ref in source_refs)
             or not str(decision.get("evidence_url") or "").lower().startswith(("http://", "https://"))
             or not str(decision.get("evidence_quote") or "").strip()
         ):
             continue
         claim_tokens = _exact_claim_tokens(str(decision.get("claim_text") or ""))
-        if len(claim_tokens) < 2:
-            continue
-        width = len(claim_tokens)
-        if any(message_tokens[index:index + width] == claim_tokens
-               for index in range(len(message_tokens) - width + 1)):
-            blocked_ids.append(claim_id)
+        if len(claim_tokens) >= 2:
+            width = len(claim_tokens)
+            if any(
+                message_tokens[index:index + width] == claim_tokens
+                for index in range(len(message_tokens) - width + 1)
+            ):
+                blocked_ids.append(claim_id)
+        elif len(claim_tokens) == 1 and any(ref in _CATEGORY_REFS for ref in source_refs):
+            if _matches_declared_role_attribution(message_tokens, claim_tokens[0]):
+                blocked_ids.append(claim_id)
 
     if blocked_ids:
         return "", sorted(set(blocked_ids))

@@ -114,6 +114,7 @@ def canonicalize_tier2_output(agent_name: str, result: Any) -> list[EvidenceItem
                     "canonicalization": _SCHEMA_VERSION,
                     "field_path": f"{field_name}[{index}]",
                     "item_provenance": "not_provided_by_agent_output",
+                    "unreferenced_agent_assertion": True,
                     "status_semantics": "source status unavailable; not synthesized",
                     "epistemic_note": (
                         "Agent-labeled observation; not independently verified or source-linked."

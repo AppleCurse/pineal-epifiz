@@ -78,6 +78,10 @@ class UncertaintyEngine:
         'duration_ms', 'elapsed_ms', 'latency_ms', 'elapsed',
         'agent', 'agent_name', 'request_id', 'task_id', 'trace_id',
         'created_at', 'timestamp', 'ts', 'version',
+        'unsupported_claims', 'rejected_claim_ids', 'invalid_votes',
+        'seat_errors', 'dropped_juror', 'decision_rule',
+        'direct_refutation_basis', 'schema_version', 'source_status_note',
+        'epistemic_note', 'error', 'errors', 'warnings',
     })
 
     @classmethod
@@ -209,14 +213,29 @@ class UncertaintyEngine:
             if len(value) == 0:
                 # Boş liste cezası
                 return empty_list_penalty
-            evidence_count = sum(
-                1 for item in value if self._value_bears_evidence(item)
-            )
-            if evidence_count == 0:
+            weighted_sum = 0.0
+            for item in value:
+                if not self._value_bears_evidence(item):
+                    continue
+                item_dict = (
+                    item.model_dump() if isinstance(item, BaseModel)
+                    else item if isinstance(item, dict)
+                    else None
+                )
+                # Kanıt alıntısı / kaynak referansı şeması taşıdığı hâlde
+                # içi boş bırakılan bulgular tam puan (1.0) alamaz.
+                if isinstance(item_dict, dict):
+                    has_quote_slot = "evidence_quotes" in item_dict or "provenance_refs" in item_dict
+                    quotes = item_dict.get("evidence_quotes") or item_dict.get("provenance_refs") or []
+                    if has_quote_slot and not any(self._value_bears_evidence(q) for q in quotes):
+                        weighted_sum += 0.35
+                        continue
+                weighted_sum += 1.0
+            if weighted_sum == 0.0:
                 # Dolu görünen ama tamamı placeholder -> sıfır kanıt
                 return 0.0
             # Gerçek kanıt oranı; eleman UZUNLUĞU veya sayısı skoru YÜKSELTMEZ.
-            return evidence_count / len(value)
+            return weighted_sum / len(value)
         
         if isinstance(value, dict):
             if len(value) == 0:

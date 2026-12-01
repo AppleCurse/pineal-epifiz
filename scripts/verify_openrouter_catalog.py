@@ -60,9 +60,9 @@ REQUIRED_OPENROUTTER = {
     "google/gemini-3.7-flash": (0.75, 3.75),
     # [2026-10-14 · canlı teyit] CI'ın canlı çapraz kontrolü sol-pro'yu $2/$10
     # pinliyken $4/$20 olarak okudu (iki ardışık koşuda aynı: main + dal).
-    # Depo politikası gereği ("CI canlı-kontrol teyitten sonra güncellenir")
-    # pin canlı değere hizalandı; eski değer promosyon dönemine aitti.
-    "openai/gpt-5.6-sol-pro": (4.0, 20.0),
+    # [2026-11-28 · CI 46692874352] Canlı katalog $5/$30/1M okudu; depo politikası
+    # gereği pin canlı ölçüme hizalandı.
+    "openai/gpt-5.6-sol-pro": (5.0, 30.0),
     # [2026-10-14 · kapsam genişletmesi] Aşağıdaki üç model harcama sayacının
     # (LLMGateway.MODEL_PRICING) ve TIER_2 varsayılanının taşıdığı modellerdi;
     # fiyatları yalnız "inanç" olarak duruyordu — hiçbir canlı kontrol yoktu.
@@ -199,6 +199,8 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         # kademe-3 kuralı haklı olarak kırmızı verdi; yeni durum TAM-EŞLEŞME
         # listesine alındı (banda girmez, ±%2 ile genişletilmez).
         (0.007, 6.8),
+        # CI 46640716764 & 46640709984 (PR #204) → $0.007/$5.8 (EXACT_ONLY).
+        (0.007, 5.8),
     ),
     # CI 38662205946 → $0.4679/$0.9358 · 38787820334 → $0.395328/$0.790656 ·
     # 38789947274 → $0.392022/$0.784044 · 38794722007/38833598719 →
@@ -252,7 +254,7 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
 # the historical interpolation regime or grant an unobserved price ±2% jitter.
 EXACT_ONLY_OBSERVED_OPENROUTER_STATES = {
     "deepseek/deepseek-v4-pro": frozenset({(1.6, 3.2), (1.28, 2.56)}),
-    "z-ai/glm-5.2": frozenset({(0.006, 6.8), (0.007, 6.8)}),
+    "z-ai/glm-5.2": frozenset({(0.006, 6.8), (0.007, 6.8), (0.007, 5.8)}),
 }
 
 # Salınan modellerde kabul edilen göreli bant (bkz. yukarıdaki 2026-10-23 notu).

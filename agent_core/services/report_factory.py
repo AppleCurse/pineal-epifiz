@@ -155,6 +155,22 @@ _COMPUTED_ENGINES = frozenset({
 })
 
 
+def _has_direct_source_provenance(entry: Any) -> bool:
+    if getattr(entry, "provenance_grounded", None) is True:
+        return True
+    scope = getattr(entry, "scope", None)
+    if isinstance(scope, dict):
+        if (
+            scope.get("item_provenance") == "not_provided_by_agent_output"
+            or scope.get("unreferenced_agent_assertion") is True
+        ):
+            return False
+    refs = getattr(entry, "provenance_refs", None)
+    if not isinstance(refs, (list, tuple)):
+        return False
+    return any(isinstance(ref, str) and ref.strip() for ref in refs)
+
+
 def _epistemic_badge(entry: Any) -> str:
     ep = str(getattr(entry, "epistemic_type", "") or "").lower()
     eng = str(getattr(entry, "source_engine", "") or "").lower()
@@ -164,6 +180,8 @@ def _epistemic_badge(entry: Any) -> str:
         return "YORUM"
     if any(tok in eng for tok in _COMPUTED_ENGINES):
         return "ÖLÇÜM"
+    if not _has_direct_source_provenance(entry):
+        return "YORUM"
     return "GÖZLEM"
 
 
@@ -187,11 +205,11 @@ def render_markdown(
     stats: dict[str, Any],
     channels: list[dict[str, Any]] | None = None,
 ) -> str:
-    observations = [e for e in entries if getattr(e, "epistemic_type", "") == "observation"]
-    computed = [e for e in observations if _epistemic_badge(e) == "ÖLÇÜM"]
-    raw_observations = [e for e in observations if _epistemic_badge(e) == "GÖZLEM"]
-    inferences = [e for e in entries if getattr(e, "epistemic_type", "") == "inference"]
-    absences = [e for e in entries if getattr(e, "epistemic_type", "") == "absence"]
+    raw_observations = [e for e in entries if _epistemic_badge(e) == "GÖZLEM"]
+    computed = [e for e in entries if _epistemic_badge(e) == "ÖLÇÜM"]
+    observations = [e for e in entries if _epistemic_badge(e) in ("GÖZLEM", "ÖLÇÜM")]
+    inferences = [e for e in entries if _epistemic_badge(e) == "YORUM"]
+    absences = [e for e in entries if _epistemic_badge(e) == "EKSİK"]
     blocked = [
         row for row in (channels or [])
         if isinstance(row, dict) and str(row.get("status") or "") in ("not_run", "failed")

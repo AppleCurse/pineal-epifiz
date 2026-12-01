@@ -209,17 +209,59 @@ class HumanBehaviorAnalyzer:
             )
 
         # 6. Construct the observation-only prompt (no invented evidence)
+        declared_category = str(
+            profile.get("category")
+            or profile.get("category_name")
+            or profile.get("business_category_name")
+            or ""
+        ).strip()
+        sampling_window = input_data.get("sampling_window") or profile.get("sampling_window") or {}
+        raw_units = input_data.get("post_units") or profile.get("post_units") or []
+        structured_post_cards = []
+        if isinstance(raw_units, list):
+            for u in raw_units[:12]:
+                if isinstance(u, dict):
+                    structured_post_cards.append({
+                        "index": u.get("index"),
+                        "timestamp": u.get("timestamp"),
+                        "caption": str(u.get("caption_body") or "")[:240],
+                        "hashtags": (u.get("hashtags") or [])[:8],
+                        "likes": u.get("likes"),
+                        "comments": u.get("comments"),
+                    })
+        id_ctx = input_data.get("identity_context") if isinstance(input_data.get("identity_context"), dict) else {}
+        role_note = ""
+        if declared_category or id_ctx.get("clusters"):
+            role_note = (
+                f"Kamusal Rol / Meslek Bağlamı: kategori='{declared_category or 'belirtilmemiş'}' · "
+                f"açık-web çapalı kaynak sayısı={id_ctx.get('independent_source_count', 0)}. "
+                "Mesleki vitrin / sahne / prodüksiyon paylaşımlarını özel hayat patolojisi gibi yorumlama; "
+                "rol sınırı (ROLE_BOUNDARY) ile kişisel ifadeyi ayır.\n"
+            )
+        sample_note = ""
+        if isinstance(sampling_window, dict) and sampling_window:
+            sample_note = (
+                f"Örneklem Penceresi: incelenen={sampling_window.get('captured_post_count')} / "
+                f"toplam={sampling_window.get('declared_total_posts')} gönderi · "
+                f"not={sampling_window.get('coverage_note', '')}\n"
+            )
+
         prompt = (
-            "Sen 'Human Behavior Analyzer' ajanısın. Görevin hedefin görünen kimliğinin altını kazımak "
-            "ve çelişkilerini bulmak.\n"
-            "Yalnızca verilen gözlemlere dayan; gözlemleri klinik tanı veya kesin kişilik yargısı "
-            "gibi sunma.\n\n"
-            f"Hedef Profili:\nBio: {bio}\nTweetler: {posts}\n\n"
-            "GERÇEK METRİKLER (OpenCV ve Linguistic Analiz Sonuçları):\n"
+            "Sen 'Human Behavior Analyzer' ajanısın. Görevin hedefin kamusal iletişim örüntülerini, "
+            "rol sınırlarını ve kanıtlı çelişkilerini incelemektir.\n"
+            "Yalnızca verilen gözlemlere dayan; gözlemleri klinik tanı, tıbbi/kas gerginliği tespiti veya "
+            "kesin kişilik yargısı gibi sunma. İncelenen gönderi örnekleminin tüm hayatı kapsamadığını unutma.\n\n"
+            f"Hedef Profili:\nBio: {bio}\n"
+            f"{role_note}"
+            f"{sample_note}"
+            f"Gönderiler (ham metin, en fazla 12): {[p[:260] for p in posts[:12]]}\n"
+            f"Yapılandırılmış Gönderi Kartları (caption vs hashtag ayrıştırılmış): "
+            f"{json.dumps(structured_post_cards, ensure_ascii=False)}\n\n"
+            "GERÇEK METRİKLER (OpenCV Piksel Ölçümü ve Dilbilimsel Analiz Sonuçları):\n"
             f"{json.dumps(hard_data, ensure_ascii=False, indent=2)}\n\n"
             f"{sacred_rules}\n\n"
             f"{upstream_block}\n\n"
-            "Bu verileri analiz et, mikro sinyalleri yakala ve psikolojik yorumunu gözlem/hipotez şeklinde "
+            "Bu verileri analiz et, mikro sinyalleri yakala ve davranışsal yorumunu gözlem/hipotez şeklinde "
             "tespit et. SADECE şu alanları içeren geçerli bir JSON nesnesi döndür (ekstra alan ekleme):\n"
             "- observations: string listesi\n"
             "- possible_interpretations: string listesi\n"
@@ -353,15 +395,18 @@ class HumanBehaviorAnalyzer:
 
         if shoulder_roi is not None and shoulder_roi.size > 0:
             edges = cv2.Canny(shoulder_roi, 100, 200)
-            tension_level = float(np.mean(edges))
-            if tension_level > 50:
+            edge_density = float(np.mean(edges))
+            if edge_density > 50:
                 signals.append(
                     MicroSignal(
                         signal_type="visual_edge_density",
-                        confidence=min(tension_level / 100.0, 1.0),
-                        location="shoulder_region",
-                        evidence=f"Anatomik omuz bölgesi kenar yoğunluğu (tension): {tension_level:.2f}",
-                        psychological_weight=0.7,
+                        confidence=min(edge_density / 100.0, 1.0),
+                        location="lower_portrait_roi",
+                        evidence=(
+                            f"Portre alt bölgesinde yüksek yerel kenar/doku yoğunluğu "
+                            f"(kıyafet/ışık/arka plan piksel gradyanı; kas gerginliği kanıtı değildir): {edge_density:.2f}"
+                        ),
+                        psychological_weight=0.25,
                     )
                 )
 

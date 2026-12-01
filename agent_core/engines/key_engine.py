@@ -69,7 +69,15 @@ class KeyEngine:
                     source_pillars=["pulse"],
                 )
             )
-        active = sum(x.status in (EvidenceStatus.OBSERVED, EvidenceStatus.WEAK) for x in reports)
+        active = sum(
+            x.status in (
+                EvidenceStatus.OBSERVED,
+                EvidenceStatus.NOT_OBSERVED_IN_SAMPLE,
+                EvidenceStatus.LOW_POWER,
+                EvidenceStatus.WEAK,
+            )
+            for x in reports
+        )
         conf = active / 6
         summary = {
             k: x.machine_note or x.status.value

@@ -2611,6 +2611,11 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
             channel_runs.extend(osint.channel_rows)
         if x_profile:
             payload["target_profile"].update(x_profile)
+        if req.url and effective_type in ("instagram", "x"):
+            from agent_core.services.identity_context import enrich_public_identity_context
+            id_ctx = await enrich_public_identity_context(payload["target_profile"], getattr(executor, "search_engine", None))
+            if id_ctx:
+                payload["identity_context"] = id_ctx
         # [FAZ A · Retina] Kasa gerçeği görev payload'ına yazılır: ajanlar
         # capability omurgasını çağırırken durumu TAHMİN ETMEZ, operatörün
         # mandalının tek sahibi olan interlock'tan okur (kasa kapalıysa hiçbir

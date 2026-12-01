@@ -170,13 +170,22 @@
     'life_rupture',
   ];
 
-  function epistemicBadgeLabel(item: any): 'GÖZLEM' | 'ÖLÇÜM' | 'YORUM' | 'EKSİK' {
+  function epistemicBadgeLabel(item: any): 'GÖZLEM' | 'ÖLÇÜM' | 'YORUM' | 'EKSİK' | 'KAYIT' {
     const ep = String(item?.epistemic_type || item?.evidence_type || '').toLowerCase();
     const src = String(item?.provenance?.engine || item?.source_engine || item?.agent || '').toLowerCase();
     if (ep === 'absence') return 'EKSİK';
-    if (ep === 'inference') return 'YORUM';
+    if (ep === 'inference' || ep === 'hypothesis' || ep === 'agent_output') return 'YORUM';
     if (COMPUTED_ENGINE_TOKENS.some((tok) => src.includes(tok))) return 'ÖLÇÜM';
-    return 'GÖZLEM';
+    const unreferenced =
+      item?.scope?.item_provenance === 'not_provided_by_agent_output' ||
+      item?.scope?.unreferenced_agent_assertion === true;
+    if (ep === 'observation') {
+      return unreferenced ? 'YORUM' : 'GÖZLEM';
+    }
+    if (ep === 'canonical_evidence' || ep === 'verification' || ep === 'gate_decision') {
+      return 'KAYIT';
+    }
+    return 'YORUM';
   }
 
   $: keyEngineCoverageText = (() => {
@@ -326,13 +335,15 @@
       directObservations.push(`[GÖZLEM] ${channelPlainName(c.channel)} kaynağı çalıştı ve veri döndürdü.`);
     }
     for (const item of canonicalItems) {
-      if (item.epistemic_type === 'observation' && directObservations.length < 6) {
-        directObservations.push(`[${epistemicBadgeLabel(item)}] ${item.content}`);
+      const badge = epistemicBadgeLabel(item);
+      if ((badge === 'GÖZLEM' || badge === 'ÖLÇÜM') && directObservations.length < 6) {
+        directObservations.push(`[${badge}] ${item.content}`);
       }
     }
     for (const ev of evidenceChain) {
-      if (ev?.epistemic_type === 'observation' && typeof ev?.summary === 'string' && directObservations.length < 6) {
-        directObservations.push(`[${epistemicBadgeLabel(ev)}] ${ev.summary}`);
+      const badge = epistemicBadgeLabel(ev);
+      if ((badge === 'GÖZLEM' || badge === 'ÖLÇÜM') && typeof ev?.summary === 'string' && directObservations.length < 6) {
+        directObservations.push(`[${badge}] ${ev.summary}`);
       }
     }
 
@@ -347,7 +358,7 @@
       if (typeof txt === 'string' && txt.trim()) interpretations.push(txt.trim());
     }
     for (const item of canonicalItems) {
-      if (item.epistemic_type === 'inference' && interpretations.length < 5) {
+      if ((item.epistemic_type === 'inference' || epistemicBadgeLabel(item) === 'YORUM') && interpretations.length < 5) {
         interpretations.push(item.content);
       }
     }
@@ -1442,7 +1453,7 @@
             <div class="section-head">
               <div>
                 <h3 class="block-title">CANLI KANIT ZİNCİRİ (evidence_chain — {evidenceChain.length})</h3>
-                <p class="section-intro">Ajanların doğruladığı kanıt kayıtları burada sıralanır.</p>
+                <p class="section-intro">Görev boyunca üretilen ham gözlem, ölçüm ve ajan çıkarım kayıtları epistemik sınıfıyla sıralanır.</p>
               </div>
               <div style="display: flex; gap: 8px; align-items: center;">
                 <span class="pill pill-ok">KANIT ({evidenceChain.length})</span>

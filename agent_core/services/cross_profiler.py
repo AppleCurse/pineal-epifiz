@@ -62,6 +62,12 @@ PLATFORM_DOMAINS = {
     "youtube": ("youtube.com", "youtu.be"),
     "telegram": ("t.me", "telegram.me"),
     "tiktok": ("tiktok.com",),
+    "imdb": ("imdb.com",),
+    "sinematurk": ("sinematurk.com",),
+    "beyazperde": ("beyazperde.com",),
+    "tiyatrolar": ("tiyatrolar.com.tr",),
+    "wikipedia": ("wikipedia.org",),
+    "biyografya": ("biyografya.com",),
 }
 
 #: Kimlik kanıtının boyutları ve ağırlıkları.
@@ -163,6 +169,13 @@ def _detect_platform_and_handle(url_or_handle: str) -> Tuple[str, str, str]:
                 elif plat == "youtube":
                     if segments and segments[0].startswith("@"):
                         return plat, segments[0].lstrip("@"), s
+                elif plat in ("imdb", "sinematurk", "beyazperde", "tiyatrolar", "wikipedia", "biyografya"):
+                    if segments:
+                        slug = segments[-1]
+                        # Strip leading numeric directory IDs like "12345-leman-davran" or "sanatci-999-leman-davran"
+                        slug = re.sub(r"^(?:sanatci-)?\d+-", "", slug, flags=re.IGNORECASE)
+                        if slug:
+                            return plat, slug, s
                 elif segments:
                     handle = segments[0].lstrip("@")
                     # Rezerv segmentleri filtrele
@@ -228,10 +241,12 @@ def _id_claims(identities: Any) -> Dict[str, Dict[str, str]]:
 def correlate_profiles(
     target_profile: Dict[str, Any] | None,
     osint_footprint: Dict[str, Any] | None = None,
+    identity_context: Dict[str, Any] | None = None,
 ) -> CrossProfileCorrelation:
     """Hedef verilerini analizerek çapraz platform hesap korelasyonunu çıkarır."""
     tp = target_profile if isinstance(target_profile, dict) else {}
     osint = osint_footprint if isinstance(osint_footprint, dict) else {}
+    id_ctx = identity_context if isinstance(identity_context, dict) else {}
 
     # 1. Hesap adayları — yalnız BİLİNEN platformlar (jenerik "web" hesapları
     #    yanlış eşleşme üretir).
@@ -279,6 +294,38 @@ def correlate_profiles(
             if not h or _is_generic_handle(h):
                 continue
             _register(p if p in PLATFORM_DOMAINS else str(site_name or p).lower(), h, url_str, origin)
+
+    # Açık web kimlik çapası (IMDb, Tiyatrolar.com.tr, Beyazperde, SinemaTürk,
+    # Wikipedia, LinkedIn vb.): yalnız `anchored_high` / `anchored_medium`
+    # gücündeki ve bilinen dizin/platform alanlarındaki kayıtlar katılır.
+    norm_primary = _normalize_handle(primary_handle)
+    for cluster in id_ctx.get("clusters") or []:
+        if not isinstance(cluster, dict):
+            continue
+        for hit in cluster.get("hits") or []:
+            if not isinstance(hit, dict):
+                continue
+            strength = str(hit.get("anchor_strength") or "")
+            if strength not in ("anchored_high", "anchored_medium"):
+                continue
+            hit_url = str(hit.get("url") or "").strip()
+            if not hit_url:
+                continue
+            p, h, url_str = _detect_platform_and_handle(hit_url)
+            if p not in PLATFORM_DOMAINS:
+                continue
+            # IMDb `/name/nm...` gibi sayısal URL'lerde, başlıkta hedefin normalize
+            # tam adı/handle'ı birebir geçiyorsa kişi adını slug olarak kullan.
+            if (
+                p == "imdb"
+                and h.lower().startswith("nm")
+                and norm_primary
+                and len(norm_primary) >= _MIN_NORMALIZED_LEN
+                and norm_primary in _normalize_handle(re.sub(r"\s+", "", str(hit.get("title") or "")))
+            ):
+                h = primary_handle
+            if h and not _is_generic_handle(h):
+                _register(p, h, url_str, "identity_context_anchor")
 
     # socid kimlik iddiaları (kullanıcı adı DEĞİL — yalnız kimlik sinyali)
     claims = _id_claims(tp.get("socid_identities"))

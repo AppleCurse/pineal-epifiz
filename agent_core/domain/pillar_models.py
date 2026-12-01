@@ -15,6 +15,8 @@ class StrictModel(BaseModel):
 
 class EvidenceStatus(str, Enum):
     OBSERVED = "OBSERVED"
+    NOT_OBSERVED_IN_SAMPLE = "NOT_OBSERVED_IN_SAMPLE"
+    LOW_POWER = "LOW_POWER"
     WEAK = "WEAK"
     INCONCLUSIVE = "INCONCLUSIVE"
     INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
@@ -139,6 +141,8 @@ class VoidReport(StrictModel):
     top_voids: list[str] = Field(default_factory=list)
     global_absence_index: float = Field(ge=0, le=1, default=0)
     covered_categories: list[str] = Field(default_factory=list)
+    observed_categories: list[str] = Field(default_factory=list)
+    not_observed_categories: list[str] = Field(default_factory=list)
     machine_note: str = ""
     evidence_refs: list[str] = Field(default_factory=list)
     computed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
