@@ -62,7 +62,9 @@ REQUIRED_OPENROUTTER = {
     # pinliyken $4/$20 olarak okudu (iki ardışık koşuda aynı: main + dal).
     # Depo politikası gereği ("CI canlı-kontrol teyitten sonra güncellenir")
     # pin canlı değere hizalandı; eski değer promosyon dönemine aitti.
-    "openai/gpt-5.6-sol-pro": (4.0, 20.0),
+    # [2026-12-01 · canlı teyit] CI 46677854339 (PR #205) $5/$30 okudu; aynı
+    # politika: pin canlı değere hizalandı (beş kopya birlikte güncellendi).
+    "openai/gpt-5.6-sol-pro": (5.0, 30.0),
     # [2026-10-14 · kapsam genişletmesi] Aşağıdaki üç model harcama sayacının
     # (LLMGateway.MODEL_PRICING) ve TIER_2 varsayılanının taşıdığı modellerdi;
     # fiyatları yalnız "inanç" olarak duruyordu — hiçbir canlı kontrol yoktu.
@@ -245,6 +247,8 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         (0.89, 1.5069),
         # CI 46476795253 (PR #203) → $0.76909/$1.5851 (oran 0.4852; tarihsel aralık içinde).
         (0.76909, 1.5851),
+        # CI 46677854339 (PR #205) → $0.82655/$1.5369 (oran 0.5378; tarihsel aralık içinde).
+        (0.82655, 1.5369),
         # CI 45326377916 (2026-11-24) → $1.28/$2.56. Oran yine 0.5000 (1:2).
         # Rejim dışı kaldığı için kademe-3 kırmızı verdi; tam-eşleşme listesine
         # alındı, banda GİRMEZ (EXACT_ONLY).

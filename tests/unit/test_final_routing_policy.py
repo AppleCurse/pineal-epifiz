@@ -158,7 +158,8 @@ def test_unknown_quota_is_never_unlimited():
         # [2026-10-14 · canlı teyit] CI'ın canlı OpenRouter çapraz kontrolü
         # $2/$10 promo'sunun sona erdiğini gösterdi: $4/$20 (iki ardışık koşu).
         # Bu satır fiyatın BEŞİNCİ kopyasıdır; pinlerle birlikte güncellenir.
-        ("openai/gpt-5.6-sol-pro", "openrouter", (4.0, 20.0)),
+        # [2026-12-01] CI 46677854339 canlı: $5/$30.
+        ("openai/gpt-5.6-sol-pro", "openrouter", (5.0, 30.0)),
     ],
 )
 def test_effective_prices_match_decision_matrix(model, provider, expected):

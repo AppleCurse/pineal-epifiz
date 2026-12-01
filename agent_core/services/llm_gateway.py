@@ -811,7 +811,7 @@ class LLMGateway:
         # [2026-10-14 · canlı teyit] $2/$10 promo bitti; CI canlı çapraz kontrolü
         # $4/$20 okudu (iki ardışık koşu). Eski değer harcama sayacını YARI
         # sayıyordu: spend cap 2× kadar geç fark ederdi.
-        "openai/gpt-5.6-sol-pro": {"in": 4.0, "out": 20.0},
+        "openai/gpt-5.6-sol-pro": {"in": 5.0, "out": 30.0},  # [2026-12-01] CI 46677854339 canlı
         # FAZ-2 free model accounting record
         "poolside/laguna-s-2.1:free": {"in": 0.0, "out": 0.0},
     }
