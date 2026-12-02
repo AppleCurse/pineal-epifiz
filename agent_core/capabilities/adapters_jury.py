@@ -129,6 +129,8 @@ class LocalJuryCapability(BaseCapability):
                 "models": models,
             },
             confidence=confidence,
+            # Koltuk öz-güven ortalaması; kalibre olasılık DEĞİL — açıkça etiketlenir.
+            calibration_method="uncalibrated:mean_seat_self_reported" if confidence is not None else None,
         )
         return CapabilityResult(
             capability_id=self.id,

@@ -1,8 +1,12 @@
 """Deterministic claim-linked decision gate for outbound message text.
 
 The gate does not treat every ``YALAN`` vote as a veto. A block is eligible
-only for the exact bio-extracted claim with a stable claim ID, a bio source
-reference, and unanimous panel refutation backed by audited source quotes.
+only for the exact bio-extracted claim with a stable claim ID, a profile source
+reference (bio or declared category), and unanimous panel refutation backed by
+audited source quotes. Multi-word claims match as contiguous phrases; a
+single-word claim is eligible ONLY when it is a declared occupation/category
+("Oyuncu", "Doktor") and then matches direct role attribution, whole tokens or a
+closed set of Turkish inflection suffixes — never a plural topic ("doktorlarla").
 Canonical observations are intentionally outside this external-claim gate.
 """
 
@@ -18,6 +22,32 @@ from pydantic import BaseModel, ConfigDict, Field
 DIRECT_REFUTATION_BASIS = "unanimous_yalan_with_audited_source_quote"
 
 
+#: [P0] Tek kelimelik iddianın kapıya girebildiği sınıflar. Meslek/kategori
+#: beyanı ("Oyuncu", "Doktor") doğası gereği tek kelimedir; eski
+#: ``len(tokens) >= 2`` şartı çürütülmüş bu beyanları kapıdan kaçırıyordu.
+#: Genel tek kelimeler (konu/ilgi alanı) hâlâ kapı dışıdır.
+SINGLE_TOKEN_CLAIM_CATEGORIES = frozenset({
+    "meslek", "occupation", "profession", "kategori", "category", "unvan", "title",
+})
+
+#: Tek kelimelik meslek iddiası mesajda Türkçe çekimli de geçebilir
+#: ("oyuncusun", "oyuncuyum", "oyunculuğun"). Normalize (ASCII) gövdeden
+#: sonra yalnız bu kapalı ek kümesi kabul edilir; serbest önek eşleşmesi yok.
+_TR_INFLECTION_SUFFIX = re.compile(
+    r"^(?:"
+    r"(?:y|s|n)?[aeiu]"                      # -(y)ı/-(s)ı/-(n)a ...
+    r"|(?:y)?[aeiu][mnz]"                    # -(y)ım, -(y)ız, -ın
+    r"|(?:y)?[aeiu]m[aeiu]z|(?:y)?[aeiu]n[aeiu]z"
+    r"|s[aeiu]n|s[aeiu]n[aeiu]z"             # -sın, -sınız
+    r"|[dt][aeiu]r|[dt][aeiu]rl[ae]r"        # -dır, -dırlar
+    r"|l[ae]r|l[ae]r[aeiu]|l[ae]r[aeiu]n"    # -lar, -ları, -ların
+    r"|l[aeiu]k|l[aeiu]g[aeiu]|l[aeiu]g[aeiu]n|l[aeiu]g[aeiu]n[aeiu]"  # -lık/-lığı/-lığın
+    r"|(?:y)?l[ae]|(?:y)?d[aeiu]|(?:y)?s[ae]"  # -(y)la, -(y)dı, -(y)sa
+    r"|[dt][ae]|[dt][ae]n|n[aeiu]n"          # -da, -dan, -nın
+    r")$"
+)
+
+
 class ClaimGateDecision(BaseModel):
     claim_id: str
     claim_origin: Literal["bio_extracted"] = "bio_extracted"
@@ -26,6 +56,7 @@ class ClaimGateDecision(BaseModel):
     decision_state: Literal["BLOCK_SAME_CLAIM", "NO_BLOCK"]
     reason_code: str
     claim_source_refs: list[str] = Field(default_factory=list)
+    claim_category: str = ""
     evidence_url: str = ""
     evidence_quote: str = ""
     direct_refutation_confirmed: bool = False
@@ -60,6 +91,24 @@ def _exact_claim_tokens(text: str) -> list[str]:
     normalized = "".join(ch for ch in normalized if not unicodedata.combining(ch))
     normalized = normalized.translate(str.maketrans({"ı": "i", "đ": "d"}))
     return re.findall(r"[a-z0-9]+", normalized)
+
+
+def _is_single_token_category(category: Any, source_refs: list[str]) -> bool:
+    """Tek kelimelik iddia yalnız meslek/kategori sınıfındaysa kapıya girer."""
+    normalized = " ".join(_exact_claim_tokens(str(category or "")))
+    return normalized in SINGLE_TOKEN_CLAIM_CATEGORIES or any(ref in _CATEGORY_REFS for ref in source_refs)
+
+
+def _single_token_matches(message_tokens: list[str], claim_token: str) -> bool:
+    """Tek kelimelik meslek iddiasını mesajda (Türkçe çekimiyle) bulur."""
+    if len(claim_token) < 3:
+        return False
+    for token in message_tokens:
+        if token == claim_token:
+            return True
+        if token.startswith(claim_token) and _TR_INFLECTION_SUFFIX.match(token[len(claim_token):]):
+            return True
+    return False
 
 
 def _valid_claim_id(value: Any) -> bool:
@@ -115,6 +164,7 @@ def _decision_for(raw: Any) -> ClaimGateDecision | None:
     status = str(result.get("truth_status") or "")
     source_refs = result.get("claim_source_refs")
     source_refs = [str(ref) for ref in source_refs] if isinstance(source_refs, list) else []
+    claim_category = str(result.get("claim_category") or "").strip()[:40]
     evidence_url = str(result.get("evidence_url") or "").strip()
     evidence_quote = str(result.get("evidence_quote") or "").strip()
     direct_confirmed = result.get("direct_refutation_confirmed") is True
@@ -156,7 +206,7 @@ def _decision_for(raw: Any) -> ClaimGateDecision | None:
             and not invalid_votes
             and not seat_errors
         )
-    has_category_ref = any(ref in _CATEGORY_REFS for ref in source_refs)
+    has_category_ref = _is_single_token_category(claim_category, source_refs)
     tokens = _exact_claim_tokens(claim_text)
     if eligible:
         # A generic one-token bio word is indistinguishable from a topic filter unless it
@@ -178,6 +228,7 @@ def _decision_for(raw: Any) -> ClaimGateDecision | None:
         decision_state="BLOCK_SAME_CLAIM" if eligible else "NO_BLOCK",
         reason_code=reason,
         claim_source_refs=source_refs,
+        claim_category=claim_category,
         evidence_url=evidence_url,
         evidence_quote=evidence_quote,
         direct_refutation_confirmed=direct_confirmed,
@@ -242,8 +293,14 @@ def filter_message_for_claim_gate(
                 for index in range(len(message_tokens) - width + 1)
             ):
                 blocked_ids.append(claim_id)
-        elif len(claim_tokens) == 1 and any(ref in _CATEGORY_REFS for ref in source_refs):
-            if _matches_declared_role_attribution(message_tokens, claim_tokens[0]):
+        elif len(claim_tokens) == 1 and _is_single_token_category(decision.get("claim_category"), source_refs):
+            # Doğrudan rol atfı ("bir doktor olarak", "doktorsun") VEYA tam
+            # token / kapalı Türkçe çekim eki kümesi ("oyunculuğun"); çoğul
+            # konu kullanımı ("doktorlarla") hiçbir yolla eşleşmez.
+            if (
+                _matches_declared_role_attribution(message_tokens, claim_tokens[0])
+                or _single_token_matches(message_tokens, claim_tokens[0])
+            ):
                 blocked_ids.append(claim_id)
 
     if blocked_ids:

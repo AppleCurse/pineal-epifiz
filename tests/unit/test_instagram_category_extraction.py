@@ -235,3 +235,67 @@ async def test_human_behavior_local_image_path_does_not_raise_nameerror(tmp_path
     assert reading.data_confidence is True
     assert len(reading.micro_signals) >= 1
 
+
+
+@pytest.mark.asyncio
+async def test_category_field_only_profile_is_still_web_verified_and_tagged():
+    """[P0] Bio boş, yalnız `category="Oyuncu"` → iddia yakalanır, dış web
+    araması koşar, sonuç `claim_category="meslek"` ve dürüst kaynakla etiketlenir."""
+    from agent_core.agents.autonomous_verifier import VerificationResult
+    from agent_core.services.search_engine import SearchResult
+
+    src_url = "https://www.sinematurk.com/kisi/ornek-kisi"
+    queries = []
+
+    class _Search:
+        tavily_key = "tvly-test-cat"
+        serpapi_key = None
+        exa_key = None
+
+        async def search(self, query, num_results=2):
+            queries.append(query)
+            return SimpleNamespace(
+                available=True,
+                results=[SearchResult(query=query, source_url=src_url, content="Örnek Kişi dizi oyuncusudur.")],
+            )
+
+    class _Gateway:
+        def get_agent_chain(self, agent_name, task):
+            if agent_name == "autonomous_verifier":
+                return ["anthropic/claude-sonnet-5"]
+            raise KeyError(agent_name)
+
+        async def query_json_chain(self, prompt, schema, **kwargs):
+            agent_name = kwargs.get("agent_name", "")
+            if agent_name == "autonomous_verifier_extract":
+                return schema(claims=[])
+            return VerificationResult(
+                claim_text="Oyuncu", truth_status="DOĞRULANDI",
+                evidence_url=src_url, evidence_quote="dizi oyuncusudur",
+            )
+
+    report = await AutonomousVerifier(_Search()).execute(
+        {"target_profile": {"name": "Örnek Kişi", "username": "ornek", "bio": "", "category": "Oyuncu"}},
+        None,
+        _Gateway(),
+    )
+    assert queries == ["Örnek Kişi Oyuncu"]
+    v = report.verifications[0]
+    assert v.claim_text == "Oyuncu"
+    assert v.claim_category == "meslek"
+    assert v.claim_source_refs == ["target_profile.category"]
+    assert report.status == "VERIFIED"
+
+
+def test_unverified_report_can_never_carry_confidence():
+    """[P0 · KIRMIZI ÇİZGİ] status=UNVERIFIED → data_confidence=False, confidence=0.0."""
+    from agent_core.agents.autonomous_verifier import VerifierReport
+
+    report = VerifierReport(status="UNVERIFIED", data_confidence=True, confidence=0.8)
+    assert report.data_confidence is False
+    assert report.confidence == 0.0
+    assert report.fallback_reason == "unverified_confidence_cleared"
+    kept = VerifierReport(status="UNVERIFIED", confidence=0.4, fallback_reason="no_claims")
+    assert kept.confidence == 0.0 and kept.fallback_reason == "no_claims"
+    verified = VerifierReport(status="VERIFIED", data_confidence=True, confidence=0.9)
+    assert verified.confidence == 0.9 and verified.data_confidence is True

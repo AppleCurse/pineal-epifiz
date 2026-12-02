@@ -190,10 +190,38 @@ async def test_executor_preserves_unverified_verifier_checks_for_depth_analyst()
     assert verifier_record["result"]["canonical_observation_checks"][0]["downstream_decision_state"] == "NO_FACTUAL_VERDICT"
 
 
-def test_executor_adds_internal_checks_for_separately_stored_tier2_observations():
+def test_unsourced_tier2_observation_is_not_minted_as_observation_check():
+    """[P0] Kaynaksız ajan "gözlemi" artık inference: gözlem bütünlük kontrolü üretilmez."""
     target_analysis = {
         "data_confidence": True,
         "observations": ["Three posts mention a weekly reading group."],
+        "possible_interpretations": ["The group may be important."],
+        "alternative_interpretations": [],
+    }
+    canonical_items = canonicalize_tier2_output("human_behavior", target_analysis)
+    assert all(item.epistemic_type == "inference" for item in canonical_items)
+    status = TaskStatus(task_id="tier2-internal-check-unsourced")
+    status.evidence_chain.append({
+        "agent": "tier2_evidence_adapter",
+        "source_agent": "human_behavior",
+        "evidence_type": "tier2_canonical_output",
+        "result": {"items": [item.model_dump(mode="json") for item in canonical_items]},
+    })
+    input_data = {
+        "target_analysis": target_analysis,
+        "verifications": {"canonical_observation_checks": []},
+    }
+    PinealExecutor._refresh_internal_verification_checks(status, input_data)
+    assert input_data["verifications"]["canonical_observation_checks"] == []
+
+
+def test_executor_adds_internal_checks_for_separately_stored_tier2_observations():
+    target_analysis = {
+        "data_confidence": True,
+        "observations": [{
+            "text": "Three posts mention a weekly reading group.",
+            "provenance_refs": ["target_profile.posts[0]"],
+        }],
         "possible_interpretations": ["The group may be important."],
         "alternative_interpretations": [],
     }
@@ -225,7 +253,8 @@ def test_executor_adds_internal_checks_for_separately_stored_tier2_observations(
     check = input_data["verifications"]["canonical_observation_checks"][0]
     assert check["evidence_id"] == observation.evidence_id
     assert check["source_kind"] == "tier2_agent_output"
-    assert check["provenance_integrity"] == "missing"
+    # Ajanın verdiği referans yeniden hesaplamayla birebir tutuyor.
+    assert check["provenance_integrity"] == "valid"
     assert check["source_consistency"] == "consistent"
     assert check["reproducibility"] == "reproduced"
     assert check["factual_truth_status"] == "BİLİNMİYOR"

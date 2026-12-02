@@ -15,13 +15,19 @@ describe('task-scoped evidence and channel status', () => {
       evidence_chain: [{ agent: 'pillar_evidence_adapter', evidence_type: 'canonical_evidence', result: {
         schema_version: 'evidence-item-v1', items: [
           { evidence_id: 'ev_123', epistemic_type: 'inference', content: 'Bir çıkarım', source_engine: 'engine', provenance_refs: ['ref-1'], confidence: null },
-          { evidence_id: 'ev_456', epistemic_type: 'observation', content: 'Bir gözlem', source_engine: 'engine', provenance_refs: [], confidence: 0 },
+          { evidence_id: 'ev_456', epistemic_type: 'observation', content: 'Bir gözlem', source_engine: 'engine', provenance_refs: ['ref-2'], confidence: 0 },
+          { evidence_id: 'ev_789', epistemic_type: 'observation', content: 'Kaynaksız bir iddia', source_engine: 'human_behavior', provenance_refs: [], confidence: null },
         ],
       } }],
     } });
     const text = container.textContent || '';
     for (const expected of ['one — Çalıştı', '0 eşleşme', 'two — Çalışmadı', 'three — Başarısız', 'Çıkarım', 'Gözlem', 'ref-1', 'Güven: Belirtilmemiş', 'Güven: 0%']) expect(text).toContain(expected);
     expect(text).toContain('ayrı ayrı bağlanmış değildir');
+    // [P0] Kaynaksız "observation" Gözlem etiketi almaz.
+    const rows = Array.from(container.querySelectorAll('.evidence-record')).map((el) => el.textContent || '');
+    const unsourced = rows.find((row) => row.includes('Kaynaksız bir iddia')) || '';
+    expect(unsourced).toContain('Kaynaksız beyan (gözlem sayılmaz)');
+    expect(unsourced.startsWith('Gözlem')).toBe(false);
   });
 
   it('distinguishes absent and failed evidence from an empty result', async () => {

@@ -336,7 +336,8 @@ class AspasiaChief:
             "Bunu KISA / TEK CÜMLE olarak aktar. Bu bir tıbbi veya hukuki "
             "hüküm DEĞİLDİR; yalnızca kanıt zincirinin mekanik özetidir. "
             "Kullanıcı sonuç/kanıt sorarsa buradan cevapla; özet boşsa "
-            "'hüküm yok' de, uydurma.\n"
+            "'hüküm yok' de, uydurma. Her sonuç cümlesi belgede #kimlik ile "
+            "geçen bir kanıta dayanmalı; kimliği olmayan sonuç kurma.\n"
         ) if verdict else ""
 
         context_prompt = f"""

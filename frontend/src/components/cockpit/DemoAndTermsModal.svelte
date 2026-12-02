@@ -19,6 +19,10 @@
       case 'PARTIAL':
       case 'WEAK':
         return 'Kısmi Veri';
+      case 'LOW_POWER':
+        return 'Düşük Örneklem';
+      case 'NOT_OBSERVED_IN_SAMPLE':
+        return 'Örneklemde Görülmedi';
       case 'NO_DATA':
       case 'INSUFFICIENT_DATA':
         return 'Veri Yok';

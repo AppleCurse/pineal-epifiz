@@ -786,3 +786,24 @@ def test_historical_regime_bounds_do_not_widen_and_unseen_ratios_still_fail(monk
     assert unverified is None
     assert any("STRUCTURE changed" in f for f in failures), failures
 
+
+
+def test_pr205_ci_measured_glm_state_passes_exact_only(monkeypatch):
+    """CI 46653935822 (PR #205): glm-5.2 $0.007/$5.8 ölçüldü — tam eşleşme geçer, ±%2 genişlemez."""
+    def run(glm_pair):
+        monkeypatch.setattr(
+            oc.urllib.request,
+            "urlopen",
+            lambda *a, **k: _Response(
+                _payload({"deepseek/deepseek-v4-pro": (0.86711, 1.5228), "z-ai/glm-5.2": glm_pair})
+            ),
+        )
+        return oc.verify_live_openrouter("key")
+
+    failures, _warnings, unverified = run((0.007, 5.8))
+    assert unverified is None
+    assert failures == [], failures
+    assert (0.007, 5.8) in oc.EXACT_ONLY_OBSERVED_OPENROUTER_STATES["z-ai/glm-5.2"]
+
+    failures, _warnings, _ = run((0.007, 5.8 * 0.985))
+    assert any("z-ai/glm-5.2" in f for f in failures), "EXACT_ONLY durum ±%2 bandı kazanmamalı"

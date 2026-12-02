@@ -35,7 +35,7 @@ Yeni sözleşme (hepsi kodda, hiçbiri görünmez kural değil):
     PARTIALLY_VERIFIED (belirsiz oy onayı engeller).
 """
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing import Any, Dict, Iterable, List, Literal, Optional, Tuple
 
 from agent_core.services.claim_decision_gate import DIRECT_REFUTATION_BASIS
@@ -261,6 +261,9 @@ class VerificationResult(BaseModel):
     claim_source_refs: List[str] = Field(default_factory=list)
     direct_refutation_confirmed: bool = False
     direct_refutation_basis: str = ""
+    #: [P0 · PR #205] İddia sınıfı (ör. "meslek"): tek kelimelik meslek/kategori
+    #: beyanlarının ("Oyuncu") claim kapısına girebilmesi için kod yazar.
+    claim_category: str = ""
 
 
 class CanonicalObservationCheck(BaseModel):
@@ -312,6 +315,22 @@ class VerifierReport(BaseModel):
     consensus_downgrades: Dict[str, str] = Field(default_factory=dict)
 
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="after")
+    def _unverified_carries_no_confidence(self):
+        """[P0 · PR #205 · KIRMIZI ÇİZGİ] ``status="UNVERIFIED"`` hiçbir zaman
+        ``data_confidence=True`` veya ``confidence > 0.0`` taşıyamaz.
+
+        Her üretim yolu bunu zaten yazar; bu doğrulayıcı gelecekteki bir
+        regresyonun sessizce güven üretmesini kod düzeyinde kapatır
+        (fail-closed: güven sıfırlanır, gerekçe yazılır).
+        """
+        if self.status == "UNVERIFIED" and (self.data_confidence or self.confidence > 0.0):
+            object.__setattr__(self, "data_confidence", False)
+            object.__setattr__(self, "confidence", 0.0)
+            if not self.fallback_reason:
+                object.__setattr__(self, "fallback_reason", "unverified_confidence_cleared")
+        return self
 
 
 class AutonomousVerifier:
@@ -915,6 +934,15 @@ class AutonomousVerifier:
                 else None
             )
             claim_fields = self._bio_claim_fields(claim.claim_text, extra_source_refs=extra_refs)
+            claim_fields["claim_category"] = str(getattr(claim, "category", "") or "")[:40]
+            if (
+                getattr(claim, "source_ref", "") == "target_profile.category"
+                and _canonical_token(claim.claim_text)
+                and _canonical_token(claim.claim_text) not in _canonical_token(bio or "")
+            ):
+                # Beyan YALNIZ profil kategori alanından geldi (bio'da geçmiyor):
+                # kaynak dürüstçe yazılır, bio'ya uydurma referans eklenmez.
+                claim_fields["claim_source_refs"] = ["target_profile.category"]
             query = claim.claim_text
             clean_name = _sanitize_identity(target_profile.get("name", ""))
             username = (target_profile.get("username", "") or "").strip()

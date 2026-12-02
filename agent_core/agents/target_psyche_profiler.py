@@ -70,7 +70,13 @@ class TargetPsycheProfiler:
         )
 
         units = build_post_units(target, visual_evidence)
-        if units:
+        # [PR #205] Kartlar hiçbir şey taşımıyorsa (metin/etiket/görsel rol yok)
+        # boş kart basılmaz: "veri yok" kapısı dürüstçe çalışmaya devam eder.
+        carries_content = any(
+            u.caption_clean or u.content_hashtags or u.mentions or u.visual_role != "unknown"
+            for u in units
+        )
+        if units and carries_content:
             window = build_sampling_window(target)
             unit_cards = render_post_units_for_prompt(units, window, limit=16)
             snippet_only = [

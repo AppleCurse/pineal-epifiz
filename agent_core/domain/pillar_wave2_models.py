@@ -25,6 +25,11 @@ class IdentityDrift(StrictModel):
     drift_ratio: float
     is_significant: bool
     observable: str = ""
+    #: [P2] Orta tertil artık atılmıyor: erken→orta→geç tutarlılığı.
+    middle_value: float | None = None
+    monotonic: bool | None = None
+    #: [P2] Erken değer ~0 idi; oran metrik tabanıyla yumuşatıldı (b/1e-6 patlaması yok).
+    base_was_zero: bool = False
 
 
 class StrataReport(StrictModel):
@@ -35,6 +40,12 @@ class StrataReport(StrictModel):
     archaeological_depth_days: float = 0
     early_range: str = ""
     late_range: str = ""
+    middle_range: str = ""
+    #: [P2] Örneklem penceresi (görülen / beyan edilen gönderi, sabitlenmiş aykırı).
+    posts_captured: int = 0
+    total_posts_declared: int | None = None
+    coverage_ratio: float | None = None
+    pinned_excluded: int = 0
     machine_note: str = ""
     evidence_refs: list[str] = Field(default_factory=list)
     computed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

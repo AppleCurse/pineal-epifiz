@@ -220,7 +220,11 @@ def test_unprovenanced_tier2_observation_is_not_grounded_and_downgraded_in_aggre
         {"data_confidence": True, "observations": ["Kanıtsız LLM gözlemi"]},
     )
     assert len(items) == 1
-    assert items[0].epistemic_type == "observation"
+    # [P0 · EPİSTEMİK KAPI — birleşik] Kaynaksız "observation" etiketi kaynağında
+    # `inference` olarak yeniden tiplenir ve FAZ 1.5 bayrağını da taşır.
+    assert items[0].epistemic_type == "inference"
+    assert items[0].scope["reclassified_from"] == "observation"
+    assert items[0].scope["unreferenced_agent_assertion"] is True
     assert items[0].is_grounded_observation is False
 
     claims = aggregate_task_claims(
@@ -234,7 +238,8 @@ def test_unprovenanced_tier2_observation_is_not_grounded_and_downgraded_in_aggre
         ],
     )
     assert len(claims) == 1
-    assert claims[0].epistemic_type == "hypothesis"
+    assert claims[0].epistemic_type in {"inference", "hypothesis"}
+    assert claims[0].epistemic_type != "observation"
     assert claims[0].do_not_promote is True
 
 

@@ -128,6 +128,8 @@ def test_unreferenced_tier2_observations_are_never_rendered_as_gozlem_in_reports
         epistemic_type="observation",
         provenance_refs=["https://www.instagram.com/lemandavran/"],
         confidence=0.95,
+        # [PR #205] Güven yalnız kalibrasyon beyanıyla taşınabilir.
+        calibration_method="uncalibrated:test_fixture",
     )
     timeline = build_evidence_timeline([real_obs, *tier2_items])
     by_id = {e.evidence_id: e for e in timeline.entries}

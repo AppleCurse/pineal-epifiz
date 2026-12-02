@@ -35,13 +35,23 @@ def parse_timestamp(v: Any):
 
 
 def extract_post_series(data):
-    from agent_core.services.post_units import detect_pinned_indices
+    return extract_post_series_with_pinned(data)[0]
+
+
+def extract_post_series_with_pinned(data):
+    """Zaman sıralı ``(ts, metin, beğeni, yorum)`` serisi + kronolojiden çıkarılan
+    sabitlenmiş gönderi sayısı.
+
+    Sabitleme bilgisi: kazıyıcının açık bayrakları (``pinned_flags`` /
+    ``posts_pinned`` [PR #205]) ∪ ızgara-başı aykırı tarih sezgisi.
+    """
+    from agent_core.services.post_units import explicit_pinned_flags, detect_pinned_indices
 
     p = data.get("target_profile") or {}
     posts = p.get("posts") or []
     times = p.get("post_times") or []
     meta = p.get("posts_meta") or []
-    raw_pinned = p.get("pinned_flags") if isinstance(p.get("pinned_flags"), list) else None
+    raw_pinned = explicit_pinned_flags(p) if isinstance(p, dict) else None
 
     total_len = max(len(posts), len(times), len(meta))
     parsed_times = []
@@ -60,8 +70,10 @@ def extract_post_series(data):
     isolate_pinned = bool(pinned_indices) and (dated_total - len(pinned_indices)) >= 4
 
     out = []
+    excluded = 0
     for i in range(total_len):
         if isolate_pinned and i in pinned_indices:
+            excluded += 1
             continue
         ts = parsed_times[i]
         if ts:
@@ -76,7 +88,7 @@ def extract_post_series(data):
                     float(m.get("comment_count") or m.get("comments") or 0),
                 )
             )
-    return sorted(out)
+    return sorted(out), excluded
 
 
 class FrequencyEngine:

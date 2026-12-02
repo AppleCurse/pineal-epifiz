@@ -87,7 +87,7 @@
       "status": "closed",
       "evidence": [
         "agent_core/agents/human_behavior.py: `input_data: Dict[str, Any]` imzası kalkmış",
-        "agent_core toplam: 231"
+        "agent_core toplam: 234"
       ],
       "note": "Payload Pydantic modele bağlanmış.",
       "regression": false
@@ -131,7 +131,7 @@
       "check_kind": "static",
       "status": "closed",
       "evidence": [
-        "agent_core/scraper/instagram_ghost.py:267: `_caption_of` istisnayı logluyor, sessiz `pass` yok"
+        "agent_core/scraper/instagram_ghost.py:275: `_caption_of` istisnayı logluyor, sessiz `pass` yok"
       ],
       "note": "Eksik veri artık izlenebilir.",
       "regression": false

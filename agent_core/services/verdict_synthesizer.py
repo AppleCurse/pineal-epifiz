@@ -3,19 +3,35 @@
 Aspasia'nın "sorun ne?" / "bu görevde ne buldun?" soruları ham telemetri
 satırlarıyla ya da `unsupported_claims` / `fallback_reason` gibi negatif-meta
 alanlarının sızmasıyla değil, yalnızca kanıt bağlantılı deterministik özetle
-cevaplanır. Bu modül HERHANGİ BİR LLM ÇAĞRISI YAPMAZ:
+cevaplanır. Bu modül HERHANGİ BİR LLM ÇAĞRISI YAPMAZ.
 
-- `build_evidence_digest(room_state)`: en güncel (kronolojik) görevin kanıt
-  zincirini epistemik sınıfıyla ve negatif/meta alanları dışlayarak özetler.
-- `build_synthesis_decision(snap)`: yalnızca en az bir `evidence_id` ile
-  bağlanmış (`evidence_ids`) ve `do_not_promote` olmayan cümleleri üretir.
-- `build_verdict_digest(room_state)`: Aspasia HÜKÜM BELGESİ bloğu için her iki
-  katmanı deterministik bütçe (<=2000 karakter) içinde birleştirir.
+Görev seçimi: Aspasia oturumunun odaklandığı görev (``active_task_id``) varsa
+o; yoksa en taze zaman damgalı snapshot; hiç damga yoksa ekleme sırasındaki son
+kayıt (dict sırasına körü körüne güvenilmez).
+
+İki katman birbirinden ayrıdır:
+
+1. KANIT — ``build_evidence_ledger(room_state)`` her kaydı kararlı bir
+   ``evidence_id`` (zincirdeki kimlik ya da ``E<n>``) ile yapılandırılmış
+   ``EvidenceDigest`` olarak döndürür; ``data_confidence=False`` çıktılar
+   ``decision_eligible=False`` + dürüst "karar dışı" etiketiyle işaretlenir.
+   ``build_evidence_digest(room_state)`` aynı defteri metne çevirir.
+2. SENTEZ — ``build_synthesis_decision(snap)`` yalnızca ``evidence_ids`` ile
+   bağlanmış ve ``do_not_promote`` olmayan cümleleri üretir;
+   ``validate_synthesis(digest, sentences)`` dışarıdan gelen her cümlenin
+   ZORUNLU ``evidence_ids`` taşımasını ve bunların karar-uygun kayıtlara
+   çözümlenmesini denetler — kimliksiz / bilinmeyen / karar dışı kanıta dayanan
+   cümle sessizce yutulmaz, gerekçesiyle REDDEDİLİR.
+
+``build_verdict_digest(room_state)`` Aspasia HÜKÜM BELGESİ bloğu için her iki
+katmanı deterministik bütçe (<=2000 karakter) içinde birleştirir; persona onu
+doğal dile çevirir, tıbbi/hukuki yoruma dönüştürmesi prompt'ta yasaklıdır.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, List
+from typing import Any, Iterable, List, Optional, Sequence
 
 _CLAIM_LIMIT = 280
 _TOTAL_BUDGET = 2000
@@ -45,12 +61,48 @@ _EXCLUDED_RESULT_KEYS = frozenset({
     "provider",
     "task_id",
     "request_id",
+    # [P0 · EPİSTEMİK KAPI] gerekçe/hata/iz/metadata alanları da bulgu değildir
+    "failure_reason",
+    "halted_reason",
+    "error_message",
+    "exception",
+    "traceback",
+    "note",
+    "notes",
+    "machine_note",
+    "status_note",
+    "debug",
+    "raw",
+    "raw_response",
+    "raw_text",
+    "prompt",
+    "system_prompt",
+    "quote_guard",
+    "verification_trace",
+    "source_provider",
+    "trace_id",
+    "agent",
+    "agent_name",
+    "created_at",
+    "timestamp",
+    "evidence_verification_status",
+    "confidence_basis",
+    "confidence_method",
+    "confidence_source",
 })
+_EXCLUDED_SUFFIXES = ("_reason", "_error", "_errors", "_note", "_notes", "_trace", "_debug")
+
+
+def _excluded_key(key: Any) -> bool:
+    name = str(key or "").lower()
+    return name in _EXCLUDED_RESULT_KEYS or name.endswith(_EXCLUDED_SUFFIXES)
 
 #: Tekil metin alanlarında YALNIZ izin verilen semantik anahtarlar okunur
 #: (`result.values()` / rastgele anahtar taraması kapalıdır).
 _ALLOWLISTED_SCALAR_KEYS = (
     "summary",
+    "summary_line",
+    "finding",
     "rationale",
     "reality_rationale",
     "essence_one_liner",
@@ -90,7 +142,9 @@ def _core(result: Any) -> str:
     """Kanıt nesnesinden yalnızca izinli semantik alanları çıkarır (serbest dict taraması yok)."""
     if not isinstance(result, dict):
         return ""
-    if result.get("data_confidence") is False and str(result.get("status") or "") == "UNVERIFIED":
+    # Veri güveni olmayan çıktı KARAR DIŞIDIR → boş çekirdek
+    # (satır ``_non_decision_note`` ile ayrıca dürüstçe etiketlenir).
+    if result.get("data_confidence") is False:
         return ""
     if result.get("available") is False:
         return ""
@@ -119,7 +173,7 @@ def _core(result: Any) -> str:
 
     parts: List[str] = []
     for k in _ALLOWLISTED_SCALAR_KEYS:
-        if k in _EXCLUDED_RESULT_KEYS:
+        if _excluded_key(k):
             continue
         v = result.get(k)
         if isinstance(v, str):
@@ -137,6 +191,14 @@ def _core(result: Any) -> str:
                     if len(obs) >= 12:
                         parts.append(obs)
     return (" | ".join(parts))[:_CLAIM_LIMIT]
+
+
+def _non_decision_note(result: Any) -> str:
+    """Karar dışı çıktı için dürüst etiket (gerekçe bulgu olarak sunulmaz)."""
+    if not isinstance(result, dict) or result.get("data_confidence") is not False:
+        return ""
+    reason = str(result.get("fallback_reason") or "sebep bildirilmedi")[:60]
+    return f"(karar dışı — veri güveni yok · {reason})"
 
 
 def _parse_task_timestamp(snap: Any) -> float | None:
@@ -174,6 +236,28 @@ def _select_latest_task(active: dict[str, Any]) -> tuple[str, Any]:
     return items[best_idx]
 
 
+def _select_task(room_state: dict[str, Any], active: dict[str, Any]) -> tuple[str, Any]:
+    """Hüküm belgesinin konusu olan görevi DETERMİNİSTİK seçer.
+
+    1. Aspasia oturumunun odaklandığı görev (``active_task_id``) varsa o.
+    2. Yoksa en taze zaman damgalı snapshot (``_select_latest_task``).
+    Eskiden yalnız dict sırasına bakılıyordu; eski bir görevin snapshot'ı
+    yeniden yayınlanınca hüküm YANLIŞ göreve kayıyordu.
+    """
+    session = room_state.get("aspasia_session")
+    focused = (
+        session.get("active_task_id") if isinstance(session, dict)
+        else getattr(session, "active_task_id", None)
+    )
+    if isinstance(focused, str) and focused in active:
+        return focused, active[focused]
+    return _select_latest_task(active)
+
+
+def _snap_get(snap: Any, attr: str) -> Any:
+    return snap.get(attr) if isinstance(snap, dict) else getattr(snap, attr, None)
+
+
 def _blocked_channels(snap: Any) -> List[dict[str, Any]]:
     """Snapshot'taki koşmayan/başarısız kanalları döndürür (deterministik)."""
     rows = snap.get("channel_status") if isinstance(snap, dict) else getattr(snap, "channel_status", None)
@@ -207,6 +291,8 @@ def build_synthesis_decision(snap: Any) -> dict[str, Any]:
         entries = timeline.get("entries") or []
     elif hasattr(timeline, "entries"):
         entries = list(getattr(timeline, "entries") or [])
+    elif isinstance(timeline, (list, tuple)):
+        entries = list(timeline)
 
     aggregated_claims = (
         snap.get("aggregated_claims")
@@ -247,7 +333,12 @@ def build_synthesis_decision(snap: Any) -> dict[str, Any]:
                 continue
             ev_id = str(e.get("evidence_id") or "").strip()
             refs = e.get("provenance_refs") or []
-            grounded = e.get("provenance_grounded") is True or bool(refs)
+            # Zaman çizelgesi açıkça `provenance_grounded=False` dediyse (ör. sarkan
+            # `ev_` referansı) ham `provenance_refs` varlığı kararı geri ÇEVİREMEZ.
+            if "provenance_grounded" in e:
+                grounded = e.get("provenance_grounded") is True
+            else:
+                grounded = bool(refs)
             scope = e.get("scope") or {}
             if scope.get("unreferenced_agent_assertion") is True or scope.get("item_provenance") == "not_provided_by_agent_output":
                 grounded = False
@@ -272,30 +363,97 @@ def build_synthesis_decision(snap: Any) -> dict[str, Any]:
     }
 
 
-def build_evidence_digest(room_state: Any) -> str:
-    """Oda durumundan son görevin ham kanıt özetini derler (yorum/karar üretmez)."""
+@dataclass(frozen=True)
+class DigestEntry:
+    """Tek bir kanıt kaydının deterministik özeti (sentez değil)."""
+
+    evidence_id: str
+    agent: str
+    evidence_type: str
+    core: str
+    decision_eligible: bool
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class EvidenceDigest:
+    """[P2] Kanıt defteri — sentezden ayrı, kimlikli kayıtlar."""
+
+    task_id: str
+    status: str
+    entries: tuple[DigestEntry, ...] = ()
+    blocked_channels: tuple[dict[str, Any], ...] = ()
+
+    def by_id(self) -> dict[str, DigestEntry]:
+        return {entry.evidence_id: entry for entry in self.entries}
+
+    @property
+    def eligible_ids(self) -> frozenset[str]:
+        return frozenset(e.evidence_id for e in self.entries if e.decision_eligible)
+
+
+@dataclass(frozen=True)
+class SynthesisSentence:
+    text: str
+    evidence_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RejectedSentence:
+    text: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class SynthesisDecision:
+    """[P2] Sentez denetimi: yalnız kanıt kimliğiyle bağlanmış cümleler kabul edilir."""
+
+    task_id: str
+    accepted: tuple[SynthesisSentence, ...] = ()
+    rejected: tuple[RejectedSentence, ...] = ()
+
+    @property
+    def has_verdict(self) -> bool:
+        return bool(self.accepted)
+
+    @property
+    def cited_evidence_ids(self) -> frozenset[str]:
+        return frozenset(i for s in self.accepted for i in s.evidence_ids)
+
+
+def _entry_id(entry: dict[str, Any], index: int, seen: set[str]) -> str:
+    raw = entry.get("evidence_id")
+    candidate = str(raw).strip()[:64] if isinstance(raw, str) and raw.strip() else f"E{index + 1}"
+    if candidate in seen:
+        candidate = f"{candidate}#{index + 1}"
+    seen.add(candidate)
+    return candidate
+
+
+def _evidence_chain(snap: Any) -> list[Any]:
+    chain = _snap_get(snap, "evidence_timeline_chain") or _snap_get(snap, "evidence_chain")
+    return list(chain) if isinstance(chain, (list, tuple)) else []
+
+
+def build_evidence_ledger(room_state: Any) -> Optional[EvidenceDigest]:
+    """Odaktaki görevin KANIT defterini çıkarır (sentez/yorum yok).
+
+    * ``execution_failure`` / ``skipped`` kayıtları kanıt değildir → atlanır.
+    * Çift sayım kilidi: çıktısı zaten ``canonical_evidence`` (``EvidenceItem``)
+      katmanına dönüştürülmüş motorların ham ``agent_output`` kopyası atlanır.
+    * ``data_confidence=False`` çıktı defterde KALIR ama karar dışıdır
+      (``decision_eligible=False`` + dürüst gerekçe etiketi).
+    """
     if not isinstance(room_state, dict):
-        return ""
+        return None
     active = room_state.get("active_tasks")
     if not isinstance(active, dict) or not active:
-        return ""
-    task_id, snap = _select_latest_task(active)
-    status = snap.get("status") if isinstance(snap, dict) else getattr(snap, "status", None)
+        return None
+    task_id, snap = _select_task(room_state, active)
+    status = _snap_get(snap, "status")
     status_value = getattr(status, "value", status)
+    evidence = _evidence_chain(snap)
 
-    lines: List[str] = []
-    evidence = (
-        snap.get("evidence_timeline_chain")
-        if isinstance(snap, dict) and snap.get("evidence_timeline_chain")
-        else (
-            snap.get("evidence_chain")
-            if isinstance(snap, dict)
-            else getattr(snap, "evidence_chain", None)
-        )
-    ) or []
-
-    # Çift sayım kilidi: Çıktısı zaten `canonical_evidence` (`EvidenceItem`)
-    # katmanına dönüştürülmüş motorların ham `agent_output` kopyası atlanır.
     canonicalized_engines: set[str] = set()
     for entry in evidence:
         if not isinstance(entry, dict) or entry.get("evidence_type") != "canonical_evidence":
@@ -307,7 +465,9 @@ def build_evidence_digest(room_state: Any) -> str:
                 if isinstance(raw_it, dict) and raw_it.get("source_engine"):
                     canonicalized_engines.add(str(raw_it["source_engine"]))
 
-    for entry in evidence:
+    entries: List[DigestEntry] = []
+    seen: set[str] = set()
+    for index, entry in enumerate(evidence):
         if not isinstance(entry, dict):
             continue
         agent = str(entry.get("agent", "?"))[:40]
@@ -316,45 +476,148 @@ def build_evidence_digest(room_state: Any) -> str:
             continue
         if etype == "agent_output" and agent in canonicalized_engines:
             continue
-        res = entry.get("result")
-        if isinstance(res, dict) and res.get("data_confidence") is False and etype == "agent_output":
-            continue
-        core = _core(res)
-        line = f"- [{agent}/{etype}]"
-        if core:
-            line += ": " + core
-        lines.append(line)
-        if len(lines) >= _MAX_LINES:
+        result = entry.get("result")
+        core = _core(result)
+        entries.append(
+            DigestEntry(
+                evidence_id=_entry_id(entry, index, seen),
+                agent=agent,
+                evidence_type=etype,
+                core=core,
+                decision_eligible=bool(core),
+                note="" if core else _non_decision_note(result),
+            )
+        )
+        if len(entries) >= _MAX_LINES:
             break
+    return EvidenceDigest(
+        task_id=str(task_id),
+        status=str(status_value),
+        entries=tuple(entries),
+        blocked_channels=tuple(_blocked_channels(snap)),
+    )
 
-    header = f"GÖREV {task_id} — DURUM: {status_value}"
+
+def _render_ledger(digest: EvidenceDigest) -> str:
+    lines: List[str] = []
+    for entry in digest.entries:
+        line = f"- [{entry.agent}/{entry.evidence_type}] #{entry.evidence_id}"
+        if entry.core:
+            line += ": " + entry.core
+        elif entry.note:
+            line += " " + entry.note
+        lines.append(line)
+    header = f"GÖREV {digest.task_id} — DURUM: {digest.status}"
     body = "\n".join(lines) if lines else "- (kanıt kaydı yok — hiçbir ajan kanıt üretmedi)"
-
-    blocked = _blocked_channels(snap)
-    if blocked:
+    # [P0 · DENETİM 2026-10-16] KOŞMAYAN kanallar da listelenir; aksi hâlde
+    # "kanıt yok" ile "kanal hiç çalışmadı" ayrımı belgede kaybolur.
+    if digest.blocked_channels:
         body += "\nKOŞMAYAN KANALLAR:"
-        for row in blocked:
+        for row in digest.blocked_channels:
             body += (
                 f"\n- [{row.get('channel', '?')}] {row.get('status', 'not_run')}"
                 f" · {row.get('reason') or 'sebep yok'}"
             )
-    return _truncate_at_line_boundary(header + "\n" + body, _TOTAL_BUDGET)
+    return header + "\n" + body
+
+
+def build_evidence_digest(room_state: Any) -> str:
+    """Oda durumundan son görevin ham kanıt özetini derler (yorum/karar üretmez)."""
+    digest = build_evidence_ledger(room_state)
+    if digest is None:
+        return ""
+    return _truncate_at_line_boundary(_render_ledger(digest), _TOTAL_BUDGET)
+
+
+def _sentence_parts(item: Any) -> tuple[str, Any]:
+    if isinstance(item, SynthesisSentence):
+        return item.text, item.evidence_ids
+    if isinstance(item, dict):
+        return str(item.get("text") or item.get("statement") or ""), item.get("evidence_ids")
+    return str(getattr(item, "text", "") or ""), getattr(item, "evidence_ids", None)
+
+
+def validate_synthesis(
+    digest: Optional[EvidenceDigest],
+    sentences: Optional[Iterable[Any]] = None,
+) -> SynthesisDecision:
+    """[P2] Sentez cümlelerini kanıt defterindeki kimliklere karşı denetler.
+
+    ``sentences`` verilmezse deterministik varsayılan: karar-uygun her kanıt
+    kaydı için tek cümle (çekirdek metin + kendi kimliği). Verilirse her cümle
+    ``evidence_ids`` taşımak ZORUNDADIR ve kimliklerin TAMAMI defterdeki karar-
+    uygun kayıtlara çözümlenmelidir; aksi hâlde cümle gerekçesiyle reddedilir:
+    ``missing_evidence_ids`` / ``unknown_evidence_id:…`` / ``non_decision_evidence:…``.
+    """
+    if digest is None:
+        return SynthesisDecision(task_id="")
+    if sentences is None:
+        sentences = [
+            SynthesisSentence(text=e.core, evidence_ids=(e.evidence_id,))
+            for e in digest.entries
+            if e.decision_eligible
+        ]
+    known = digest.by_id()
+    accepted: List[SynthesisSentence] = []
+    rejected: List[RejectedSentence] = []
+    for item in sentences:
+        text, raw_ids = _sentence_parts(item)
+        text = text.strip()[:_CLAIM_LIMIT]
+        if not text:
+            continue
+        if isinstance(raw_ids, str) or not isinstance(raw_ids, (list, tuple, set, frozenset)):
+            ids: Sequence[str] = ()
+        else:
+            ids = tuple(dict.fromkeys(str(i).strip() for i in raw_ids if str(i).strip()))
+        if not ids:
+            rejected.append(RejectedSentence(text, "missing_evidence_ids"))
+            continue
+        unknown = [i for i in ids if i not in known]
+        if unknown:
+            rejected.append(RejectedSentence(text, "unknown_evidence_id:" + ",".join(unknown)))
+            continue
+        ineligible = [i for i in ids if not known[i].decision_eligible]
+        if ineligible:
+            rejected.append(RejectedSentence(text, "non_decision_evidence:" + ",".join(ineligible)))
+            continue
+        accepted.append(SynthesisSentence(text=text, evidence_ids=tuple(ids)))
+    return SynthesisDecision(task_id=digest.task_id, accepted=tuple(accepted), rejected=tuple(rejected))
+
+
+def render_verdict(digest: EvidenceDigest, decision: SynthesisDecision) -> str:
+    """Kanıt defteri + sentez denetimini Aspasia bloğu olarak yazar (2000 karakter tavanı)."""
+    return _compose(_render_ledger(digest), [], decision)
+
+
+def _compose(base: str, synth_lines: List[str], decision: SynthesisDecision) -> str:
+    footer: List[str] = list(synth_lines)
+    if decision.has_verdict:
+        cited = ", ".join(sorted(decision.cited_evidence_ids))
+        footer.append(f"SENTEZ: {len(decision.accepted)} cümle, kanıt kimlikleri: {cited}")
+    else:
+        footer.append("SENTEZ: hüküm yok — karar-uygun kanıt kimliği yok.")
+    if decision.rejected:
+        footer.append(f"REDDEDİLEN CÜMLE: {len(decision.rejected)} (kanıt kimliği eksik/geçersiz)")
+    footer_text = "\n".join(footer)
+    # Sentez satırları bütçe yüzünden kesilmesin: önce kanıt gövdesi kırpılır.
+    room = max(_TOTAL_BUDGET - len(footer_text) - 1, 0)
+    trimmed = _truncate_at_line_boundary(base, room) if room else ""
+    combined = (trimmed + "\n" + footer_text) if trimmed else footer_text
+    return _truncate_at_line_boundary(combined, _TOTAL_BUDGET)
 
 
 def build_verdict_digest(room_state: Any) -> str:
-    """Kanıt özetini ve `evidence_ids` bağlı sentez karar satırlarını birleştirir."""
-    base = build_evidence_digest(room_state)
-    if not base:
+    """Kanıt defterini, `evidence_ids` bağlı sentez satırlarını ve sentez denetimini birleştirir."""
+    digest = build_evidence_ledger(room_state)
+    if digest is None:
         return ""
     active = room_state.get("active_tasks") or {}
-    _, snap = _select_latest_task(active)
-    synthesis = build_synthesis_decision(snap)
-    sentences = synthesis.get("sentences") or []
+    _, snap = _select_task(room_state, active)
+    synth_lines: List[str] = []
+    sentences = build_synthesis_decision(snap).get("sentences") or []
     if sentences:
-        synth_lines = ["KANIT-BAĞLI SENTEZ:"]
+        synth_lines.append("KANIT-BAĞLI SENTEZ:")
         for s in sentences[:4]:
             ev_tag = ",".join(s["evidence_ids"][:2])
             synth_lines.append(f"- [{s['epistemic_type']}|{ev_tag}] {s['statement']}")
-        combined = base + "\n" + "\n".join(synth_lines)
-        return _truncate_at_line_boundary(combined, _TOTAL_BUDGET)
-    return _truncate_at_line_boundary(base, _TOTAL_BUDGET)
+    return _compose(_render_ledger(digest), synth_lines, validate_synthesis(digest))

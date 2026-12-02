@@ -35,11 +35,15 @@ def test_allowlisted_human_fields_keep_type_but_not_invented_provenance():
     repeated = canonicalize_tier2_output("human_behavior", result.model_dump(mode="json"))
 
     assert items == repeated
+    # [P0 · EPİSTEMİK KAPI] Kaynaksız "observation" etiketi GÖZLEM'e terfi
+    # etmez: item-level provenance yoksa çıkarım (inference) olarak tiplenir.
     assert [(item.epistemic_type, item.content) for item in items] == [
-        ("observation", "B7_OBSERVED_BEHAVIOR"),
+        ("inference", "B7_OBSERVED_BEHAVIOR"),
         ("inference", "B7_POSSIBLE_INTERPRETATION"),
         ("inference", "B7_ALTERNATIVE_INTERPRETATION"),
     ]
+    assert items[0].scope["reclassified_from"] == "observation"
+    assert items[0].scope["reclassification_reason"] == "missing_item_provenance"
     assert len({item.evidence_id for item in items}) == len(items)
     assert all(item.source_status is None for item in items)
     assert all(item.confidence is None for item in items)
@@ -49,9 +53,32 @@ def test_allowlisted_human_fields_keep_type_but_not_invented_provenance():
     assert "B7_MIXED_HEURISTIC_SIGNAL" not in {item.content for item in items}
     # An unreferenced agent observation stays out of the B6 message context.
     timeline = build_evidence_timeline(items)
+    assert all(entry.epistemic_type == "inference" for entry in timeline.entries)
+    reclassified = next(e for e in timeline.entries if e.content == "B7_OBSERVED_BEHAVIOR")
+    assert "without item-level provenance" in reclassified.epistemic_note
     context = build_message_evidence_context(timeline)
     assert context.items == []
-    assert context.excluded_counts["unprovenanced_observation"] == 1
+    assert context.excluded_counts["unprovenanced_observation"] == 0
+    assert context.excluded_counts["inference"] == 3
+
+
+def test_structured_observation_with_refs_stays_observation():
+    items = canonicalize_tier2_output("human_behavior", {
+        "data_confidence": True,
+        "observations": [
+            {"text": "Üç gönderide haftalık kitap kulübü geçiyor.", "provenance_refs": ["post:1", "post:7", " "]},
+            {"text": "Referans listesi boş.", "provenance_refs": []},
+            {"text": "   "},
+            42,
+        ],
+    })
+    assert [(item.epistemic_type, item.provenance_refs) for item in items] == [
+        ("observation", ["post:1", "post:7"]),
+        ("inference", []),
+    ]
+    assert items[0].scope["item_provenance"] == "agent_supplied_refs_unverified"
+    assert "reclassified_from" not in items[0].scope
+    assert items[1].scope["reclassified_from"] == "observation"
 
 
 def test_recommendation_is_strategy_and_ambiguous_outputs_remain_untyped():

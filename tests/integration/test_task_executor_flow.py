@@ -544,10 +544,12 @@ async def test_executor_records_tier2_allowlist_without_expanding_b6_timeline(
     )
     canonical_items = canonical_record["result"]["items"]
     assert canonical_record["source_agent"] == "human_behavior"
+    # [P0] Kaynaksız ajan "gözlemi" çıkarım olarak tiplenir (GÖZLEM'e terfi yok).
     assert [(item["epistemic_type"], item["content"]) for item in canonical_items] == [
-        ("observation", "B7_INTEGRATION_OBSERVATION"),
+        ("inference", "B7_INTEGRATION_OBSERVATION"),
         ("inference", "B7_INTEGRATION_INFERENCE"),
     ]
+    assert canonical_items[0]["scope"]["reclassified_from"] == "observation"
     assert all(item["source_status"] is None for item in canonical_items)
     assert all(item["confidence"] is None for item in canonical_items)
     assert all(item["provenance_refs"] == [] for item in canonical_items)

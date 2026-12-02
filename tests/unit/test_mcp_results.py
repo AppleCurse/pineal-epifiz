@@ -21,6 +21,7 @@ def _ok_result():
         epistemic_type="observation",
         provenance_refs=["https://example.test/u/ornek"],
         confidence=0.62,
+        calibration_method="uncalibrated:test_fixture",
     )
     return CapabilityResult(
         capability_id="sensor.identity.maigret",

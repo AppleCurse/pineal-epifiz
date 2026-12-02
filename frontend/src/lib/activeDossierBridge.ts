@@ -6,6 +6,11 @@ export interface ActiveDossierFinding {
   evidenceType: string;
   summary: string;
   epistemicType?: 'observation' | 'inference';
+  /**
+   * [P0 · EPİSTEMİK KAPI] Bulgunun dayandığı kaynak URL/ref listesi.
+   * Kaynaksız 'observation' Karar Özeti'nde GÖZLEM sayılmaz (KAYNAKSIZ rozeti).
+   */
+  sourceUrls?: string[];
 }
 
 /**
@@ -46,9 +51,14 @@ export async function attachFindingToActiveTask(
   }
 
   const nowIso = new Date().toISOString();
+  const sourceUrls = (finding.sourceUrls || [])
+    .filter((u) => typeof u === 'string' && u.trim() !== '')
+    .map((u) => u.trim())
+    .slice(0, 20);
   const entry = {
     agent: finding.sourceLabel,
     epistemic_type: finding.epistemicType || 'observation',
+    source_urls: sourceUrls,
     content: `[${finding.sourceLabel}] ${value}`,
     summary: `[${finding.sourceLabel}] ${value}`,
     timestamp: nowIso,

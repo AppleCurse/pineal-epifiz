@@ -12,6 +12,11 @@ from two severe failure modes:
    another person's profession/city into the target's profile unless anchored
    by `@username`, declared category, external domain, or multi-part rare name.
 
+3. **[PR #205] Bio Mirror Pages**: viewer/aggregator pages that merely copy
+   the target's OWN profile bio (``bio_similarity >= 0.60``, containment-aware)
+   are not independent confirmation of anything; they are kept as context but
+   excluded from ``independent_source_count`` / ``independent_domains``.
+
 This deterministic service performs zero LLM calls.
 """
 
@@ -24,6 +29,9 @@ from typing import Any
 from urllib.parse import urlsplit
 
 __all__ = [
+    "BIO_COPY_JACCARD",
+    "bio_similarity",
+    "declared_category_of",
     "registrable_domain",
     "shingle_jaccard",
     "deduplicate_syndicated_snippets",
@@ -80,6 +88,45 @@ def shingle_jaccard(text_a: str, text_b: str, *, k: int = 3) -> float:
         return 0.0
     union = len(sa | sb)
     return (len(sa & sb) / union) if union else 0.0
+
+
+#: [PR #205] Bir sonuç hedefin KENDİ biyografisini bu oranla kopyalıyorsa
+#: bağımsız kaynak sayılmaz.
+BIO_COPY_JACCARD = 0.60
+#: Bio-kopya kontrolü yalnız biyografide yeterli içerik varsa yapılır: 1-3
+#: kelimelik bir bio (ör. yalnız ad) her isim geçen sayfayı "kopya" gösterirdi.
+_MIN_BIO_SHINGLES = 4
+_CATEGORY_LINE_RE = re.compile(r"(?:^|\n)\s*(?:Kategori|Category)\s*:\s*([^\n|]+)", re.IGNORECASE)
+
+
+def declared_category_of(target_profile: Any) -> str:
+    """Beyan edilen kategori/meslek: alan > ``Kategori:`` satırı > boş."""
+    if not isinstance(target_profile, dict):
+        return ""
+    for key in ("category", "category_name", "business_category_name"):
+        value = str(target_profile.get(key) or "").strip()
+        if value and value.lower() not in ("none", "null"):
+            return value
+    m = _CATEGORY_LINE_RE.search(str(target_profile.get("bio") or ""))
+    return m.group(1).strip() if m else ""
+
+
+def bio_similarity(bio: str, text: str) -> float:
+    """Containment-aware similarity: a snippet that *contains* the bio copies it.
+
+    Plain Jaccard punishes a mirror page that adds a header around the bio, so
+    the max of Jaccard and the share of the bio's 3-shingles found in the text
+    is used. ``Kategori:`` lines are ignored; bios with fewer than
+    ``_MIN_BIO_SHINGLES`` shingles return 0.0 (too short to identify a copy).
+    """
+    body = _CATEGORY_LINE_RE.sub("\n", str(bio or ""))
+    bio_sh = _shingles(body)
+    text_sh = _shingles(text)
+    if len(bio_sh) < _MIN_BIO_SHINGLES or not text_sh:
+        return 0.0
+    containment = len(bio_sh & text_sh) / len(bio_sh)
+    jac = len(bio_sh & text_sh) / len(bio_sh | text_sh)
+    return round(max(jac, containment), 3)
 
 
 def grade_entity_match(
@@ -157,6 +204,8 @@ def deduplicate_syndicated_snippets(
             matched_cluster["syndicated_duplicate_count"] += 1
             if cand.get("entity_match_grade") == "anchored_high":
                 matched_cluster["entity_match_grade"] = "anchored_high"
+            # Küme yalnız TÜM üyeleri bio-kopyaysa kopya sayılır.
+            matched_cluster["bio_copy"] = bool(matched_cluster.get("bio_copy")) and bool(cand.get("bio_copy"))
         else:
             clusters.append({
                 "title": str(cand.get("title") or "").strip()[:160],
@@ -166,6 +215,7 @@ def deduplicate_syndicated_snippets(
                 "domains": [dom] if dom else [],
                 "syndicated_duplicate_count": 0,
                 "entity_match_grade": cand.get("entity_match_grade", "unmatched"),
+                "bio_copy": bool(cand.get("bio_copy")),
                 "_canonical_body": body,
             })
 
@@ -184,13 +234,7 @@ def build_identity_context_from_results(
     username = str(target_profile.get("username") or "").strip()
     full_name = str(target_profile.get("name") or "").strip()
     bio = str(target_profile.get("bio") or "").strip()
-    declared_cat = str(
-        target_profile.get("category") or target_profile.get("category_name") or ""
-    ).strip()
-    if not declared_cat:
-        m = re.search(r"(?:^|\n)\s*Kategori\s*:\s*([^\n|]+)", bio, re.IGNORECASE)
-        if m:
-            declared_cat = m.group(1).strip()
+    declared_cat = declared_category_of(target_profile)
 
     anchored_candidates: list[dict[str, Any]] = []
     quarantined_homonyms: list[dict[str, Any]] = []
@@ -221,6 +265,7 @@ def build_identity_context_from_results(
             "title": title,
             "snippet": snippet,
             "entity_match_grade": grade,
+            "bio_copy": bio_similarity(bio, f"{title} {snippet}") >= BIO_COPY_JACCARD,
         }
         if grade in ("anchored_high", "anchored_medium"):
             anchored_candidates.append(rec)
@@ -229,7 +274,8 @@ def build_identity_context_from_results(
 
     deduped_clusters = deduplicate_syndicated_snippets(anchored_candidates)
     distinct_independent_domains: set[str] = set()
-    for cl in deduped_clusters:
+    independent_clusters = [cl for cl in deduped_clusters if not cl.get("bio_copy")]
+    for cl in independent_clusters:
         # Each deduplicated shingle cluster contributes at most 1 independent narrative unit!
         if cl["domains"]:
             distinct_independent_domains.add(cl["domains"][0])
@@ -241,7 +287,8 @@ def build_identity_context_from_results(
         "full_name": full_name,
         "declared_category": declared_cat,
         "clusters": deduped_clusters[:8],
-        "independent_source_count": len(deduped_clusters),
+        "independent_source_count": len(independent_clusters),
+        "bio_copy_count": len(deduped_clusters) - len(independent_clusters),
         "independent_domains": sorted(distinct_independent_domains),
         "syndicated_duplicates_collapsed": syndicated_total,
         "homonym_quarantined_count": len(quarantined_homonyms),
@@ -269,14 +316,7 @@ async def enrich_public_identity_context(
 
     username = str(target_profile.get("username") or "").strip().lstrip("@")
     full_name = str(target_profile.get("name") or "").strip()
-    bio = str(target_profile.get("bio") or "").strip()
-    declared_cat = str(
-        target_profile.get("category") or target_profile.get("category_name") or ""
-    ).strip()
-    if not declared_cat:
-        m = re.search(r"(?:^|\n)\s*Kategori\s*:\s*([^\n|]+)", bio, re.IGNORECASE)
-        if m:
-            declared_cat = m.group(1).strip()
+    declared_cat = declared_category_of(target_profile)
 
     queries: list[str] = []
     if full_name and declared_cat:

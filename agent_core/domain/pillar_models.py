@@ -15,7 +15,10 @@ class StrictModel(BaseModel):
 
 class EvidenceStatus(str, Enum):
     OBSERVED = "OBSERVED"
+    #: [P2] Konu örneklemde GÖRÜLMEDİ — hayatta yokluğu anlamına gelmez.
     NOT_OBSERVED_IN_SAMPLE = "NOT_OBSERVED_IN_SAMPLE"
+    #: [P2] Ölçüm koştu ama örneklem istatistiksel hüküm için zayıf (ör. 439
+    #: gönderiden 12'si görüldü, sabitlenmiş aykırı gönderi var). OBSERVED DEĞİL.
     LOW_POWER = "LOW_POWER"
     WEAK = "WEAK"
     INCONCLUSIVE = "INCONCLUSIVE"

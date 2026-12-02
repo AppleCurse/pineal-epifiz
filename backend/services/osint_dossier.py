@@ -12,6 +12,9 @@ Sözleşme:
       eklenir; sonuçlar tier'lanır (tam eşleşme → parça eşleşmesi).
     - Biyografideki işletme hesapları kazınır; gizli hesapta yalnızca
       kurtarılabilen alanlar (bio/takipçi/takip) saklanır.
+    - [P1 · PR #205] Beyan edilen kategori/meslek (ör. ``Kategori: Oyuncu``)
+      isimle birlikte ayrıca aranır; kimlik bağlamı (kopya/adaş süzgeci) tek
+      kaynaktan, ``identity_context.enrich_public_identity_context`` ile üretilir.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable
 
 from agent_core.domain.channel_status import failed as channel_failed
+from agent_core.services.identity_context import declared_category_of
 from agent_core.scraper.instagram_ghost import (
     InsufficientEvidenceError as ScraperInsufficientEvidenceError,
 )
@@ -118,6 +122,12 @@ async def run_osint_dossier(
             if bh.lower() != clean_u.lower():
                 queries.append(f"{bh} instagram")
                 log("INFO", f"ZİNCİRLEME HEDEF TESPİT EDİLDİ: @{bh} (Açık kaynak araştırmasına dahil edildi)")
+
+        # [P1] Beyan edilen kategori/meslek (ör. "Oyuncu") isimle birlikte aranır.
+        declared_category = declared_category_of(target_profile)
+        if declared_category:
+            anchor = name_candidates[0] if name_candidates else clean_u
+            queries.append(f"{anchor} {declared_category}")
 
         # Biyografide meslek/lokasyon varsa ek sorgu:
         specialty_matches = re.findall(r'(?:esthetician|makeup|kuaför|güzellik|estetisyen|artist)', recovered_bio, re.IGNORECASE)

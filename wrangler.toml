@@ -37,3 +37,10 @@ binding = "ASSETS"
 
 [build]
 command = "npm run build"
+
+# [2026-12-01 · Workers Builds: pineal-epifiz] Bu projenin dağıtım komutu
+# `npx wrangler preview` (PR önizlemesi). wrangler 4.170 bu komut için
+# yapılandırmada `[previews]` bloğu ŞART koşuyor; yoksa derleme başarılı olsa
+# bile dağıtım adımı "missing a `previews` block" hatasıyla düşüyordu.
+# Blok bilinçli olarak BOŞ: assets/compat ayarları üst düzeyden miras alınır.
+[previews]

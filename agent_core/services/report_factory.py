@@ -172,16 +172,25 @@ def _has_direct_source_provenance(entry: Any) -> bool:
 
 
 def _epistemic_badge(entry: Any) -> str:
+    """Rapor rozeti. [P0 · EPİSTEMİK KAPI] ``GÖZLEM`` varsayılan DEĞİLDİR.
+
+    Yalnız ``observation`` (ya da kaynaktan okunan ``declaration`` /
+    ``verification``) tipli VE doğrudan kaynak referansı taşıyan kayıt GÖZLEM olur. Kaynaksız "gözlem" (ref yok ya da kaynaksız ajan iddiası
+    bayraklı) ``KAYNAKSIZ``; tipi tanınmayan kayıt ``BELİRSİZ`` rozeti alır —
+    ikisi de "Ne biliyoruz?" bölümüne girmez.
+    """
     ep = str(getattr(entry, "epistemic_type", "") or "").lower()
     eng = str(getattr(entry, "source_engine", "") or "").lower()
     if ep == "absence":
         return "EKSİK"
-    if ep == "inference":
+    if ep in ("inference", "hypothesis"):
         return "YORUM"
+    if ep not in ("observation", "declaration", "verification"):
+        return "BELİRSİZ"
     if any(tok in eng for tok in _COMPUTED_ENGINES):
         return "ÖLÇÜM"
     if not _has_direct_source_provenance(entry):
-        return "YORUM"
+        return "KAYNAKSIZ"
     return "GÖZLEM"
 
 
@@ -209,6 +218,7 @@ def render_markdown(
     computed = [e for e in entries if _epistemic_badge(e) == "ÖLÇÜM"]
     observations = [e for e in entries if _epistemic_badge(e) in ("GÖZLEM", "ÖLÇÜM")]
     inferences = [e for e in entries if _epistemic_badge(e) == "YORUM"]
+    unsourced = [e for e in entries if _epistemic_badge(e) == "KAYNAKSIZ"]
     absences = [e for e in entries if _epistemic_badge(e) == "EKSİK"]
     blocked = [
         row for row in (channels or [])
@@ -244,6 +254,7 @@ def render_markdown(
         f"- **GÖZLEM (Kaynaktan Doğrudan Okunan):** {len(raw_observations)} kayıt",
         f"- **ÖLÇÜM (Deterministik Motor Hesabı):** {len(computed)} kayıt",
         f"- **YORUM (Olası Değerlendirme — kesin kanıt değildir):** {len(inferences)} kayıt",
+        f"- **KAYNAKSIZ (Kaynak referansı olmayan beyan — gözlem sayılmaz):** {len(unsourced)} kayıt",
         f"- **EKSİK (Kanıtı Eksik / Çalışmayan Noktalar):** {len(absences) + len(blocked)} kayıt",
         "",
         "## 3. Hangi adımı atabiliriz?",

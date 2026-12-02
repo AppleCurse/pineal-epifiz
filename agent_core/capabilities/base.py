@@ -72,6 +72,7 @@ def make_evidence(
     scope: dict[str, Any] | None = None,
     source_metrics: dict[str, Any] | None = None,
     confidence: float | None = None,
+    calibration_method: str | None = None,
 ) -> EvidenceItem:
     """Doğrulanmış tek bir kanıt kaydı üretir (fail-closed).
 
@@ -96,6 +97,7 @@ def make_evidence(
         scope=scope,
         observed_at=observed_at or datetime.now(timezone.utc),
         confidence=confidence,
+        calibration_method=calibration_method,
         source_metrics=source_metrics,
     )
 

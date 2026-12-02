@@ -20,6 +20,12 @@
       default: return 'Durum bilinmiyor';
     }
   }
+  function hasSourceRefs(item: any): boolean {
+    return Array.isArray(item?.provenance_refs)
+      && item.provenance_refs.some((ref: unknown) => typeof ref === 'string' && ref.trim() !== '');
+  }
+  // [P0 · EPİSTEMİK KAPI] Kaynak referansı olmayan "observation" Gözlem
+  // etiketi ALMAZ; kaynaksız ajan iddiası (scope bayrağı) ayrıca adlandırılır.
   function typeLabel(item: any): string {
     const type = item?.epistemic_type;
     const unreferenced =
@@ -27,7 +33,8 @@
       item?.scope?.unreferenced_agent_assertion === true;
     switch (type) {
       case 'observation':
-        return unreferenced ? 'Ajan beyanı (kaynak bağlantısız)' : 'Gözlem';
+        if (unreferenced) return 'Ajan beyanı (kaynak bağlantısız)';
+        return hasSourceRefs(item) ? 'Gözlem' : 'Kaynaksız beyan (gözlem sayılmaz)';
       case 'absence': return 'Yokluk kaydı';
       case 'inference': return 'Çıkarım';
       case 'strategy': return 'Strateji';

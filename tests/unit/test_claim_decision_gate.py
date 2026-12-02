@@ -93,3 +93,55 @@ def test_canonical_observation_checks_never_enter_external_claim_gate():
     })
 
     assert gate.decisions == []
+
+
+# ---------------------------------------------------------------------------
+# [P0] Tek kelimelik çürütülmüş MESLEK/KATEGORİ beyanı ("Oyuncu", "Doktor")
+# artık kapıdan kaçmaz; genel tek kelime hâlâ kelime filtresine dönüşmez.
+# ---------------------------------------------------------------------------
+
+def test_single_word_refuted_occupation_claim_is_blocked():
+    gate = build_claim_decision_gate({
+        "verifications": [_result(claim_text="Oyuncu", claim_category="meslek")]
+    })
+    decision = gate.decisions[0]
+    assert decision.decision_state == "BLOCK_SAME_CLAIM"
+    assert decision.claim_category == "meslek"
+    for message in (
+        "Bir oyuncu olarak sahnedeki enerjin çok etkileyici.",
+        "Oyuncusun, bunu herkes biliyor.",
+        "Oyunculuğun beni çok etkiledi.",
+        "OYUNCU kimliğine hayranım!",
+    ):
+        filtered, blocked = filter_message_for_claim_gate(message, gate)
+        assert filtered == "" and blocked == [CLAIM_ID], message
+
+
+def test_single_word_occupation_gate_does_not_match_unrelated_words():
+    gate = build_claim_decision_gate({
+        "verifications": [_result(claim_text="Oyuncu", claim_category="meslek")]
+    })
+    for message in (
+        "Oyun gecesine gelir misin?",
+        "Oyuncak koleksiyonun çok güzel.",
+        "Kamp ateşinde oyuncakçı dükkanını anlattın.",
+    ):
+        filtered, blocked = filter_message_for_claim_gate(message, gate)
+        assert filtered == message and blocked == [], message
+
+
+def test_category_field_source_ref_qualifies_single_word_claim():
+    gate = build_claim_decision_gate({
+        "verifications": [_result(claim_text="Doktor", claim_source_refs=["target_profile.category"])]
+    })
+    assert gate.decisions[0].decision_state == "BLOCK_SAME_CLAIM"
+    filtered, blocked = filter_message_for_claim_gate("Doktor olman harika.", gate)
+    assert filtered == "" and blocked == [CLAIM_ID]
+
+
+def test_single_word_non_category_claim_still_abstains():
+    gate = build_claim_decision_gate({
+        "verifications": [_result(claim_text="Mimar", claim_category="genel")]
+    })
+    assert gate.decisions[0].decision_state == "NO_BLOCK"
+    assert gate.decisions[0].reason_code == "claim_not_specific_enough_for_exact_phrase_gate"

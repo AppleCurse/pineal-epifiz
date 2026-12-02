@@ -26,11 +26,40 @@ __all__ = [
     "split_caption_and_hashtags",
     "parse_iso_timestamp",
     "detect_pinned_indices",
+    "explicit_pinned_flags",
     "build_sampling_window",
     "build_post_units",
     "attach_visual_to_post_units",
     "render_post_units_for_prompt",
 ]
+
+def _platform_post_indices(target_profile: dict[str, Any]) -> list[int]:
+    """[P1 · PR #205] Yalnız platformdan kazınmış gönderilerin sırası.
+
+    ``post_evidence_types`` varsa ``search_snippet`` vb. kayıtlar gönderi
+    kartı/örneklem sayılmaz (arama sonucu hedefin paylaşımı DEĞİLDİR).
+    Diğer paralel listelerle hizayı korumak için orijinal sıra döner.
+    """
+    raw_posts = target_profile.get("posts")
+    if not isinstance(raw_posts, list):
+        return []
+    types = target_profile.get("post_evidence_types")
+    if not isinstance(types, list) or not types:
+        return list(range(len(raw_posts)))
+    return [
+        i for i in range(len(raw_posts))
+        if i >= len(types) or str(types[i] or "platform_post") == "platform_post"
+    ]
+
+
+def explicit_pinned_flags(target_profile: dict[str, Any]) -> list[bool] | None:
+    """Kazıyıcının açık sabitleme bayrakları (``pinned_flags`` / ``posts_pinned``)."""
+    for key in ("pinned_flags", "posts_pinned"):
+        raw = target_profile.get(key)
+        if isinstance(raw, list):
+            return [flag is True for flag in raw]
+    return None
+
 
 _HASHTAG_RE = re.compile(r"#([\wçğıöşüÇĞİÖŞÜ]{2,50})", re.UNICODE)
 _MENTION_RE = re.compile(r"@([A-Za-z0-9._]{2,30})")
@@ -161,8 +190,7 @@ def build_sampling_window(
     timestamps: list[datetime | None] | None = None,
     pinned_indices: set[int] | None = None,
 ) -> SamplingWindow:
-    posts = target_profile.get("posts")
-    posts_captured = len(posts) if isinstance(posts, list) else 0
+    posts_captured = len(_platform_post_indices(target_profile))
     raw_total = target_profile.get("post_count")
     total_declared: int | None = None
     if isinstance(raw_total, int) and raw_total >= 0:
@@ -174,9 +202,7 @@ def build_sampling_window(
         timestamps = [parse_iso_timestamp(t) for t in times_list]
 
     if pinned_indices is None:
-        raw_pinned = target_profile.get("pinned_flags")
-        pinned_list = raw_pinned if isinstance(raw_pinned, list) else None
-        pinned_indices = detect_pinned_indices(timestamps, pinned_list)
+        pinned_indices = detect_pinned_indices(timestamps, explicit_pinned_flags(target_profile))
 
     unpinned_ts = [
         ts for idx, ts in enumerate(timestamps)
@@ -237,8 +263,12 @@ def build_post_units(
     img_list = raw_imgs if isinstance(raw_imgs, list) else []
     raw_ids = target_profile.get("post_ids")
     id_list = raw_ids if isinstance(raw_ids, list) else []
-    raw_pinned = target_profile.get("pinned_flags")
-    pinned_list = raw_pinned if isinstance(raw_pinned, list) else None
+    pinned_list = explicit_pinned_flags(target_profile)
+    raw_tagged = target_profile.get("posts_tagged_users")
+    tagged_list = raw_tagged if isinstance(raw_tagged, list) else []
+    raw_views = target_profile.get("posts_view_counts")
+    views_list = raw_views if isinstance(raw_views, list) else []
+    platform_indices = set(_platform_post_indices(target_profile))
 
     timestamps = [
         parse_iso_timestamp(times_list[i]) if i < len(times_list) else None
@@ -248,6 +278,8 @@ def build_post_units(
 
     units: list[PostUnit] = []
     for i, item in enumerate(raw_posts):
+        if i not in platform_indices:
+            continue
         raw_text = item if isinstance(item, str) else str((item or {}).get("text") or "")
         clean_text, content_tags, reach_tags, mentions = split_caption_and_hashtags(raw_text)
         meta = meta_list[i] if i < len(meta_list) and isinstance(meta_list[i], dict) else {}
@@ -276,6 +308,15 @@ def build_post_units(
                 comment_count=comm_c,
                 media_type=mtype,
                 media_urls=media_urls,
+                tagged_users=[
+                    str(u).strip().lstrip("@") for u in (tagged_list[i] or [])
+                    if str(u or "").strip()
+                ] if i < len(tagged_list) and isinstance(tagged_list[i], list) else [],
+                view_count=(
+                    views_list[i]
+                    if i < len(views_list) and isinstance(views_list[i], int) and views_list[i] >= 0
+                    else None
+                ),
             )
         )
 
@@ -304,7 +345,9 @@ def attach_visual_to_post_units(
         if src_url:
             by_url[src_url] = entry
         idx = entry.get("image_index")
-        if isinstance(idx, int) and idx >= 0:
+        # [PR #205] Sıra yedeği YALNIZ URL'siz kayıtlar için: indirme sırası
+        # gönderi sırasından kayabilir; URL'li kayıt yanlış karta bağlanmaz.
+        if not src_url and isinstance(idx, int) and idx >= 0:
             by_idx[idx] = entry
 
     updated: list[PostUnit] = []
@@ -365,8 +408,11 @@ def render_post_units_for_prompt(
             eng_parts.append(f"beğeni={unit.like_count}")
         if unit.comment_count is not None:
             eng_parts.append(f"yorum={unit.comment_count}")
+        if unit.view_count is not None:
+            eng_parts.append(f"izlenme={unit.view_count}")
         eng_str = f" | {', '.join(eng_parts)}" if eng_parts else ""
-        role_str = f" | görsel_rol={unit.visual_role}" if unit.visual_role != "unknown" else ""
+        # Görsel rol model YORUMUDUR (gözlem değil) ve öyle etiketlenir.
+        role_str = f" | görsel_rol={unit.visual_role} [yorum]" if unit.visual_role != "unknown" else ""
         body = unit.caption_clean or "(metinsiz paylaşım)"
         meta_tail: list[str] = []
         if unit.content_hashtags:
@@ -375,6 +421,8 @@ def render_post_units_for_prompt(
             meta_tail.append(f"keşfet_etiketi_sayısı={len(unit.reach_hashtags)} (ayıklandı)")
         if unit.mentions:
             meta_tail.append(f"mention={','.join('@' + m for m in unit.mentions[:5])}")
+        if unit.tagged_users:
+            meta_tail.append(f"etiketlenen={','.join('@' + m for m in unit.tagged_users[:5])}")
         if unit.visual_summary:
             meta_tail.append(f"görsel={unit.visual_summary}")
         tail_str = f" [{'; '.join(meta_tail)}]" if meta_tail else ""

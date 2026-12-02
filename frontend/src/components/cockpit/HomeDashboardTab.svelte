@@ -170,7 +170,16 @@
     'life_rupture',
   ];
 
-  function epistemicBadgeLabel(item: any): 'GÖZLEM' | 'ÖLÇÜM' | 'YORUM' | 'EKSİK' | 'KAYIT' {
+  // [P0 · EPİSTEMİK KAPI] 'GÖZLEM' varsayılan DEĞİLDİR. GÖZLEM yalnız
+  // observation + en az bir kaynak referansı (provenance_refs / source_urls).
+  // Kaynaksız ajan iddiası (scope bayrağı) 'YORUM'; bayraksız ama referansı
+  // olmayan 'observation' 'KAYNAKSIZ' rozeti alır ve eksik kanıt sütununda görünür.
+  type EpistemicBadge = 'GÖZLEM' | 'ÖLÇÜM' | 'YORUM' | 'EKSİK' | 'KAYIT' | 'KAYNAKSIZ';
+  function hasSourceRefs(item: any): boolean {
+    const lists = [item?.provenance_refs, item?.provenance?.refs, item?.source_urls, item?.evidence_ids];
+    return lists.some((refs) => Array.isArray(refs) && refs.some((ref: unknown) => typeof ref === 'string' && ref.trim() !== ''));
+  }
+  function epistemicBadgeLabel(item: any): EpistemicBadge {
     const ep = String(item?.epistemic_type || item?.evidence_type || '').toLowerCase();
     const src = String(item?.provenance?.engine || item?.source_engine || item?.agent || '').toLowerCase();
     if (ep === 'absence') return 'EKSİK';
@@ -180,7 +189,8 @@
       item?.scope?.item_provenance === 'not_provided_by_agent_output' ||
       item?.scope?.unreferenced_agent_assertion === true;
     if (ep === 'observation') {
-      return unreferenced ? 'YORUM' : 'GÖZLEM';
+      if (unreferenced) return 'YORUM';
+      return hasSourceRefs(item) ? 'GÖZLEM' : 'KAYNAKSIZ';
     }
     if (ep === 'canonical_evidence' || ep === 'verification' || ep === 'gate_decision') {
       return 'KAYIT';
@@ -334,16 +344,24 @@
     for (const c of okChannels.slice(0, 3)) {
       directObservations.push(`[GÖZLEM] ${channelPlainName(c.channel)} kaynağı çalıştı ve veri döndürdü.`);
     }
+    // Kaynaksız "gözlem" beyanları kaybolmaz; 3. sütunda (eksik kanıt) KAYNAKSIZ
+    // rozetiyle görünür, ama "Ne biliyoruz?" listesine giremez.
+    const unsourcedClaims: string[] = [];
     for (const item of canonicalItems) {
       const badge = epistemicBadgeLabel(item);
       if ((badge === 'GÖZLEM' || badge === 'ÖLÇÜM') && directObservations.length < 6) {
         directObservations.push(`[${badge}] ${item.content}`);
+      } else if (badge === 'KAYNAKSIZ' && typeof item.content === 'string' && unsourcedClaims.length < 3) {
+        unsourcedClaims.push(`[${badge}] ${item.content} — kaynak referansı yok, gözlem sayılmadı.`);
       }
     }
     for (const ev of evidenceChain) {
       const badge = epistemicBadgeLabel(ev);
-      if ((badge === 'GÖZLEM' || badge === 'ÖLÇÜM') && typeof ev?.summary === 'string' && directObservations.length < 6) {
+      if (typeof ev?.summary !== 'string') continue;
+      if ((badge === 'GÖZLEM' || badge === 'ÖLÇÜM') && directObservations.length < 6) {
         directObservations.push(`[${badge}] ${ev.summary}`);
+      } else if (badge === 'KAYNAKSIZ' && unsourcedClaims.length < 3) {
+        unsourcedClaims.push(`[${badge}] ${ev.summary} — kaynak referansı yok, gözlem sayılmadı.`);
       }
     }
 
@@ -379,6 +397,7 @@
     if (typeof $taskStatus?.halted_reason === 'string' && $taskStatus.halted_reason.trim()) {
       evidenceGaps.push(`İnceleme durdurma nedeni: ${$taskStatus.halted_reason.trim()}`);
     }
+    evidenceGaps.push(...unsourcedClaims);
     for (const c of skippedOrFailedChannels.slice(0, 4)) {
       evidenceGaps.push(
         `${channelPlainName(c.channel)} çalışmadı (${channelReasonPlain(c.reason)}) — bu durum hedefte iz olmadığı anlamına gelmez.`,

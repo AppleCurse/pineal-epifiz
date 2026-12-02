@@ -84,6 +84,27 @@ class UncertaintyEngine:
         'epistemic_note', 'error', 'errors', 'warnings',
     })
 
+    # ------------------------------------------------------------------ #
+    # [P0 · EPİSTEMİK KAPI] Kaynak sözleşmesi.
+    # Çıktı şeması bir kaynak alanı BEYAN ediyorsa (ör. ``evidence_quotes``)
+    # ve bu alanların HİÇBİRİ kanıt taşımıyorsa, dolu içerik alanları
+    # "kaynaksız LLM metni"dir: data_score'a tam katkı veremez (şişirme yok).
+    # Kaynak alanı hiç beyan etmeyen şemalar etkilenmez (geriye uyum).
+    # ------------------------------------------------------------------ #
+    PROVENANCE_FIELDS = frozenset({
+        'provenance_refs', 'evidence_quotes', 'evidence_ids', 'evidence_refs',
+        'source_urls', 'evidence_urls', 'evidence_url', 'sources', 'citations',
+        'source_refs',
+    })
+    UNSOURCED_CONTENT_FACTOR = 0.5
+
+    @classmethod
+    def _provenance_state(cls, output_dict: Dict[str, Any]) -> Tuple[bool, bool]:
+        """(kaynak alanı beyan edildi mi, en az biri kanıt taşıyor mu)."""
+        declared = [k for k in output_dict if k in cls.PROVENANCE_FIELDS]
+        sourced = any(cls._value_bears_evidence(output_dict[k]) for k in declared)
+        return bool(declared), sourced
+
     @classmethod
     def _is_non_evidence_text(cls, value: Any) -> bool:
         """Bir metin gerçekten bilgi taşıyor mu? (placeholder/boş -> True)"""
@@ -139,6 +160,14 @@ class UncertaintyEngine:
         breakdown = {}
         total_score = 0.0
         total_weight = 0.0
+        provenance_declared, provenance_sourced = self._provenance_state(output_dict)
+        unsourced = provenance_declared and not provenance_sourced
+        content_factor = self.UNSOURCED_CONTENT_FACTOR if unsourced else 1.0
+        provenance_gate = {
+            "declared": provenance_declared,
+            "sourced": provenance_sourced,
+            "content_factor": content_factor,
+        }
         
         # If no specific field weights are defined, just use a simple ratio
         if not field_weights:
@@ -153,7 +182,12 @@ class UncertaintyEngine:
                 return 0.0, {"reason": "No data fields"}
 
             evidence_fields = sum(1 for _, v in data_fields if self._value_bears_evidence(v))
-            data_score = evidence_fields / total_fields
+            weighted_evidence = sum(
+                (1.0 if k in self.PROVENANCE_FIELDS else content_factor)
+                for k, v in data_fields
+                if self._value_bears_evidence(v)
+            )
+            data_score = weighted_evidence / total_fields
             return data_score, {
                 "simple_ratio": data_score,
                 "evidence_bearing_fields": evidence_fields,
@@ -161,6 +195,7 @@ class UncertaintyEngine:
                 "metadata_excluded": [
                     k for k in output_dict if k in self.RUNTIME_METADATA_FIELDS
                 ],
+                "provenance_gate": provenance_gate,
             }
 
         for field, weight in field_weights.items():
@@ -171,6 +206,8 @@ class UncertaintyEngine:
             
             value = output_dict[field]
             field_score = self._score_field_value(value, empty_list_penalty)
+            if field not in self.PROVENANCE_FIELDS:
+                field_score *= content_factor
             evidence_bearing = self._value_bears_evidence(value)
             
             breakdown[field] = {
@@ -185,6 +222,7 @@ class UncertaintyEngine:
             total_weight += weight
         
         final_score = total_score / total_weight if total_weight > 0 else 0.0
+        breakdown["provenance_gate"] = provenance_gate
         
         self.logger.info(
             f"Data score for {agent_name}: {final_score:.2f}\n"

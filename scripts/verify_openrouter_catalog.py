@@ -62,6 +62,8 @@ REQUIRED_OPENROUTTER = {
     # pinliyken $4/$20 olarak okudu (iki ardışık koşuda aynı: main + dal).
     # [2026-11-28 · CI 46692874352] Canlı katalog $5/$30/1M okudu; depo politikası
     # gereği pin canlı ölçüme hizalandı.
+    # [2026-12-01 · canlı teyit] CI 46677854339 (PR #205) aynı $5/$30 değerini
+    # bağımsız olarak okudu (beş kopya birlikte tutarlı).
     "openai/gpt-5.6-sol-pro": (5.0, 30.0),
     # [2026-10-14 · kapsam genişletmesi] Aşağıdaki üç model harcama sayacının
     # (LLMGateway.MODEL_PRICING) ve TIER_2 varsayılanının taşıdığı modellerdi;
@@ -72,7 +74,9 @@ REQUIRED_OPENROUTTER = {
     # [2026-10-14 · canlı teyit] Genişletilen kapsam İKİ gerçek sapma daha buldu:
     # depo $0.09/$0.18 ve $0.4679/$0.9358 tutuyordu (2 ondalığa yuvarlanmış/promo
     # dönemi); canlı katalog $0.091/$0.182 ve $0.386976/$0.773952 okudu.
-    "deepseek/deepseek-v4-flash": (0.09, 0.18),
+    # [2026-12-01 · canlı teyit] CI (PR #205, birleştirme koşusu) $0.12/$0.17
+    # okudu (girdi ↑, çıktı ↓); politika gereği pin canlı ölçüme hizalandı.
+    "deepseek/deepseek-v4-flash": (0.12, 0.17),
     # [2026-10-14 · ikinci ölçüm] $0.95526/$1.91052 okundu; önceki değer
     # $0.386976/$0.773952 idi. Fiyat OYNAK: her koşu ölçer.
     # [2026-10-15 · PR CI 38787820334] $0.395328/$0.790656;
@@ -200,6 +204,8 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         # listesine alındı (banda girmez, ±%2 ile genişletilmez).
         (0.007, 6.8),
         # CI 46640716764 & 46640709984 (PR #204) → $0.007/$5.8 (EXACT_ONLY).
+        # CI 46653935822 (PR #205) aynı durumu bağımsız okudu: girdi bilinen
+        # durumla aynı, ÇIKTI 6.8'in altına indi; banda GİRMEZ (EXACT_ONLY).
         (0.007, 5.8),
     ),
     # CI 38662205946 → $0.4679/$0.9358 · 38787820334 → $0.395328/$0.790656 ·
@@ -243,6 +249,8 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         (0.89, 1.5069),
         # CI 46476795253 (PR #203) → $0.76909/$1.5851 (oran 0.4852; tarihsel aralık içinde).
         (0.76909, 1.5851),
+        # CI 46677854339 (PR #205) → $0.82655/$1.5369 (oran 0.5378; tarihsel aralık içinde).
+        (0.82655, 1.5369),
         # CI 45326377916 (2026-11-24) → $1.28/$2.56. Oran yine 0.5000 (1:2).
         # Rejim dışı kaldığı için kademe-3 kırmızı verdi; tam-eşleşme listesine
         # alındı, banda GİRMEZ (EXACT_ONLY).

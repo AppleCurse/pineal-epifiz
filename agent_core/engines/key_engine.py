@@ -69,6 +69,8 @@ class KeyEngine:
                     source_pillars=["pulse"],
                 )
             )
+        # [P2] LOW_POWER / NOT_OBSERVED_IN_SAMPLE ölçüm KOŞTU demektir (kapsama
+        # sayılır); güven/OBSERVED terfisi ayrıca engellenir.
         active = sum(
             x.status in (
                 EvidenceStatus.OBSERVED,

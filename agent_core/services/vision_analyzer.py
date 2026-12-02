@@ -21,6 +21,9 @@ from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, ConfigDict, Field
 from agent_core.services.llm_gateway import LLMGateway
 
+#: [PR #205] Kare başı görsel rol sözlüğü (``PostVisualRole`` ile aynı).
+_POST_VISUAL_ROLES = frozenset({"editorial", "set", "portrait", "personal", "promotional", "unknown"})
+
 logger = logging.getLogger(__name__)
 
 # [013] fix: human_behavior.MAX_IMAGE_BYTES ile aynı sınır; doğrulamalı indirme
@@ -275,17 +278,24 @@ yalnızca gözlem alanlarını doldur:
             result.fallback_reason = None if result.data_confidence else "empty_vision_output"
             result.image_provenance = provenance
             # [P1] Her kareyi indirilen gerçek kaynak URL'ine deterministik olarak bağla
+            # [PR #205] Fail-closed: olmayan kare atılır, yinelenen sıra yok
+            # sayılır, sözlük dışı rol "unknown" olur; rol bir YORUMDUR.
             normalized_items: List[Dict[str, Any]] = []
+            seen_indices: set = set()
             for idx, item in enumerate(list(result.post_visual_items or [])):
                 if not isinstance(item, dict):
                     continue
                 img_idx = item.get("image_index") if isinstance(item.get("image_index"), int) else idx
-                src_url = ok_records[img_idx]["source_url"] if 0 <= img_idx < len(ok_records) else ""
+                if not 0 <= img_idx < len(ok_records) or img_idx in seen_indices:
+                    continue
+                seen_indices.add(img_idx)
+                raw_role = str(item.get("visual_role") or "unknown").strip().lower()
                 normalized_items.append({
                     "image_index": img_idx,
-                    "source_url": src_url,
-                    "visual_role": str(item.get("visual_role") or "unknown").strip().lower(),
+                    "source_url": ok_records[img_idx]["source_url"],
+                    "visual_role": raw_role if raw_role in _POST_VISUAL_ROLES else "unknown",
                     "summary": str(item.get("summary") or "").strip()[:240],
+                    "epistemic_type": "inference",
                 })
             result.post_visual_items = normalized_items
             return result

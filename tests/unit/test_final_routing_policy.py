@@ -157,6 +157,7 @@ def test_unknown_quota_is_never_unlimited():
         ("google/gemini-3.7-flash", "openrouter", (0.75, 3.75)),
         # [2026-11-28 · CI 46692874352] Canlı OpenRouter çapraz kontrolü $4/$20 -> $5/$30
         # okudu. Bu satır fiyatın BEŞİNCİ kopyasıdır; pinlerle birlikte güncellenir.
+        # [2026-12-01] CI 46677854339 (PR #205) aynı canlı değeri teyit etti: $5/$30.
         ("openai/gpt-5.6-sol-pro", "openrouter", (5.0, 30.0)),
     ],
 )

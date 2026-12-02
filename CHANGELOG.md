@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased — 2026-12-01 — PR #205: EPİSTEMİK MİMARİ P0 → P1 → P2 (+ main/PR #204 ile kayıpsız birleşme)
+
+- **P0 — CI, maliyet tavanı, epistemik kapı:** `depth_analyst` jüri notunu
+  (`contradiction_detail`) asla `evidence_quote`'a sızdırmaz; `llm_gateway`
+  çağrı/görev başına token + maliyet ön kontrolü (main'in prompt-bayt tavanıyla
+  birleşik); kanonik `Claim` / `SamplingWindow` / `EvidenceTimelineEntry`
+  sözleşmesi; kaynaksız LLM çıktısı hiçbir katmanda `[GÖZLEM]`'e terfi etmez
+  (tier2 adaptörü, rapor rozetleri KAYNAKSIZ/BELİRSİZ, Svelte rozetleri,
+  `data_score`, tek kelimelik meslek iddiası kapısı). `status="UNVERIFIED"`
+  hiçbir zaman güven taşımaz.
+- **P1:** çok-kipli gönderi kartları (PostUnit + görsel rolleri),
+  IdentityContext bio-kopya tekilleştirme (shingle Jaccard ≥ 0.60) ve adaş
+  derecesi, beyan edilen meslek/kategorinin ("Oyuncu") açık webde aktif
+  doğrulanması, `upstream_findings` doğrulama kanalı, `claim_aggregator`
+  (`independent_source_count`, `conflict_ids`, `do_not_promote`).
+- **P2:** strata üç tertil + sıfır taban koruması + tam Unicode emoji +
+  `LOW_POWER`; void Türkçe gövde/ek + olumsuzluk + `NOT_OBSERVED_IN_SAMPLE`;
+  kanıt defteri (`build_evidence_ledger`) ile zorunlu `evidence_ids` sentez
+  denetimi (`validate_synthesis`) ayrımı; hafıza kristaline yalnız
+  doğrulanmış/gözlenmiş, kaynaklı kayıt girer (`admission_reason`).
+- **Birleşme:** main'in FAZ 1.5 sertleştirmesiyle 25 çakışma dosya dosya
+  uzlaştırıldı; iki tarafın kapıları birlikte çalışır (ayrıntı PR #205 gövdesinde).
+- **Canlı fiyat hizalaması:** `deepseek/deepseek-v4-flash` $0.09/$0.18 → $0.12/$0.17
+  (CI canlı OpenRouter ölçümü; sayaç, katalog ve doğrulayıcı birlikte).
+
 ## Unreleased — 2026-11-23 — SAF ÇÖP TEMİZLİĞİ (hiçbir özellik değişmedi)
 
 - **21 ölü dosya silindi** (hiçbir kod, test ya da CI adımı onları kullanmıyordu):
