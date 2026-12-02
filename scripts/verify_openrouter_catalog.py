@@ -74,7 +74,9 @@ REQUIRED_OPENROUTTER = {
     # [2026-10-14 · canlı teyit] Genişletilen kapsam İKİ gerçek sapma daha buldu:
     # depo $0.09/$0.18 ve $0.4679/$0.9358 tutuyordu (2 ondalığa yuvarlanmış/promo
     # dönemi); canlı katalog $0.091/$0.182 ve $0.386976/$0.773952 okudu.
-    "deepseek/deepseek-v4-flash": (0.09, 0.18),
+    # [2026-12-01 · canlı teyit] CI (PR #205, birleştirme koşusu) $0.12/$0.17
+    # okudu (girdi ↑, çıktı ↓); politika gereği pin canlı ölçüme hizalandı.
+    "deepseek/deepseek-v4-flash": (0.12, 0.17),
     # [2026-10-14 · ikinci ölçüm] $0.95526/$1.91052 okundu; önceki değer
     # $0.386976/$0.773952 idi. Fiyat OYNAK: her koşu ölçer.
     # [2026-10-15 · PR CI 38787820334] $0.395328/$0.790656;
