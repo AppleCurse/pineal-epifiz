@@ -155,10 +155,9 @@ def test_unknown_quota_is_never_unlimited():
         ("openai/gpt-5.6-luna", "nous-research", (0.20, 1.20)),
         ("anthropic/claude-sonnet-5", "nous-research", (1.60, 8.00)),
         ("google/gemini-3.7-flash", "openrouter", (0.75, 3.75)),
-        # [2026-10-14 · canlı teyit] CI'ın canlı OpenRouter çapraz kontrolü
-        # $2/$10 promo'sunun sona erdiğini gösterdi: $4/$20 (iki ardışık koşu).
-        # Bu satır fiyatın BEŞİNCİ kopyasıdır; pinlerle birlikte güncellenir.
-        # [2026-12-01] CI 46677854339 canlı: $5/$30.
+        # [2026-11-28 · CI 46692874352] Canlı OpenRouter çapraz kontrolü $4/$20 -> $5/$30
+        # okudu. Bu satır fiyatın BEŞİNCİ kopyasıdır; pinlerle birlikte güncellenir.
+        # [2026-12-01] CI 46677854339 (PR #205) aynı canlı değeri teyit etti: $5/$30.
         ("openai/gpt-5.6-sol-pro", "openrouter", (5.0, 30.0)),
     ],
 )

@@ -15,14 +15,14 @@ class StrictModel(BaseModel):
 
 class EvidenceStatus(str, Enum):
     OBSERVED = "OBSERVED"
-    WEAK = "WEAK"
-    INCONCLUSIVE = "INCONCLUSIVE"
-    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+    #: [P2] Konu örneklemde GÖRÜLMEDİ — hayatta yokluğu anlamına gelmez.
+    NOT_OBSERVED_IN_SAMPLE = "NOT_OBSERVED_IN_SAMPLE"
     #: [P2] Ölçüm koştu ama örneklem istatistiksel hüküm için zayıf (ör. 439
     #: gönderiden 12'si görüldü, sabitlenmiş aykırı gönderi var). OBSERVED DEĞİL.
     LOW_POWER = "LOW_POWER"
-    #: [P2] Konu örneklemde GÖRÜLMEDİ — hayatta yokluğu anlamına gelmez.
-    NOT_OBSERVED_IN_SAMPLE = "NOT_OBSERVED_IN_SAMPLE"
+    WEAK = "WEAK"
+    INCONCLUSIVE = "INCONCLUSIVE"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
 
 
 class WaveSample(StrictModel):
@@ -144,6 +144,8 @@ class VoidReport(StrictModel):
     top_voids: list[str] = Field(default_factory=list)
     global_absence_index: float = Field(ge=0, le=1, default=0)
     covered_categories: list[str] = Field(default_factory=list)
+    observed_categories: list[str] = Field(default_factory=list)
+    not_observed_categories: list[str] = Field(default_factory=list)
     machine_note: str = ""
     evidence_refs: list[str] = Field(default_factory=list)
     computed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

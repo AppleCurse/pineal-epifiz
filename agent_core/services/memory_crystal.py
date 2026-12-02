@@ -307,8 +307,46 @@ def admission_reason(item: dict) -> Optional[str]:
     return None
 
 
+def _is_epistemically_crystallizable(item: dict) -> bool:
+    """Block unverified inferences, unreferenced Tier-2 assertions, and refuted claims
+    from poisoning persistent cross-run target memory."""
+    ev_type = str(item.get("evidence_type") or "").strip().lower()
+    if ev_type in {"execution_failure", "decision_gate", "verification_note"}:
+        return False
+
+    if item.get("do_not_promote") is True:
+        return False
+    if str(item.get("verification_state") or "").lower() in {"refuted", "contested"}:
+        return False
+
+    ep_type = str(item.get("epistemic_type") or "").strip().lower()
+    if ep_type in {"inference", "hypothesis", "strategy"}:
+        return False
+
+    scope = item.get("scope")
+    if isinstance(scope, dict):
+        if (
+            scope.get("unreferenced_agent_assertion") is True
+            or scope.get("item_provenance") == "not_provided_by_agent_output"
+            or scope.get("not_factual_evidence") is True
+        ):
+            return False
+
+    if ev_type == "agent_output":
+        unc = item.get("uncertainty")
+        if isinstance(unc, dict) and str(unc.get("evidence_verification_status") or "") == "unverified":
+            return False
+        res = item.get("result")
+        if isinstance(res, dict) and res.get("data_confidence") is False:
+            return False
+
+    return True
+
+
 def _fragment_of(target: str, task_id: str, item: dict) -> Optional[MemoryFragment]:
-    """Kanıt kaydından hatıra üretir. İçerik yoksa hatıra DA uydurulmaz."""
+    """Kanıt kaydından hatıra üretir. İçerik yoksa veya doğrulanmamış çıkarımsa hatıra ÜRETİLMEZ."""
+    if not _is_epistemically_crystallizable(item):
+        return None
     content = str(item.get("content") or item.get("value") or "").strip()
     if not content:
         result = item.get("result")

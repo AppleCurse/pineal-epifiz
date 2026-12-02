@@ -1,22 +1,27 @@
-"""Type-gated upstream findings for agent prompts.
+"""Type-gated upstream findings & verified identity context for agent prompts.
 
-Only explicitly tagged, unverified inferences from known analysis agents may
-enter the shared inference block. Strategy, untyped legacy findings, and
-unknown agent outputs are excluded; canonical pillar evidence is consumed
-through the separate typed timeline service.
-
-[P1] Verifier results are NOT folded into the inference block (their verdict
-semantics differ), but they are no longer dropped either: the old
-``!= "inference"`` filter silently hid every ``autonomous_verifier``
-``"verification"`` output, so downstream agents kept repeating a declared
-occupation that the jury had already REFUTED. They now travel on a separate,
-structured, claim-level channel (``_verification_findings``) and render in their
-own section with the verdict, the source URL and the claim id — never as free
-text and never relabelled as inference.
+1. `verified_context_block(payload)`: renders structured, audited verdicts from
+   `autonomous_verifier` (`DOĞRULANDI` / `YALAN` / `ÇELİŞKİLİ`) and anchored
+   open-web `identity_context` clusters so downstream agents know the target's
+   verified/refuted profession (e.g. `Oyuncu` -> stage/set context vs refuted
+   claim) without mixing verdicts into unverified agent prose.
+2. `upstream_findings_block(payload)`: renders deduplicated, explicitly tagged
+   unverified inferences from known analysis agents (plus `verified_context_block`
+   when structured verification/identity records exist on `payload`). Strategy,
+   untyped legacy findings, and unknown agent outputs remain excluded.
+3. [P1 · PR #205] `_verification_findings`: claim-level, sanitized verifier
+   records (verdict + source URL + claim id, ``do_not_promote`` gate from the
+   claim ledger; free-text ``contradiction_detail`` dropped). When present they
+   are the ONLY rendering of verifier verdicts — `verified_context_block` then
+   skips its raw verdict lines, so a verdict never appears twice in a prompt.
+   A settled verdict (VERIFIED/REFUTED/CONTRADICTED) without an http(s) source
+   is never shown as settled, on either path.
 """
 from __future__ import annotations
 
 from typing import Any
+
+from agent_core.services.identity_context import shingle_jaccard
 
 # These are agent-output classifications, not truth labels. The generated core
 # remains an unverified claim; strategy and verifier outputs stay separate.
@@ -38,7 +43,7 @@ _UPSTREAM_TYPES_BY_AGENT = {
     "resonance_synthesizer": "strategy",
     "shadow_executor": "strategy",
     # Verifier A's verdict semantics are intentionally not folded into general
-    # cross-agent findings; REFUTED/CONTRADICTED/UNVERIFIED remain separate.
+    # `_upstream_findings`; structured verdicts flow via `verified_context_block`.
     "autonomous_verifier": "verification",
 }
 _MAX_PROMPT_CHARS = 2000
@@ -68,24 +73,87 @@ def classify_upstream_finding(agent: str) -> str:
     return _UPSTREAM_TYPES_BY_AGENT.get(agent, "untyped")
 
 
-def upstream_findings_block(payload: Any) -> str:
-    """Render the shared upstream context for agent prompts.
+def _sanitize_fence_text(raw: Any, *, limit: int = 200) -> str:
+    text = str(raw or "").replace("\r", " ").replace("\n", " ").strip()
+    text = text.replace("<", "‹").replace(">", "›")
+    return text[:limit]
 
-    Two strictly separated sections: executor-authored, explicitly unverified
-    inference cores, and (P1) claim-level verifier verdicts. Either may be
-    empty; an empty payload yields ``""``.
+
+def verified_context_block(payload: Any, *, skip_verifier: bool = False) -> str:
+    """Render structured verification verdicts & anchored open-web identity context.
+
+    ``skip_verifier=True`` omits raw verdict lines (used when the sanitized
+    ``_verification_findings`` channel already renders them).
     """
-    parts = [inference_findings_block(payload), verification_findings_block(payload)]
+    if not isinstance(payload, dict):
+        return ""
+
+    lines: list[str] = []
+    ver_raw = payload.get("verifications")
+    ver_list = ver_raw.get("verifications") if isinstance(ver_raw, dict) else None
+    if isinstance(ver_list, list) and not skip_verifier:
+        for item in ver_list[:8]:
+            if not isinstance(item, dict):
+                continue
+            status = str(item.get("truth_status") or "").strip()
+            ctext = _sanitize_fence_text(item.get("claim_text"), limit=180)
+            if not ctext or status not in {"DOĞRULANDI", "YALAN", "ÇELİŞKİLİ"}:
+                continue
+            cid = _sanitize_fence_text(item.get("claim_id") or "clm_unindexed", limit=28)
+            url = _sanitize_fence_text(item.get("evidence_url"), limit=120)
+            if not url.startswith(("http://", "https://")):
+                # [PR #205] Kaynaksız "kesin" hüküm kesin gösterilmez.
+                lines.append(
+                    f"- [autonomous_verifier|{cid}|DOĞRULANMADI] {ctext} "
+                    "(kaynak yok — kesin hüküm değil)"
+                )
+                continue
+            lines.append(f"- [autonomous_verifier|{cid}|{status}] {ctext} · kaynak={url}")
+
+    id_ctx = payload.get("identity_context")
+    if isinstance(id_ctx, dict):
+        clusters = id_ctx.get("clusters")
+        if isinstance(clusters, list):
+            for cl in clusters[:4]:
+                if not isinstance(cl, dict):
+                    continue
+                grade = str(cl.get("entity_match_grade") or "")
+                if grade not in ("anchored_high", "anchored_medium"):
+                    continue
+                snippet = _sanitize_fence_text(cl.get("snippet") or cl.get("title"), limit=200)
+                if not snippet:
+                    continue
+                url = _sanitize_fence_text(cl.get("primary_url"), limit=100)
+                lines.append(f"- [identity_context|{grade}] {snippet} ({url})")
+
+    if not lines:
+        return ""
+    header = (
+        "DOĞRULANMIŞ / ÇÜRÜTÜLMÜŞ KİMLİK VE HAKEM BAĞLAMI "
+        "(YALAN olarak çürütülen beyanları gerçek meslek/kimlik gibi KULLANMA; "
+        "DOĞRULANDI veya anchored_high olan meslek/rol bağlamını — örn. Oyuncu ise "
+        "sahne/set/çekim ayrımını — yorumlarında dikkate al):\n"
+    )
+    return (header + "\n".join(lines))[:1200]
+
+
+def upstream_findings_block(payload: Any) -> str:
+    """Render verified context + sanitized verifier verdicts + deduplicated inference cores."""
+    verification_section = verification_findings_block(payload)
+    verified_section = verified_context_block(payload, skip_verifier=bool(verification_section))
+    inference_section = inference_findings_block(payload)
+    parts = [verified_section, verification_section, inference_section]
     return "\n\n".join(part for part in parts if part)
 
 
 def inference_findings_block(payload: Any) -> str:
-    """Render only executor-authored, explicitly unverified inference cores."""
+    """Render only executor-authored, explicitly unverified, deduplicated inference cores."""
     findings = payload.get("_upstream_findings") if isinstance(payload, dict) else None
     if not isinstance(findings, list) or not findings:
         return ""
 
     lines: list[str] = []
+    accepted_cores: list[str] = []
     total_chars = 0
     for finding in findings:
         if not isinstance(finding, dict):
@@ -109,10 +177,14 @@ def inference_findings_block(payload: Any) -> str:
         core = raw_core.strip()[:_MAX_CORE_CHARS]
         if not core:
             continue
+        # Deduplicate near-identical cross-agent echo lines (`jaccard >= 0.65`)
+        if any(shingle_jaccard(core, prev, k=2) >= 0.65 for prev in accepted_cores):
+            continue
         line = f"- [{agent}] [inference, doğrulanmamış] {core}"
         if total_chars + len(line) > _MAX_PROMPT_CHARS:
             break
         lines.append(line)
+        accepted_cores.append(core)
         total_chars += len(line)
 
     if not lines:

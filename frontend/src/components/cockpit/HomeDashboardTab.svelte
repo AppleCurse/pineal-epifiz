@@ -170,11 +170,11 @@
     'life_rupture',
   ];
 
-  // [P0 · EPİSTEMİK KAPI] 'GÖZLEM' varsayılan DEĞİLDİR. Tipi belirsiz
-  // `agent_output` kayıtları 'BELİRSİZ', kaynak referansı olmayan
-  // 'observation' kayıtları 'KAYNAKSIZ' rozeti alır. GÖZLEM yalnız
+  // [P0 · EPİSTEMİK KAPI] 'GÖZLEM' varsayılan DEĞİLDİR. GÖZLEM yalnız
   // observation + en az bir kaynak referansı (provenance_refs / source_urls).
-  type EpistemicBadge = 'GÖZLEM' | 'ÖLÇÜM' | 'YORUM' | 'EKSİK' | 'KAYNAKSIZ' | 'BELİRSİZ';
+  // Kaynaksız ajan iddiası (scope bayrağı) 'YORUM'; bayraksız ama referansı
+  // olmayan 'observation' 'KAYNAKSIZ' rozeti alır ve eksik kanıt sütununda görünür.
+  type EpistemicBadge = 'GÖZLEM' | 'ÖLÇÜM' | 'YORUM' | 'EKSİK' | 'KAYIT' | 'KAYNAKSIZ';
   function hasSourceRefs(item: any): boolean {
     const lists = [item?.provenance_refs, item?.provenance?.refs, item?.source_urls, item?.evidence_ids];
     return lists.some((refs) => Array.isArray(refs) && refs.some((ref: unknown) => typeof ref === 'string' && ref.trim() !== ''));
@@ -183,10 +183,19 @@
     const ep = String(item?.epistemic_type || item?.evidence_type || '').toLowerCase();
     const src = String(item?.provenance?.engine || item?.source_engine || item?.agent || '').toLowerCase();
     if (ep === 'absence') return 'EKSİK';
-    if (ep === 'inference') return 'YORUM';
+    if (ep === 'inference' || ep === 'hypothesis' || ep === 'agent_output') return 'YORUM';
     if (COMPUTED_ENGINE_TOKENS.some((tok) => src.includes(tok))) return 'ÖLÇÜM';
-    if (ep === 'observation') return hasSourceRefs(item) ? 'GÖZLEM' : 'KAYNAKSIZ';
-    return 'BELİRSİZ';
+    const unreferenced =
+      item?.scope?.item_provenance === 'not_provided_by_agent_output' ||
+      item?.scope?.unreferenced_agent_assertion === true;
+    if (ep === 'observation') {
+      if (unreferenced) return 'YORUM';
+      return hasSourceRefs(item) ? 'GÖZLEM' : 'KAYNAKSIZ';
+    }
+    if (ep === 'canonical_evidence' || ep === 'verification' || ep === 'gate_decision') {
+      return 'KAYIT';
+    }
+    return 'YORUM';
   }
 
   $: keyEngineCoverageText = (() => {
@@ -340,19 +349,18 @@
     const unsourcedClaims: string[] = [];
     for (const item of canonicalItems) {
       const badge = epistemicBadgeLabel(item);
-      if (item.epistemic_type !== 'observation') continue;
-      if (badge === 'GÖZLEM' || badge === 'ÖLÇÜM') {
-        if (directObservations.length < 6) directObservations.push(`[${badge}] ${item.content}`);
-      } else if (typeof item.content === 'string' && unsourcedClaims.length < 3) {
+      if ((badge === 'GÖZLEM' || badge === 'ÖLÇÜM') && directObservations.length < 6) {
+        directObservations.push(`[${badge}] ${item.content}`);
+      } else if (badge === 'KAYNAKSIZ' && typeof item.content === 'string' && unsourcedClaims.length < 3) {
         unsourcedClaims.push(`[${badge}] ${item.content} — kaynak referansı yok, gözlem sayılmadı.`);
       }
     }
     for (const ev of evidenceChain) {
       const badge = epistemicBadgeLabel(ev);
-      if (ev?.epistemic_type !== 'observation' || typeof ev?.summary !== 'string') continue;
-      if (badge === 'GÖZLEM' || badge === 'ÖLÇÜM') {
-        if (directObservations.length < 6) directObservations.push(`[${badge}] ${ev.summary}`);
-      } else if (unsourcedClaims.length < 3) {
+      if (typeof ev?.summary !== 'string') continue;
+      if ((badge === 'GÖZLEM' || badge === 'ÖLÇÜM') && directObservations.length < 6) {
+        directObservations.push(`[${badge}] ${ev.summary}`);
+      } else if (badge === 'KAYNAKSIZ' && unsourcedClaims.length < 3) {
         unsourcedClaims.push(`[${badge}] ${ev.summary} — kaynak referansı yok, gözlem sayılmadı.`);
       }
     }
@@ -368,7 +376,7 @@
       if (typeof txt === 'string' && txt.trim()) interpretations.push(txt.trim());
     }
     for (const item of canonicalItems) {
-      if (item.epistemic_type === 'inference' && interpretations.length < 5) {
+      if ((item.epistemic_type === 'inference' || epistemicBadgeLabel(item) === 'YORUM') && interpretations.length < 5) {
         interpretations.push(item.content);
       }
     }
@@ -1464,7 +1472,7 @@
             <div class="section-head">
               <div>
                 <h3 class="block-title">CANLI KANIT ZİNCİRİ (evidence_chain — {evidenceChain.length})</h3>
-                <p class="section-intro">Ajanların doğruladığı kanıt kayıtları burada sıralanır.</p>
+                <p class="section-intro">Görev boyunca üretilen ham gözlem, ölçüm ve ajan çıkarım kayıtları epistemik sınıfıyla sıralanır.</p>
               </div>
               <div style="display: flex; gap: 8px; align-items: center;">
                 <span class="pill pill-ok">KANIT ({evidenceChain.length})</span>

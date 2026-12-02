@@ -60,10 +60,10 @@ REQUIRED_OPENROUTTER = {
     "google/gemini-3.7-flash": (0.75, 3.75),
     # [2026-10-14 · canlı teyit] CI'ın canlı çapraz kontrolü sol-pro'yu $2/$10
     # pinliyken $4/$20 olarak okudu (iki ardışık koşuda aynı: main + dal).
-    # Depo politikası gereği ("CI canlı-kontrol teyitten sonra güncellenir")
-    # pin canlı değere hizalandı; eski değer promosyon dönemine aitti.
-    # [2026-12-01 · canlı teyit] CI 46677854339 (PR #205) $5/$30 okudu; aynı
-    # politika: pin canlı değere hizalandı (beş kopya birlikte güncellendi).
+    # [2026-11-28 · CI 46692874352] Canlı katalog $5/$30/1M okudu; depo politikası
+    # gereği pin canlı ölçüme hizalandı.
+    # [2026-12-01 · canlı teyit] CI 46677854339 (PR #205) aynı $5/$30 değerini
+    # bağımsız olarak okudu (beş kopya birlikte tutarlı).
     "openai/gpt-5.6-sol-pro": (5.0, 30.0),
     # [2026-10-14 · kapsam genişletmesi] Aşağıdaki üç model harcama sayacının
     # (LLMGateway.MODEL_PRICING) ve TIER_2 varsayılanının taşıdığı modellerdi;
@@ -201,9 +201,9 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         # kademe-3 kuralı haklı olarak kırmızı verdi; yeni durum TAM-EŞLEŞME
         # listesine alındı (banda girmez, ±%2 ile genişletilmez).
         (0.007, 6.8),
-        # CI 46653935822 (PR #205) → $0.007/$5.8. Girdi bilinen durumla aynı,
-        # ÇIKTI ilk kez 6.8'in altına indi (rejim dışı → kademe-3 kırmızı).
-        # Tam-eşleşme listesine alındı; banda GİRMEZ (EXACT_ONLY).
+        # CI 46640716764 & 46640709984 (PR #204) → $0.007/$5.8 (EXACT_ONLY).
+        # CI 46653935822 (PR #205) aynı durumu bağımsız okudu: girdi bilinen
+        # durumla aynı, ÇIKTI 6.8'in altına indi; banda GİRMEZ (EXACT_ONLY).
         (0.007, 5.8),
     ),
     # CI 38662205946 → $0.4679/$0.9358 · 38787820334 → $0.395328/$0.790656 ·

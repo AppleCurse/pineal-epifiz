@@ -1,7 +1,8 @@
 """[P2] Kanıt özeti ↔ sentez kararı ayrımı ve kristal kapısı.
 
-1. ``build_evidence_digest`` yalnız kanıtı kimlikli kayıtlara çevirir.
-2. ``build_synthesis_decision`` evidence_ids'siz / bilinmeyen kimlikli /
+1. ``build_evidence_ledger`` yalnız kanıtı kimlikli kayıtlara çevirir
+   (``build_evidence_digest`` aynı defterin metin hâlidir).
+2. ``validate_synthesis`` evidence_ids'siz / bilinmeyen kimlikli /
    karar-dışı kanıta dayanan cümleyi REDDEDER.
 3. Hafıza kristaline yalnız doğrulanmış/gözlenmiş, kaynaklı kayıt girer.
 """
@@ -29,17 +30,17 @@ def _room():
 
 
 def test_digest_assigns_ids_and_eligibility():
-    digest = vs.build_evidence_digest(_room())
+    digest = vs.build_evidence_ledger(_room())
     assert digest is not None and digest.task_id == "op_1"
     ids = [e.evidence_id for e in digest.entries]
     assert ids == ["ev_bio", "E2"]
     assert digest.eligible_ids == frozenset({"ev_bio"})
-    assert vs.build_evidence_digest({"active_tasks": {}}) is None
+    assert vs.build_evidence_ledger({"active_tasks": {}}) is None
 
 
 def test_synthesis_requires_evidence_ids_per_sentence():
-    digest = vs.build_evidence_digest(_room())
-    decision = vs.build_synthesis_decision(digest, [
+    digest = vs.build_evidence_ledger(_room())
+    decision = vs.validate_synthesis(digest, [
         {"text": "Hedef oyuncu olarak doğrulandı.", "evidence_ids": ["ev_bio"]},
         {"text": "Hedef mutsuz görünüyor.", "evidence_ids": []},
         {"text": "Kanıtsız iddia.", "evidence_ids": "ev_bio"},
@@ -70,7 +71,7 @@ def test_no_eligible_evidence_means_no_verdict():
     snap = SimpleNamespace(status="running", evidence_chain=[])
     text = vs.build_verdict_digest({"active_tasks": {"t": snap}})
     assert "SENTEZ: hüküm yok" in text
-    assert vs.build_synthesis_decision(None).has_verdict is False
+    assert vs.validate_synthesis(None).has_verdict is False
 
 
 # ------------------------------------------------------------------ kristal kapısı
@@ -108,3 +109,20 @@ def test_crystal_refuses_unverified_and_inferred_records(tmp_path):
     ], base=str(tmp_path))
     assert [f.text for f in crystal.fragments] == ["Ada GitHub'da kıdemli mühendis olarak listeleniyor"]
     assert "3 doğrulanmamış/gözlenmemiş kayıt reddedildi" in crystal.machine_note
+
+
+def test_text_digest_is_rendered_from_the_same_ledger():
+    text = vs.build_evidence_digest(_room())
+    assert text.startswith("GÖREV op_1")
+    assert "#ev_bio: Bio 'Oyuncu' ve IMDb kaydı eşleşiyor." in text
+    assert "#E2 (karar dışı — veri güveni yok · llm_unavailable)" in text
+    assert vs.build_evidence_digest({"active_tasks": {}}) == ""
+
+
+def test_explicitly_ungrounded_timeline_entry_never_becomes_synthesis():
+    snap = {"evidence_timeline": [{
+        "evidence_id": "ev_x", "epistemic_type": "observation", "content": "Sarkan referans",
+        "provenance_refs": ["ev_ghost"], "provenance_grounded": False,
+    }]}
+    decision = vs.build_synthesis_decision(snap)
+    assert decision["sentences"] == [] and decision["decision_ready"] is False

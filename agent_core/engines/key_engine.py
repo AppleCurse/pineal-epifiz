@@ -74,9 +74,9 @@ class KeyEngine:
         active = sum(
             x.status in (
                 EvidenceStatus.OBSERVED,
-                EvidenceStatus.WEAK,
-                EvidenceStatus.LOW_POWER,
                 EvidenceStatus.NOT_OBSERVED_IN_SAMPLE,
+                EvidenceStatus.LOW_POWER,
+                EvidenceStatus.WEAK,
             )
             for x in reports
         )

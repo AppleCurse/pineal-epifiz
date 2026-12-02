@@ -39,40 +39,6 @@ class TargetPsycheProfiler:
         self.llm_gateway = llm_gateway or LLMGateway()
 
     @staticmethod
-    def _post_cards_block(target: Dict[str, Any], visual_evidence: Dict[str, Any], corpus_items) -> str:
-        """[P1 · PostUnit] Gönderileri çok-kipli KART olarak sunar.
-
-        Her kart metin + tarih + sabitlenme + etkileşim + anılanlar + erişim/
-        konu etiketi ayrımı + o gönderinin görsel etiketlerini birlikte taşır;
-        tek bir havuz özeti yerine "hangi foto hangi metne ait" korunur.
-        Metni de görsel etiketi de olmayan kartlar için eski corpus akışı
-        sürer (boş kanıtta LLM çağrısı açılmaz). Arama sonucu snippet'ları
-        kart DEĞİLDİR; ayrı, etiketli blokta kalır.
-        """
-        from agent_core.domain.content_basis import EVIDENCE_PLATFORM_POST
-        from agent_core.domain.post_units import MediaVisualLabel, build_post_units, render_post_cards
-
-        units = build_post_units(target)
-        labels = []
-        for raw in (visual_evidence.get("media_labels") or []) if isinstance(visual_evidence, dict) else []:
-            if isinstance(raw, dict):
-                try:
-                    labels.append(MediaVisualLabel.model_validate(raw))
-                except ValueError:
-                    continue
-        labelled_posts = {lab.post_id for lab in labels if lab.visual_category != "unknown"}
-        if not any(u.text or u.post_id in labelled_posts for u in units):
-            return ""
-        block = (
-            "GÖNDERİ KARTLARI (platform gönderisi; görsel etiketleri model YORUMUDUR):\n"
-            + render_post_cards(units, labels, limit=10)
-        )
-        others = [item for item in corpus_items if item.evidence_type != EVIDENCE_PLATFORM_POST]
-        if others:
-            block += "\n\nDİĞER METİNLER (hedefin gönderisi DEĞİL):\n" + render_corpus_block(others, limit=5)
-        return block
-
-    @staticmethod
     def _extract_target_context(payload: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any], str, Dict[str, Any]]:
         """Tüm lensler için tipli hedef bağlamını ve görsel delilleri ayrıştırır.
 
@@ -92,12 +58,37 @@ class TargetPsycheProfiler:
         corpus_items = extract_public_text(target)
         posts_text = render_corpus_block(
             corpus_items,
-            limit=10,
+            limit=14,
             empty_text="Gönderi metni bulunamadı.",
         )
-        cards_text = TargetPsycheProfiler._post_cards_block(target, visual_evidence, corpus_items)
-        if cards_text:
-            posts_text = cards_text
+        # [P1] Çok-modlu PostUnit kartları (tarih, sabitleme, etkileşim, mention,
+        # konu vs keşfet etiketleri, kare bazlı görsel rol) mevcutsa zenginleştir.
+        from agent_core.services.post_units import (
+            build_post_units,
+            build_sampling_window,
+            render_post_units_for_prompt,
+        )
+
+        units = build_post_units(target, visual_evidence)
+        # [PR #205] Kartlar hiçbir şey taşımıyorsa (metin/etiket/görsel rol yok)
+        # boş kart basılmaz: "veri yok" kapısı dürüstçe çalışmaya devam eder.
+        carries_content = any(
+            u.caption_clean or u.content_hashtags or u.mentions or u.visual_role != "unknown"
+            for u in units
+        )
+        if units and carries_content:
+            window = build_sampling_window(target)
+            unit_cards = render_post_units_for_prompt(units, window, limit=16)
+            snippet_only = [
+                item for item in corpus_items if item.evidence_type != "platform_post"
+            ]
+            snippet_block = (
+                "\n\nAçık Kaynak / Web Arama Kesitleri (hedefin kendi gönderisi DEĞİLDİR):\n"
+                + render_corpus_block(snippet_only, limit=8, empty_text="")
+                if snippet_only
+                else ""
+            )
+            posts_text = unit_cards + snippet_block
         upstream_block = upstream_findings_block(payload)
         return bio, posts_text, visual_evidence, upstream_block, target
 

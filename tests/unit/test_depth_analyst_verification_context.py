@@ -94,8 +94,8 @@ def test_contradiction_detail_never_leaks_into_evidence_quote():
     assert len(claims) == 2
     for claim in claims:
         assert claim["evidence_quote"] == ""
-    assert claims[0]["verifier_note"].startswith("Jüri yorumu")
-    assert claims[1]["verifier_note"].startswith("[Açık Web Bulgusu]")
+    assert claims[0]["contradiction_detail"].startswith("Jüri yorumu")
+    assert claims[1]["contradiction_detail"].startswith("[Açık Web Bulgusu]")
     assert claims[1]["claim_origin"] == "open_web_complementary"
 
 
@@ -134,5 +134,5 @@ async def test_prompt_marks_verifier_note_as_non_quotable():
     }, evidence_chain=[])
     assert '"evidence_quote": "Verbatim source sentence."' in gateway.prompt
     assert '"evidence_quote": "Paraphrased juror rationale."' not in gateway.prompt
-    assert '"verifier_note": "Paraphrased juror rationale."' in gateway.prompt
+    assert '"contradiction_detail": "Paraphrased juror rationale."' in gateway.prompt
     assert "kaynak alıntısı DEĞİLDİR" in gateway.prompt

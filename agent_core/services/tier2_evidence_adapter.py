@@ -162,6 +162,11 @@ def canonicalize_tier2_output(agent_name: str, result: Any) -> list[EvidenceItem
                     ),
                     "status_semantics": "source status unavailable; not synthesized",
                 }
+                if not refs:
+                    # [main · FAZ 1.5] Kaynaksız ajan iddiası her tüketicide
+                    # (zaman çizelgesi, agregatör, rapor, kristal, hüküm) aynı
+                    # bayrakla tanınır; tip yeniden sınıflandırması bunun üstüne gelir.
+                    scope["unreferenced_agent_assertion"] = True
                 if epistemic_type == "observation" and not refs:
                     item_type = "inference"
                     scope["reclassified_from"] = "observation"

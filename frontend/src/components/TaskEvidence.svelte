@@ -25,14 +25,16 @@
       && item.provenance_refs.some((ref: unknown) => typeof ref === 'string' && ref.trim() !== '');
   }
   // [P0 · EPİSTEMİK KAPI] Kaynak referansı olmayan "observation" Gözlem
-  // etiketi ALMAZ; tipi bilinmeyen kayıt da varsayılan olarak Gözlem sayılmaz.
-  function itemLabel(item: any): string {
-    if (item?.epistemic_type === 'observation' && !hasSourceRefs(item)) return 'Kaynaksız beyan (gözlem sayılmaz)';
-    return typeLabel(item?.epistemic_type);
-  }
-  function typeLabel(type: unknown): string {
+  // etiketi ALMAZ; kaynaksız ajan iddiası (scope bayrağı) ayrıca adlandırılır.
+  function typeLabel(item: any): string {
+    const type = item?.epistemic_type;
+    const unreferenced =
+      item?.scope?.item_provenance === 'not_provided_by_agent_output' ||
+      item?.scope?.unreferenced_agent_assertion === true;
     switch (type) {
-      case 'observation': return 'Gözlem';
+      case 'observation':
+        if (unreferenced) return 'Ajan beyanı (kaynak bağlantısız)';
+        return hasSourceRefs(item) ? 'Gözlem' : 'Kaynaksız beyan (gözlem sayılmaz)';
       case 'absence': return 'Yokluk kaydı';
       case 'inference': return 'Çıkarım';
       case 'strategy': return 'Strateji';
@@ -77,7 +79,7 @@
       <ul>
         {#each canonical as item}
           <li class="evidence-record">
-            <strong>{itemLabel(item)}</strong> · {item.content}
+            <strong>{typeLabel(item)}</strong> · {item.content}
             <div>Kimlik: {item.evidence_id}</div>
             <div>Kaynak: {item.source_engine || 'Belirtilmemiş'} · Güven: {confidence(item.confidence)}</div>
             <div>Kaynak referansları: {Array.isArray(item.provenance_refs) && item.provenance_refs.length ? item.provenance_refs.join(', ') : 'Belirtilmemiş'}</div>

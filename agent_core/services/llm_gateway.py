@@ -16,6 +16,9 @@ Sorumluluklar:
     çağrı başı en kötü durum maliyeti (``PINEAL_MAX_COST_PER_CALL_USD`` →
     ``CallCostCapExceeded``) ve ``capture_calls`` task_id'si başına kümülatif
     maliyet (``PINEAL_MAX_COST_PER_TASK_USD`` → ``TaskCostCapExceeded``).
+    Ek olarak ham bayt tavanı (``PINEAL_MAX_PROMPT_BYTES`` →
+    ``PINEAL_PROMPT_CEILING_EXCEEDED``); ``PINEAL_MAX_CALL_COST_USD`` çağrı
+    tavanının eş-adıdır (PR #204 ile birleşik).
     Hepsi ``SpendCapExceeded`` alt sınıfıdır: zincir yedek modele düşmez.
   * **Dürüst hata sözleşmesi**: 200 ama boş ``choices`` →
     ``ProviderEmptyResponseError``; model değişimi yalnız izinliyse
@@ -485,6 +488,16 @@ class PromptTokenCapExceeded(SpendCapExceeded):
     error_code = "PROMPT_TOKEN_CAP_EXCEEDED"
 
 
+class PromptByteCapExceeded(PromptTokenCapExceeded):
+    """[P0 · PREFLIGHT] Ham girdi baytı ``PINEAL_MAX_PROMPT_BYTES`` tavanını aştı.
+
+    Token tahmininden bağımsız ikinci emniyet (PR #204 bayt tavanı); ağ
+    isteği HİÇ gönderilmez ve zincir yedek modele düşmez.
+    """
+
+    error_code = "PINEAL_PROMPT_CEILING_EXCEEDED"
+
+
 class CallCostCapExceeded(SpendCapExceeded):
     """[P0 · PREFLIGHT] Tek çağrının en kötü durum maliyeti çağrı tavanını aştı."""
 
@@ -694,7 +707,10 @@ def _is_fallback_allowed(
 class LLMGateway:
     # [P0 · PREFLIGHT] Varsayılan tavanlar (env ile ezilebilir; <=0 kapatır).
     DEFAULT_MAX_PROMPT_TOKENS_PER_CALL = 150_000
-    DEFAULT_MAX_COST_PER_CALL_USD = 1.00
+    DEFAULT_MAX_COST_PER_CALL_USD = 1.25
+    #: Ham girdi bayt tavanı (prompt + system / sohbet gövdesi), token
+    #: tahmininden bağımsız ikinci emniyet.
+    DEFAULT_MAX_PROMPT_BYTES = 320_000
     DEFAULT_MAX_COST_PER_TASK_USD = 5.00
     #: Görev harcama defteri tavanı (bellek sızıntısı yok; en eski görev düşer).
     _TASK_LEDGER_LIMIT = 2048
@@ -808,10 +824,10 @@ class LLMGateway:
         "openai/gpt-oss-120b": {"in": 0.15, "out": 0.60},
         # live_llm_gate.py varsayılan hakemi (OPENROUTER_JUDGE_MODEL). Guard bunu
         # fiyatsız görüp gate'i UNKNOWN_PRICING ile düşürüyordu — eklendi.
-        # [2026-10-14 · canlı teyit] $2/$10 promo bitti; CI canlı çapraz kontrolü
-        # $4/$20 okudu (iki ardışık koşu). Eski değer harcama sayacını YARI
-        # sayıyordu: spend cap 2× kadar geç fark ederdi.
-        "openai/gpt-5.6-sol-pro": {"in": 5.0, "out": 30.0},  # [2026-12-01] CI 46677854339 canlı
+        # [2026-11-28 · CI 46692874352 / 2026-12-01 · CI 46677854339] Canlı
+        # OpenRouter kataloğu $4/$20 yerine $5/$30/1M okudu; harcama sayacı
+        # canlı değere hizalandı.
+        "openai/gpt-5.6-sol-pro": {"in": 5.0, "out": 30.0},
         # FAZ-2 free model accounting record
         "poolside/laguna-s-2.1:free": {"in": 0.0, "out": 0.0},
     }
@@ -1197,8 +1213,13 @@ class LLMGateway:
         self.max_prompt_tokens_per_call = int(
             self._env_float("PINEAL_MAX_PROMPT_TOKENS_PER_CALL", self.DEFAULT_MAX_PROMPT_TOKENS_PER_CALL)
         )
+        # PINEAL_MAX_CALL_COST_USD: PR #204 eş-adı (yeni ad önceliklidir).
         self.call_cost_cap_usd = self._env_float(
-            "PINEAL_MAX_COST_PER_CALL_USD", self.DEFAULT_MAX_COST_PER_CALL_USD
+            "PINEAL_MAX_COST_PER_CALL_USD",
+            self._env_float("PINEAL_MAX_CALL_COST_USD", self.DEFAULT_MAX_COST_PER_CALL_USD),
+        )
+        self.max_prompt_bytes = max(
+            4096, int(self._env_float("PINEAL_MAX_PROMPT_BYTES", self.DEFAULT_MAX_PROMPT_BYTES))
         )
         self.task_cost_cap_usd = self._env_float(
             "PINEAL_MAX_COST_PER_TASK_USD", self.DEFAULT_MAX_COST_PER_TASK_USD
@@ -1500,6 +1521,20 @@ class LLMGateway:
                 + "; istek gönderilmedi."
             )
 
+    def preflight_prompt_bytes_guard(self, prompt_bytes: int, *, model: Optional[str] = None) -> None:
+        """[P0 · PREFLIGHT] Ağ isteğinden ÖNCE ham bayt tavanı (PR #204)."""
+        if self.max_prompt_bytes > 0 and prompt_bytes > self.max_prompt_bytes:
+            raise PromptByteCapExceeded(
+                f"PINEAL_PROMPT_CEILING_EXCEEDED: prompt_bytes={prompt_bytes} "
+                f"exceeds max_prompt_bytes={self.max_prompt_bytes} (PINEAL_MAX_PROMPT_BYTES)"
+                + (f", model={model}" if model else "")
+                + "; istek gönderilmedi."
+            )
+
+    @staticmethod
+    def _messages_bytes(messages: Any) -> int:
+        return len(json.dumps(messages, ensure_ascii=False, separators=(",", ":"), default=str).encode("utf-8"))
+
     def task_spend_usd(self, task_id: str) -> float:
         """Bir görevin kesinleşmiş harcaması (rezervasyonlar hariç)."""
         with self._budget_lock:
@@ -1536,8 +1571,9 @@ class LLMGateway:
         with self._budget_lock:
             if self.call_cost_cap_usd > 0 and amount > self.call_cost_cap_usd:
                 raise CallCostCapExceeded(
-                    f"CALL_COST_CAP_EXCEEDED: worst_case=${amount:.6f} > "
-                    f"cap=${self.call_cost_cap_usd:.6f} (PINEAL_MAX_COST_PER_CALL_USD); "
+                    f"CALL_COST_CAP_EXCEEDED (PINEAL_CALL_COST_CEILING_EXCEEDED): "
+                    f"worst_case=${amount:.6f} > cap=${self.call_cost_cap_usd:.6f} "
+                    "(PINEAL_MAX_COST_PER_CALL_USD / PINEAL_MAX_CALL_COST_USD); "
                     "istek gönderilmedi."
                 )
             if task_key is not None and self.task_cost_cap_usd > 0:
@@ -1627,8 +1663,11 @@ class LLMGateway:
                 "cap_usd": self.spend_cap_usd,
                 "active_reservations": len(self._budget_reservations),
                 "call_cost_cap_usd": self.call_cost_cap_usd,
+                # PR #204 eş-adı: aynı çağrı tavanı.
+                "max_call_cost_usd": self.call_cost_cap_usd,
                 "task_cost_cap_usd": self.task_cost_cap_usd,
                 "max_prompt_tokens_per_call": self.max_prompt_tokens_per_call,
+                "max_prompt_bytes": self.max_prompt_bytes,
             }
 
     def _pricing_guard(
@@ -2781,6 +2820,10 @@ class LLMGateway:
 
         # [P0 · PREFLIGHT] Girdi token tavanı: ağ/rezervasyon öncesi.
         try:
+            self.preflight_prompt_bytes_guard(
+                len(compressed_prompt.encode("utf-8")) + len((system_prompt or "").encode("utf-8")),
+                model=selected_model,
+            )
             self.preflight_prompt_guard(
                 estimate_prompt_tokens(
                     compressed_prompt + (system_prompt or ""),
@@ -3239,6 +3282,7 @@ class LLMGateway:
 
         # [P0 · PREFLIGHT] Girdi token tavanı: ağ/rezervasyon öncesi.
         try:
+            self.preflight_prompt_bytes_guard(self._messages_bytes(outbound_messages), model=selected_model)
             self.preflight_prompt_guard(
                 self._estimate_chat_prompt_tokens(outbound_messages),
                 model=selected_model,
@@ -3533,6 +3577,7 @@ class LLMGateway:
 
         # [P0 · PREFLIGHT] Girdi token tavanı: ağ/rezervasyon öncesi.
         try:
+            self.preflight_prompt_bytes_guard(self._messages_bytes(messages), model=selected_model)
             self.preflight_prompt_guard(
                 self._estimate_chat_prompt_tokens(messages),
                 model=selected_model,

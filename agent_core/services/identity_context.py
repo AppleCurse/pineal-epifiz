@@ -1,232 +1,372 @@
-"""IdentityContext — who the open-web results are actually about.
+"""Always-on Open-Web IdentityContext with Syndication Dedup & Homonym Guard (P1).
 
-[P1] Three failure modes this closes:
+Even when direct Instagram/X scraping succeeds, public figures and professionals
+(e.g., actors, architects, journalists, founders) carry crucial biographical
+context outside their short profile bio. Conversely, naive web search suffers
+from two severe failure modes:
 
-1. **Skipped enrichment** — when the Instagram scrape succeeded, the API never
-   ran the open-source dossier (``effective_type != "cross"``), so a declared
-   identity ("Kategori: Oyuncu") was never cross-checked against the web.
-   The dossier now runs in *enrich* mode: the scraped profile is kept intact
-   and the web findings land in ``target_profile["identity_context"]``.
-2. **Bio-copy echo** — mirror/viewer sites (picuki, imginn, …) republish the
-   target's own bio. They look like independent confirmation but are the same
-   statement copied. A result whose word-shingle Jaccard similarity with the
-   bio is ``>= 0.60`` is flagged ``bio_copy`` and never counts as independent.
-3. **Homonyms** — "Ayşe Yılmaz" on a news page is not necessarily the target.
-   Each result gets an ``entity_match_grade``:
+1. **Syndicated Biography Copy-Paste**: Dozens of portal sites copy the exact
+   same 2-sentence biography; counting URLs inflates "5 sources confirm X" when
+   all 5 are a single syndicated text (`shingle_jaccard >= 0.60`).
+2. **Homonym / Namesake Contamination**: Searching a common 2-word name pulls
+   another person's profession/city into the target's profile unless anchored
+   by `@username`, declared category, external domain, or multi-part rare name.
 
-   * ``handle``           — the exact handle appears (URL or text)
-   * ``name_and_context`` — full name + a declared context token (category, bio
-     keyword, linked domain)
-   * ``name_only``        — full name only → homonym risk, not evidence
-   * ``none``             — unrelated
+3. **[PR #205] Bio Mirror Pages**: viewer/aggregator pages that merely copy
+   the target's OWN profile bio (``bio_similarity >= 0.60``, containment-aware)
+   are not independent confirmation of anything; they are kept as context but
+   excluded from ``independent_source_count`` / ``independent_domains``.
 
-   Only non-copy ``handle`` / ``name_and_context`` results are independent.
+This deterministic service performs zero LLM calls.
 """
+
 from __future__ import annotations
 
+import asyncio
 import re
 import unicodedata
-from typing import Any, Iterable, Literal
-from urllib.parse import urlparse
+from typing import Any
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field
+__all__ = [
+    "BIO_COPY_JACCARD",
+    "bio_similarity",
+    "declared_category_of",
+    "registrable_domain",
+    "shingle_jaccard",
+    "deduplicate_syndicated_snippets",
+    "grade_entity_match",
+    "build_identity_context_from_results",
+    "enrich_public_identity_context",
+]
 
-EntityMatchGrade = Literal["handle", "name_and_context", "name_only", "none"]
-BIO_COPY_JACCARD = 0.60
-SHINGLE_SIZE = 3
-
-_TR_FOLD = str.maketrans({"ı": "i", "İ": "i", "ş": "s", "Ş": "s", "ğ": "g", "Ğ": "g",
-                          "ü": "u", "Ü": "u", "ö": "o", "Ö": "o", "ç": "c", "Ç": "c"})
-_WORD = re.compile(r"[a-z0-9]+")
-_STOP_CONTEXT = frozenset({
-    "kategori", "category", "instagram", "official", "resmi", "hesap", "hesabi", "ve", "the",
-    "and", "ile", "icin", "bir", "bu", "da", "de", "www", "com", "http", "https",
+_WORD_RE = re.compile(r"[a-z0-9çğıöşü]{2,}", re.IGNORECASE)
+_CONFLICTING_ROLE_CUES = frozenset({
+    "futbolcu", "milletvekili", "belediye başkanı", "hakim", "savcı", "cerrah",
+    "diş hekimi", "emlakçı", "muhasebeci",
 })
-_CATEGORY_RE = re.compile(r"(?:Kategori|Category)\s*:\s*([^\n]+)", re.IGNORECASE)
 
 
-def fold(text: Any) -> str:
-    value = str(text or "").translate(_TR_FOLD)
-    value = unicodedata.normalize("NFKD", value)
-    return "".join(ch for ch in value if not unicodedata.combining(ch)).casefold()
+def _fold(text: str) -> str:
+    norm = unicodedata.normalize("NFKD", str(text or "").casefold())
+    norm = "".join(ch for ch in norm if not unicodedata.combining(ch))
+    return norm.translate(str.maketrans({"ı": "i"}))
 
 
-def words(text: Any) -> list[str]:
-    return _WORD.findall(fold(text))
+def _tokens(text: str) -> list[str]:
+    return _WORD_RE.findall(_fold(text))
 
 
-def shingles(text: Any, size: int = SHINGLE_SIZE) -> set[tuple[str, ...]]:
-    tokens = words(text)
-    if len(tokens) < size:
-        return {tuple(tokens)} if tokens else set()
-    return {tuple(tokens[i:i + size]) for i in range(len(tokens) - size + 1)}
+def registrable_domain(url: str) -> str:
+    try:
+        host = (urlsplit(str(url or "")).hostname or "").lower().rstrip(".")
+    except ValueError:
+        return ""
+    if host.startswith("www."):
+        host = host[4:]
+    parts = host.split(".")
+    if len(parts) >= 3 and parts[-2] in {"com", "org", "net", "gov", "edu", "co"} and len(parts[-1]) == 2:
+        return ".".join(parts[-3:])
+    if len(parts) >= 2:
+        return ".".join(parts[-2:])
+    return host
 
 
-def jaccard(a: set, b: set) -> float:
-    if not a or not b:
+def _shingles(text: str, k: int = 3) -> set[tuple[str, ...]]:
+    toks = _tokens(text)
+    if not toks:
+        return set()
+    if len(toks) < k:
+        return {tuple(toks)}
+    return {tuple(toks[i:i + k]) for i in range(len(toks) - k + 1)}
+
+
+def shingle_jaccard(text_a: str, text_b: str, *, k: int = 3) -> float:
+    sa = _shingles(text_a, k=k)
+    sb = _shingles(text_b, k=k)
+    if not sa or not sb:
         return 0.0
-    return len(a & b) / len(a | b)
+    union = len(sa | sb)
+    return (len(sa & sb) / union) if union else 0.0
+
+
+#: [PR #205] Bir sonuç hedefin KENDİ biyografisini bu oranla kopyalıyorsa
+#: bağımsız kaynak sayılmaz.
+BIO_COPY_JACCARD = 0.60
+#: Bio-kopya kontrolü yalnız biyografide yeterli içerik varsa yapılır: 1-3
+#: kelimelik bir bio (ör. yalnız ad) her isim geçen sayfayı "kopya" gösterirdi.
+_MIN_BIO_SHINGLES = 4
+_CATEGORY_LINE_RE = re.compile(r"(?:^|\n)\s*(?:Kategori|Category)\s*:\s*([^\n|]+)", re.IGNORECASE)
+
+
+def declared_category_of(target_profile: Any) -> str:
+    """Beyan edilen kategori/meslek: alan > ``Kategori:`` satırı > boş."""
+    if not isinstance(target_profile, dict):
+        return ""
+    for key in ("category", "category_name", "business_category_name"):
+        value = str(target_profile.get(key) or "").strip()
+        if value and value.lower() not in ("none", "null"):
+            return value
+    m = _CATEGORY_LINE_RE.search(str(target_profile.get("bio") or ""))
+    return m.group(1).strip() if m else ""
 
 
 def bio_similarity(bio: str, text: str) -> float:
     """Containment-aware similarity: a snippet that *contains* the bio copies it.
 
-    Plain Jaccard punishes a mirror page that adds a header around the bio;
-    we therefore take the max of Jaccard and the share of the bio's shingles
-    found in the snippet (containment), both over word 3-shingles.
+    Plain Jaccard punishes a mirror page that adds a header around the bio, so
+    the max of Jaccard and the share of the bio's 3-shingles found in the text
+    is used. ``Kategori:`` lines are ignored; bios with fewer than
+    ``_MIN_BIO_SHINGLES`` shingles return 0.0 (too short to identify a copy).
     """
-    bio_sh = shingles(bio)
-    text_sh = shingles(text)
-    if not bio_sh or not text_sh:
+    body = _CATEGORY_LINE_RE.sub("\n", str(bio or ""))
+    bio_sh = _shingles(body)
+    text_sh = _shingles(text)
+    if len(bio_sh) < _MIN_BIO_SHINGLES or not text_sh:
         return 0.0
     containment = len(bio_sh & text_sh) / len(bio_sh)
-    return round(max(jaccard(bio_sh, text_sh), containment), 3)
-
-
-class IdentitySource(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    url: str
-    host: str = ""
-    entity_match_grade: EntityMatchGrade = "none"
-    bio_copy: bool = False
-    bio_similarity: float = 0.0
-    independent: bool = False
-    snippet: str = ""
-
-
-class IdentityContext(BaseModel):
-    """Identity cross-check over open-web results (never a truth verdict)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    handle: str = ""
-    display_name: str = ""
-    declared_category: str = ""
-    mode: Literal["dossier", "enrich"] = "dossier"
-    sources: list[IdentitySource] = Field(default_factory=list)
-    independent_source_count: int = 0
-    bio_copy_count: int = 0
-    homonym_risk: bool = False
-    status: Literal["OK", "NO_RESULTS", "HOMONYM_ONLY", "BIO_COPIES_ONLY", "UNAVAILABLE"] = "UNAVAILABLE"
-    note: str = (
-        "Kimlik çapraz kontrolü; doğruluk hükmü DEĞİLDİR. bio_copy kaynaklar hedefin "
-        "kendi beyanının kopyasıdır, name_only eşleşmeler adaş riski taşır."
-    )
-
-
-def declared_category_of(target_profile: dict) -> str:
-    raw = str(target_profile.get("category") or "").strip()
-    if raw:
-        return raw[:60]
-    match = _CATEGORY_RE.search(str(target_profile.get("bio") or ""))
-    return match.group(1).strip()[:60] if match else ""
-
-
-def _host(url: str) -> str:
-    try:
-        host = (urlparse(url).hostname or "").lower()
-    except ValueError:
-        return ""
-    return host[4:] if host.startswith("www.") else host
+    jac = len(bio_sh & text_sh) / len(bio_sh | text_sh)
+    return round(max(jac, containment), 3)
 
 
 def grade_entity_match(
-    text: str,
+    *,
+    title: str,
+    snippet: str,
     url: str,
+    username: str,
+    full_name: str,
+    declared_category: str = "",
+    bio: str = "",
+) -> str:
+    """Return `'anchored_high' | 'anchored_medium' | 'homonym_risk' | 'unmatched'`."""
+    combined_fold = _fold(f"{title} {snippet} {url}")
+    clean_handle = username.strip().lstrip("@").lower()
+    handle_fold = _fold(clean_handle)
+
+    if handle_fold and len(handle_fold) >= 4 and handle_fold in combined_fold:
+        return "anchored_high"
+
+    name_tokens = [t for t in _tokens(full_name) if len(t) >= 2]
+    if not name_tokens:
+        return "unmatched"
+
+    if not all(nt in combined_fold for nt in name_tokens):
+        return "unmatched"
+
+    cat_tokens = [t for t in _tokens(declared_category) if len(t) >= 3]
+    bio_tokens = [
+        t for t in _tokens(bio)
+        if len(t) >= 4 and t not in set(name_tokens) and t not in {"kategori"}
+    ]
+
+    has_cat_overlap = bool(cat_tokens) and any(ct in combined_fold for ct in cat_tokens)
+    has_bio_overlap = any(bt in combined_fold for bt in bio_tokens[:12])
+
+    if has_cat_overlap:
+        return "anchored_high"
+    if len(name_tokens) >= 3 or has_bio_overlap:
+        return "anchored_medium"
+
+    # 2-token common name with zero handle/category/bio overlap: check conflicting role cues
+    if cat_tokens and any(
+        _fold(cue) in combined_fold and _fold(cue) not in _fold(declared_category)
+        for cue in _CONFLICTING_ROLE_CUES
+    ):
+        return "homonym_risk"
+    return "homonym_risk"
+
+
+def deduplicate_syndicated_snippets(
+    candidates: list[dict[str, Any]],
     *,
-    handle: str,
-    name: str,
-    context_tokens: Iterable[str],
-) -> EntityMatchGrade:
-    blob_words = set(words(f"{text} {url}"))
-    blob_folded = fold(f"{text} {url}")
-    h = fold(handle).lstrip("@").strip()
-    if h and len(h) >= 3:
-        if re.search(rf"(?<![a-z0-9_.]){re.escape(h)}(?![a-z0-9_])", blob_folded):
-            return "handle"
-    name_tokens = [t for t in words(name) if len(t) > 1]
-    if len(name_tokens) >= 2 and all(t in blob_words for t in name_tokens):
-        ctx = {t for t in context_tokens if t and t not in name_tokens}
-        if ctx & blob_words:
-            return "name_and_context"
-        return "name_only"
-    return "none"
-
-
-def build_identity_context(
-    results: Iterable[Any],
-    *,
-    target_profile: dict,
-    handle: str,
-    mode: Literal["dossier", "enrich"] = "dossier",
-    search_available: bool = True,
-    max_sources: int = 12,
-) -> IdentityContext:
-    """Grade, de-copy and dedupe open-web results against the scraped identity."""
-    bio = str(target_profile.get("bio") or "")
-    name = str(target_profile.get("name") or "").strip()
-    category = declared_category_of(target_profile)
-    context_tokens = {
-        t for t in words(f"{category} {bio}") if len(t) > 3 and t not in _STOP_CONTEXT
-    }
-    for link in target_profile.get("external_urls") or []:
-        host = _host(str(link))
-        if host:
-            context_tokens.update(words(host.split(".")[0]))
-
-    sources: list[IdentitySource] = []
-    seen_shingles: list[set] = []
-    seen_urls: set[str] = set()
-    for result in results:
-        url = str(getattr(result, "source_url", None) or (result.get("source_url") if isinstance(result, dict) else "") or "").strip()
-        text = str(getattr(result, "content", None) or (result.get("text") if isinstance(result, dict) else "") or "").strip()
-        if not url or url in seen_urls or not text:
+    similarity_threshold: float = 0.60,
+) -> list[dict[str, Any]]:
+    """Cluster near-identical syndicated biography snippets (`jaccard >= 0.60`)."""
+    clusters: list[dict[str, Any]] = []
+    for cand in candidates:
+        body = f"{cand.get('title') or ''} {cand.get('snippet') or ''}".strip()
+        if not body:
             continue
-        seen_urls.add(url)
-        sim = bio_similarity(bio, text) if bio else 0.0
-        own_sh = shingles(text)
-        # Near-duplicate of an already kept result (syndicated copy) → skip.
-        if any(jaccard(own_sh, prev) >= BIO_COPY_JACCARD for prev in seen_shingles):
+        url = str(cand.get("url") or "").strip()
+        dom = registrable_domain(url)
+        matched_cluster = None
+        for cluster in clusters:
+            sim = shingle_jaccard(body, cluster["_canonical_body"])
+            if sim >= similarity_threshold:
+                matched_cluster = cluster
+                break
+        if matched_cluster is not None:
+            if url and url not in matched_cluster["cluster_urls"]:
+                matched_cluster["cluster_urls"].append(url)
+            if dom and dom not in matched_cluster["domains"]:
+                matched_cluster["domains"].append(dom)
+            matched_cluster["syndicated_duplicate_count"] += 1
+            if cand.get("entity_match_grade") == "anchored_high":
+                matched_cluster["entity_match_grade"] = "anchored_high"
+            # Küme yalnız TÜM üyeleri bio-kopyaysa kopya sayılır.
+            matched_cluster["bio_copy"] = bool(matched_cluster.get("bio_copy")) and bool(cand.get("bio_copy"))
+        else:
+            clusters.append({
+                "title": str(cand.get("title") or "").strip()[:160],
+                "snippet": str(cand.get("snippet") or "").strip()[:360],
+                "primary_url": url,
+                "cluster_urls": [url] if url else [],
+                "domains": [dom] if dom else [],
+                "syndicated_duplicate_count": 0,
+                "entity_match_grade": cand.get("entity_match_grade", "unmatched"),
+                "bio_copy": bool(cand.get("bio_copy")),
+                "_canonical_body": body,
+            })
+
+    out: list[dict[str, Any]] = []
+    for cl in clusters:
+        clean = {k: v for k, v in cl.items() if not k.startswith("_")}
+        out.append(clean)
+    return out
+
+
+def build_identity_context_from_results(
+    raw_results: list[Any],
+    target_profile: dict[str, Any],
+) -> dict[str, Any]:
+    """Build structured `IdentityContext` from raw search items + homonym/syndication filters."""
+    username = str(target_profile.get("username") or "").strip()
+    full_name = str(target_profile.get("name") or "").strip()
+    bio = str(target_profile.get("bio") or "").strip()
+    declared_cat = declared_category_of(target_profile)
+
+    anchored_candidates: list[dict[str, Any]] = []
+    quarantined_homonyms: list[dict[str, Any]] = []
+
+    for res in raw_results:
+        if isinstance(res, dict):
+            url = str(res.get("source_url") or res.get("url") or "").strip()
+            title = str(res.get("title") or "").strip()
+            snippet = str(res.get("content") or res.get("snippet") or "").strip()
+        else:
+            url = str(getattr(res, "source_url", "") or getattr(res, "url", "") or "").strip()
+            title = str(getattr(res, "title", "") or "").strip()
+            snippet = str(getattr(res, "content", "") or getattr(res, "snippet", "") or "").strip()
+
+        if not snippet and not title:
             continue
-        seen_shingles.append(own_sh)
-        grade = grade_entity_match(text, url, handle=handle, name=name, context_tokens=context_tokens)
-        bio_copy = sim >= BIO_COPY_JACCARD
-        sources.append(IdentitySource(
+        grade = grade_entity_match(
+            title=title,
+            snippet=snippet,
             url=url,
-            host=_host(url),
-            entity_match_grade=grade,
-            bio_copy=bio_copy,
-            bio_similarity=sim,
-            independent=(not bio_copy) and grade in {"handle", "name_and_context"},
-            snippet=text[:240],
-        ))
-        if len(sources) >= max_sources:
-            break
+            username=username,
+            full_name=full_name,
+            declared_category=declared_cat,
+            bio=bio,
+        )
+        rec = {
+            "url": url,
+            "title": title,
+            "snippet": snippet,
+            "entity_match_grade": grade,
+            "bio_copy": bio_similarity(bio, f"{title} {snippet}") >= BIO_COPY_JACCARD,
+        }
+        if grade in ("anchored_high", "anchored_medium"):
+            anchored_candidates.append(rec)
+        elif grade == "homonym_risk":
+            quarantined_homonyms.append(rec)
 
-    independent_hosts = {s.host for s in sources if s.independent and s.host}
-    bio_copies = sum(1 for s in sources if s.bio_copy)
-    has_name_only = any(s.entity_match_grade == "name_only" for s in sources)
-    if not search_available:
-        status = "UNAVAILABLE"
-    elif not sources:
-        status = "NO_RESULTS"
-    elif independent_hosts:
-        status = "OK"
-    elif bio_copies:
-        status = "BIO_COPIES_ONLY"
-    elif has_name_only:
-        status = "HOMONYM_ONLY"
-    else:
-        status = "NO_RESULTS"
-    return IdentityContext(
-        handle=handle,
-        display_name=name,
-        declared_category=category,
-        mode=mode,
-        sources=sources,
-        independent_source_count=len(independent_hosts),
-        bio_copy_count=bio_copies,
-        homonym_risk=has_name_only and not independent_hosts,
-        status=status,
+    deduped_clusters = deduplicate_syndicated_snippets(anchored_candidates)
+    distinct_independent_domains: set[str] = set()
+    independent_clusters = [cl for cl in deduped_clusters if not cl.get("bio_copy")]
+    for cl in independent_clusters:
+        # Each deduplicated shingle cluster contributes at most 1 independent narrative unit!
+        if cl["domains"]:
+            distinct_independent_domains.add(cl["domains"][0])
+
+    syndicated_total = sum(cl["syndicated_duplicate_count"] for cl in deduped_clusters)
+    return {
+        "schema_version": "identity-context-v1",
+        "username": username,
+        "full_name": full_name,
+        "declared_category": declared_cat,
+        "clusters": deduped_clusters[:8],
+        "independent_source_count": len(independent_clusters),
+        "bio_copy_count": len(deduped_clusters) - len(independent_clusters),
+        "independent_domains": sorted(distinct_independent_domains),
+        "syndicated_duplicates_collapsed": syndicated_total,
+        "homonym_quarantined_count": len(quarantined_homonyms),
+        "homonym_samples": [
+            {"url": h["url"], "title": h["title"][:120]}
+            for h in quarantined_homonyms[:3]
+        ],
+    }
+
+
+async def enrich_public_identity_context(
+    target_profile: dict[str, Any],
+    search_engine: Any,
+) -> dict[str, Any]:
+    """Run lightweight provider-backed open-web identity discovery for any public profile."""
+    if not isinstance(target_profile, dict) or search_engine is None:
+        return {}
+    has_provider = bool(
+        getattr(search_engine, "tavily_key", None)
+        or getattr(search_engine, "serpapi_key", None)
+        or getattr(search_engine, "exa_key", None)
     )
+    if not has_provider:
+        return {}
+
+    username = str(target_profile.get("username") or "").strip().lstrip("@")
+    full_name = str(target_profile.get("name") or "").strip()
+    declared_cat = declared_category_of(target_profile)
+
+    queries: list[str] = []
+    if full_name and declared_cat:
+        queries.append(f'"{full_name}" {declared_cat}')
+    if full_name and username:
+        queries.append(f'"{full_name}" "{username}"')
+    elif username:
+        queries.append(f'"{username}"')
+    if full_name and len(queries) < 2:
+        queries.append(f'"{full_name}" biyografi röportaj')
+
+    if not queries:
+        return {}
+
+    outcomes = await asyncio.gather(
+        *(search_engine.search(q, num_results=5) for q in queries[:2]),
+        return_exceptions=True,
+    )
+    collected: list[Any] = []
+    for out in outcomes:
+        if isinstance(out, Exception) or not getattr(out, "available", False):
+            continue
+        collected.extend(list(getattr(out, "results", None) or []))
+
+    ctx = build_identity_context_from_results(collected, target_profile)
+    # Populate `search_snippets` ONLY with anchored, deduplicated clusters (never homonyms!)
+    existing_snippets = list(target_profile.get("search_snippets") or [])
+    existing_urls = {
+        str(s.get("source_url") or s.get("url") or "")
+        for s in existing_snippets
+        if isinstance(s, dict)
+    }
+    for cl in ctx.get("clusters") or []:
+        url = cl.get("primary_url") or ""
+        if url and url in existing_urls:
+            continue
+        title = cl.get("title") or ""
+        body = cl.get("snippet") or ""
+        text = f"{title}: {body}".strip(": ")
+        if text:
+            existing_snippets.append({
+                "text": text,
+                "source_url": url,
+                "provider": "identity_context",
+                "entity_match_grade": cl.get("entity_match_grade"),
+            })
+            if url:
+                existing_urls.add(url)
+    if existing_snippets:
+        target_profile["search_snippets"] = existing_snippets[:12]
+    if declared_cat and not target_profile.get("category"):
+        target_profile["category"] = declared_cat
+    return ctx

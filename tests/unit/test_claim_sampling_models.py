@@ -27,30 +27,35 @@ def test_claim_id_is_deterministic_and_normalized():
 def test_unverified_claim_cannot_carry_confidence():
     with pytest.raises(ValidationError, match="confidence"):
         Claim.build(
+            source_agent="test",
             subject="@ornek", predicate="occupation", value="Oyuncu",
-            epistemic_type="declaration", verification_state="UNVERIFIED", confidence=0.4,
+            epistemic_type="declaration", verification_state="unverified", confidence=0.4,
         )
     with pytest.raises(ValidationError, match="confidence"):
         Claim.build(
+            source_agent="test",
             subject="@ornek", predicate="occupation", value="Oyuncu",
-            epistemic_type="declaration", verification_state="UNKNOWN", confidence=0.01,
+            epistemic_type="declaration", verification_state="unverified", confidence=0.01,
         )
     ok = Claim.build(
+            source_agent="test",
         subject="@ornek", predicate="occupation", value="Oyuncu", epistemic_type="declaration",
     )
-    assert ok.verification_state == "UNVERIFIED" and ok.confidence == 0.0
+    assert ok.verification_state == "unverified" and not ok.confidence
 
 
 def test_conclusive_states_require_sources():
-    for state in ("VERIFIED", "OBSERVED", "CONTRADICTED", "REFUTED"):
+    for state in ("verified", "observed", "contested", "refuted"):
         with pytest.raises(ValidationError, match="requires evidence_ids or source_urls"):
             Claim.build(
+            source_agent="test",
                 subject="@ornek", predicate="occupation", value="Oyuncu",
                 epistemic_type="declaration", verification_state=state, confidence=0.5,
             )
     refuted = Claim.build(
+            source_agent="test",
         subject="@ornek", predicate="occupation", value="Oyuncu",
-        epistemic_type="declaration", verification_state="REFUTED",
+        epistemic_type="declaration", verification_state="refuted",
         source_urls=["https://example.test/kayit"], confidence=0.8,
     )
     assert refuted.source_urls == ["https://example.test/kayit"]
@@ -58,9 +63,10 @@ def test_conclusive_states_require_sources():
 
 def test_unsourced_observation_is_rejected():
     with pytest.raises(ValidationError, match="unsourced output must be typed inference/hypothesis"):
-        Claim.build(subject="@ornek", predicate="mood", value="yalnız", epistemic_type="observation")
-    Claim.build(subject="@ornek", predicate="mood", value="yalnız", epistemic_type="hypothesis")
+        Claim.build(source_agent="test", subject="@ornek", predicate="mood", value="yalnız", epistemic_type="observation")
+    Claim.build(source_agent="test", subject="@ornek", predicate="mood", value="yalnız", epistemic_type="hypothesis")
     Claim.build(
+            source_agent="test",
         subject="@ornek", predicate="mood", value="yalnız", epistemic_type="observation",
         evidence_ids=[EV],
     )
@@ -69,6 +75,7 @@ def test_unsourced_observation_is_rejected():
 def test_source_urls_must_be_http():
     with pytest.raises(ValidationError, match="http"):
         Claim.build(
+            source_agent="test",
             subject="@ornek", predicate="x", value="y", epistemic_type="inference",
             source_urls=["javascript:alert(1)"],
         )

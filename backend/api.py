@@ -2540,7 +2540,6 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
         # [P0 · DENETİM 2026-10-16] Kanal durumu defteri: her sensör/araştırma
         # "koştu / ÇALIŞMADI(sebep) / hata" üretir. Boş liste dönmek YASAK.
         channel_runs: list[ChannelRun] = []
-        ig_enrich = False
         if req.url and effective_type == "x":
             x_dispatch = await run_x_dispatch(
                 url=req.url,
@@ -2580,7 +2579,6 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                 effective_type = "cross"
             elif attempt_result.last_error is None:
                 payload["target_profile"].update(attempt_result.profile)
-                ig_enrich = enable_cross  # [P1] IdentityContext: kazıma başarılı → web zenginleştirme
                 channel_runs.extend(
                     instagram_channel_rows(
                         post_count=len(payload["target_profile"].get("posts") or [])
@@ -2602,18 +2600,22 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                 )
                 return
 
-        if req.url and (effective_type == "cross" or (effective_type == "x" and not x_profile) or ig_enrich):
+        if req.url and (effective_type == "cross" or (effective_type == "x" and not x_profile)):
             osint = await run_osint_dossier(
                 url=req.url, effective_type=effective_type,
                 x_sensor_reason=x_sensor_reason,
                 target_profile=payload["target_profile"],
                 executor=executor, scrape_instagram=scrape_instagram, cookie=cookie,
                 log=lambda lvl, msg: broadcast_log(client_id, lvl, msg),
-                mode="enrich" if ig_enrich else "dossier",
             )
             channel_runs.extend(osint.channel_rows)
         if x_profile:
             payload["target_profile"].update(x_profile)
+        if req.url and effective_type in ("instagram", "x"):
+            from agent_core.services.identity_context import enrich_public_identity_context
+            id_ctx = await enrich_public_identity_context(payload["target_profile"], getattr(executor, "search_engine", None))
+            if id_ctx:
+                payload["identity_context"] = id_ctx
         # [FAZ A · Retina] Kasa gerçeği görev payload'ına yazılır: ajanlar
         # capability omurgasını çağırırken durumu TAHMİN ETMEZ, operatörün
         # mandalının tek sahibi olan interlock'tan okur (kasa kapalıysa hiçbir

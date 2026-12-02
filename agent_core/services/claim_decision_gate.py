@@ -5,8 +5,8 @@ only for the exact bio-extracted claim with a stable claim ID, a profile source
 reference (bio or declared category), and unanimous panel refutation backed by
 audited source quotes. Multi-word claims match as contiguous phrases; a
 single-word claim is eligible ONLY when it is a declared occupation/category
-("Oyuncu", "Doktor") and then matches whole tokens or a closed set of Turkish
-inflection suffixes.
+("Oyuncu", "Doktor") and then matches direct role attribution, whole tokens or a
+closed set of Turkish inflection suffixes — never a plural topic ("doktorlarla").
 Canonical observations are intentionally outside this external-claim gate.
 """
 
@@ -21,8 +21,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 DIRECT_REFUTATION_BASIS = "unanimous_yalan_with_audited_source_quote"
 
-#: Profilde beyan edilen iddianın kabul edilen kaynak alanları.
-_PROFILE_SOURCE_REFS = frozenset({"target_profile.bio", "target_profile.category"})
 
 #: [P0] Tek kelimelik iddianın kapıya girebildiği sınıflar. Meslek/kategori
 #: beyanı ("Oyuncu", "Doktor") doğası gereği tek kelimedir; eski
@@ -98,7 +96,7 @@ def _exact_claim_tokens(text: str) -> list[str]:
 def _is_single_token_category(category: Any, source_refs: list[str]) -> bool:
     """Tek kelimelik iddia yalnız meslek/kategori sınıfındaysa kapıya girer."""
     normalized = " ".join(_exact_claim_tokens(str(category or "")))
-    return normalized in SINGLE_TOKEN_CLAIM_CATEGORIES or "target_profile.category" in source_refs
+    return normalized in SINGLE_TOKEN_CLAIM_CATEGORIES or any(ref in _CATEGORY_REFS for ref in source_refs)
 
 
 def _single_token_matches(message_tokens: list[str], claim_token: str) -> bool:
@@ -115,6 +113,43 @@ def _single_token_matches(message_tokens: list[str], claim_token: str) -> bool:
 
 def _valid_claim_id(value: Any) -> bool:
     return isinstance(value, str) and re.fullmatch(r"clm_[0-9a-f]{20}", value) is not None
+
+
+_ALLOWED_BIO_REFS = frozenset({
+    "target_profile.bio",
+    "target_profile.category",
+    "target_profile.category_name",
+})
+_CATEGORY_REFS = frozenset({
+    "target_profile.category",
+    "target_profile.category_name",
+})
+
+
+def _matches_declared_role_attribution(message_tokens: list[str], role_token: str) -> bool:
+    """Match direct role attribution for a single-word declared category (e.g. 'Oyuncu')
+    without turning the noun into a naive topic filter ('oyuncularla', 'mimarlarla')."""
+    if not role_token or len(role_token) < 3:
+        return False
+    role_prefixes = {"bir", "basarili", "unlu", "profesyonel", "deneyimli", "aktif", "as"}
+    role_suffixes = {"olarak", "kimligi", "kimligin", "kimligiyle", "meslegi", "kariyeri"}
+    copula_forms = {
+        f"{role_token}sin",
+        f"{role_token}sun",
+        f"{role_token}siniz",
+        f"{role_token}sunuz",
+        f"{role_token}ymissin",
+        f"{role_token}ymussun",
+    }
+    for idx, tok in enumerate(message_tokens):
+        if tok in copula_forms:
+            return True
+        if tok == role_token:
+            prev_tok = message_tokens[idx - 1] if idx > 0 else ""
+            next_tok = message_tokens[idx + 1] if idx + 1 < len(message_tokens) else ""
+            if prev_tok in role_prefixes or next_tok in role_suffixes:
+                return True
+    return False
 
 
 def _decision_for(raw: Any) -> ClaimGateDecision | None:
@@ -144,7 +179,7 @@ def _decision_for(raw: Any) -> ClaimGateDecision | None:
     eligible = status == "YALAN"
     if eligible:
         reason = "claim_text_missing" if not claim_text else "missing_bio_source_ref"
-        eligible = bool(claim_text) and bool(_PROFILE_SOURCE_REFS.intersection(source_refs))
+        eligible = bool(claim_text) and any(ref in _ALLOWED_BIO_REFS for ref in source_refs)
     if eligible:
         reason = "direct_refutation_not_confirmed"
         eligible = (
@@ -171,18 +206,19 @@ def _decision_for(raw: Any) -> ClaimGateDecision | None:
             and not invalid_votes
             and not seat_errors
         )
+    has_category_ref = _is_single_token_category(claim_category, source_refs)
+    tokens = _exact_claim_tokens(claim_text)
     if eligible:
-        # A one-token match is indistinguishable from a word/topic-level filter.
-        # Abstain rather than expanding a claim-level veto to a generic term —
-        # EXCEPT for declared occupation/category claims ("Oyuncu", "Doktor"),
-        # which are single words by nature and were escaping the gate.
+        # A generic one-token bio word is indistinguishable from a topic filter unless it
+        # comes from an explicit profile category declaration (e.g. 'Oyuncu', 'Doktor').
         reason = "claim_not_specific_enough_for_exact_phrase_gate"
-        token_count = len(_exact_claim_tokens(claim_text))
-        eligible = token_count >= 2 or (
-            token_count == 1 and _is_single_token_category(claim_category, source_refs)
-        )
+        eligible = len(tokens) >= 2 or (len(tokens) == 1 and has_category_ref)
     if eligible:
-        reason = "unanimous_claim_linked_refutation_with_valid_source_quote"
+        reason = (
+            "unanimous_category_role_refutation_with_valid_source_quote"
+            if len(tokens) == 1 and has_category_ref
+            else "unanimous_claim_linked_refutation_with_valid_source_quote"
+        )
 
     return ClaimGateDecision(
         claim_id=claim_id,
@@ -244,25 +280,28 @@ def filter_message_for_claim_gate(
             or decision.get("direct_refutation_confirmed") is not True
             or decision.get("direct_refutation_basis") != DIRECT_REFUTATION_BASIS
             or not isinstance(source_refs, list)
-            or not _PROFILE_SOURCE_REFS.intersection(source_refs)
+            or not any(ref in _ALLOWED_BIO_REFS for ref in source_refs)
             or not str(decision.get("evidence_url") or "").lower().startswith(("http://", "https://"))
             or not str(decision.get("evidence_quote") or "").strip()
         ):
             continue
         claim_tokens = _exact_claim_tokens(str(decision.get("claim_text") or ""))
-        if len(claim_tokens) == 1:
-            if (
-                _is_single_token_category(decision.get("claim_category"), source_refs)
-                and _single_token_matches(message_tokens, claim_tokens[0])
+        if len(claim_tokens) >= 2:
+            width = len(claim_tokens)
+            if any(
+                message_tokens[index:index + width] == claim_tokens
+                for index in range(len(message_tokens) - width + 1)
             ):
                 blocked_ids.append(claim_id)
-            continue
-        if len(claim_tokens) < 2:
-            continue
-        width = len(claim_tokens)
-        if any(message_tokens[index:index + width] == claim_tokens
-               for index in range(len(message_tokens) - width + 1)):
-            blocked_ids.append(claim_id)
+        elif len(claim_tokens) == 1 and _is_single_token_category(decision.get("claim_category"), source_refs):
+            # Doğrudan rol atfı ("bir doktor olarak", "doktorsun") VEYA tam
+            # token / kapalı Türkçe çekim eki kümesi ("oyunculuğun"); çoğul
+            # konu kullanımı ("doktorlarla") hiçbir yolla eşleşmez.
+            if (
+                _matches_declared_role_attribution(message_tokens, claim_tokens[0])
+                or _single_token_matches(message_tokens, claim_tokens[0])
+            ):
+                blocked_ids.append(claim_id)
 
     if blocked_ids:
         return "", sorted(set(blocked_ids))

@@ -15,10 +15,10 @@ from agent_core.services.upstream_findings import verification_findings_from_rep
 
 def _c(agent, value="Oyuncu", predicate="meslek", subject="@ornek", **fields):
     fields.setdefault("epistemic_type", "observation")
-    fields.setdefault("verification_state", "OBSERVED")
+    fields.setdefault("verification_state", "observed")
     return ClaimContribution(
         agent=agent,
-        claim=Claim.build(subject=subject, predicate=predicate, value=value, **fields),
+        claim=Claim.build(subject=subject, predicate=predicate, value=value, source_agent=agent, **fields),
     )
 
 
@@ -59,11 +59,11 @@ def test_min_independent_sources_gate():
 
 def test_verified_vs_refuted_becomes_contradicted_and_is_not_promoted():
     ledger = aggregate_claims([
-        _c("osint_investigator", verification_state="VERIFIED", source_urls=["https://a.test"], confidence=0.9),
-        _c("autonomous_verifier", verification_state="REFUTED", source_urls=["https://b.test"]),
+        _c("osint_investigator", verification_state="verified", source_urls=["https://a.test"], confidence=0.9),
+        _c("autonomous_verifier", verification_state="refuted", source_urls=["https://b.test"]),
     ])
     entry = ledger.claims[0]
-    assert entry.verification_state == "CONTRADICTED"
+    assert entry.verification_state == "contested"
     assert entry.do_not_promote is True and entry.confidence == 0.0
 
 
@@ -76,7 +76,7 @@ def test_functional_predicate_values_conflict_but_occupations_do_not():
     ])
     ist, ank, actor, writer = ledger.claims
     assert ist.conflict_ids == [ank.claim_id] and ank.conflict_ids == [ist.claim_id]
-    assert ist.verification_state == "CONTRADICTED" and ist.do_not_promote
+    assert ist.verification_state == "contested" and ist.do_not_promote
     assert "conflict" in ank.do_not_promote_reasons
     assert actor.conflict_ids == [] and writer.conflict_ids == []
     assert not actor.do_not_promote and not writer.do_not_promote
@@ -85,7 +85,7 @@ def test_functional_predicate_values_conflict_but_occupations_do_not():
 @pytest.mark.parametrize("etype", ["inference", "hypothesis", "strategy"])
 def test_speculative_types_are_never_promoted(etype):
     ledger = aggregate_claims([
-        _c("depth_analyst", epistemic_type=etype, verification_state="UNVERIFIED"),
+        _c("depth_analyst", epistemic_type=etype, verification_state="unverified"),
     ])
     entry = ledger.claims[0]
     assert entry.do_not_promote
@@ -110,15 +110,15 @@ def test_verifier_report_maps_to_declarations_with_honest_states():
             VerificationResult(claim_text="Doktor", truth_status="DOĞRULANDI"),  # kaynaksız
             VerificationResult(claim_text="Mimar", truth_status="YALAN", evidence_url="https://b.test"),
         ],
-        status="CONTRADICTED",
+        status="contested",
     )
     contributions = claims_from_verifier_report(report, subject="@ornek")
     states = [(c.claim.value, c.claim.epistemic_type, c.claim.verification_state, c.claim.confidence)
               for c in contributions]
     assert states == [
-        ("Oyuncu", "declaration", "VERIFIED", 0.667),
-        ("Doktor", "declaration", "UNVERIFIED", 0.0),
-        ("Mimar", "declaration", "REFUTED", 0.0),
+        ("Oyuncu", "declaration", "verified", 0.667),
+        ("Doktor", "declaration", "unverified", 0.0),
+        ("Mimar", "declaration", "refuted", 0.0),
     ]
     assert contributions[0].claim.predicate == "meslek"
     assert contributions[1].claim.predicate == "beyan"
