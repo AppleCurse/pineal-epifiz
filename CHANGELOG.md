@@ -22,6 +22,10 @@
   geri yüklendi ve bugünkü sözleşmeye (rıza alanları, deterministik URL geri düşüşü,
   kokpit dosya adı) hizalandı; `analyzer.media.similarity` yeteneği, `python -m
   agent_core.mcp` giriş noktası ve `NeuralTelemetryBoard.svelte` için ilk testler yazıldı.
+- **Katalog bekçisi:** `deepseek/deepseek-v4-flash` canlı fiyatı iki sabit durum
+  arasında gidip geliyor ($0.09/$0.18 ↔ $0.12/$0.17; CI 47017501022). İkisi de
+  EXACT_ONLY ölçülmüş durum olarak kaydedildi (bant/enterpolasyon yok); bütün
+  durumları EXACT_ONLY olan modelde üçüncü bir fiyat artık çökmeden `FAIL:` verir.
 
 ## Unreleased — 2026-12-01 — PR #205: EPİSTEMİK MİMARİ P0 → P1 → P2 (+ main/PR #204 ile kayıpsız birleşme)
 

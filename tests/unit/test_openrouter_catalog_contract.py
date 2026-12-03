@@ -807,3 +807,34 @@ def test_pr205_ci_measured_glm_state_passes_exact_only(monkeypatch):
 
     failures, _warnings, _ = run((0.007, 5.8 * 0.985))
     assert any("z-ai/glm-5.2" in f for f in failures), "EXACT_ONLY durum ±%2 bandı kazanmamalı"
+
+
+def test_pr206_deepseek_v4_flash_flips_between_two_exact_states(monkeypatch):
+    """CI 47017501022 (PR #206): v4-flash $0.09/$0.18'e geri döndü (PR #205'te $0.12/$0.17).
+
+    İki durum da tam eşleşmeyle geçer; ±%2 bandı ya da rejim enterpolasyonu YOK —
+    üçüncü bir fiyat (aradaki bir değer dahil) çökmeden `FAIL:` üretir.
+    """
+    def run(flash_pair):
+        monkeypatch.setattr(
+            oc.urllib.request,
+            "urlopen",
+            lambda *a, **k: _Response(
+                _payload({
+                    "deepseek/deepseek-v4-pro": (0.86711, 1.5228),
+                    "z-ai/glm-5.2": (0.007, 5.8),
+                    "deepseek/deepseek-v4-flash": flash_pair,
+                })
+            ),
+        )
+        return oc.verify_live_openrouter("key")
+
+    for pair in ((0.09, 0.18), (0.12, 0.17)):
+        failures, _warnings, unverified = run(pair)
+        assert unverified is None
+        assert not any("deepseek-v4-flash" in f for f in failures), failures
+
+    for pair in ((0.105, 0.175), (0.09 * 1.01, 0.18)):
+        failures, _warnings, unverified = run(pair)
+        assert unverified is None
+        assert any("deepseek/deepseek-v4-flash" in f and "NOT a measured state" in f for f in failures), failures
