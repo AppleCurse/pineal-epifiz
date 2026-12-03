@@ -255,6 +255,10 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         # Rejim dışı kaldığı için kademe-3 kırmızı verdi; tam-eşleşme listesine
         # alındı, banda GİRMEZ (EXACT_ONLY).
         (1.28, 2.56),
+        # CI 47220273670 (PR #208, 2026-12-01) → $0.63389/$1.5792 (oran 0.4014;
+        # gözlenmiş oranların hiçbiri değil → kademe-3 haklı olarak kırmızı).
+        # Tekil ölçüm: EXACT_ONLY — rejimi/oran kümesini genişletmez, ±%2 almaz.
+        (0.63389, 1.5792),
     ),
     # `deepseek/deepseek-v4-flash` iki sabit durum arasında GİDİP GELİYOR:
     #   * $0.09/$0.18 — ilk pin; CI 47017501022 (PR #206, 2026-12-03) yine okudu
@@ -270,7 +274,7 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
 # New measured endpoints are exact-only: adding them must not silently widen
 # the historical interpolation regime or grant an unobserved price ±2% jitter.
 EXACT_ONLY_OBSERVED_OPENROUTER_STATES = {
-    "deepseek/deepseek-v4-pro": frozenset({(1.6, 3.2), (1.28, 2.56)}),
+    "deepseek/deepseek-v4-pro": frozenset({(1.6, 3.2), (1.28, 2.56), (0.63389, 1.5792)}),
     "z-ai/glm-5.2": frozenset({(0.006, 6.8), (0.007, 6.8), (0.007, 5.8)}),
     "deepseek/deepseek-v4-flash": frozenset({(0.09, 0.18), (0.12, 0.17)}),
 }

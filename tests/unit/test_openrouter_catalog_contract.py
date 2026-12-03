@@ -838,3 +838,28 @@ def test_pr206_deepseek_v4_flash_flips_between_two_exact_states(monkeypatch):
         failures, _warnings, unverified = run(pair)
         assert unverified is None
         assert any("deepseek/deepseek-v4-flash" in f and "NOT a measured state" in f for f in failures), failures
+
+
+def test_pr208_ci_measured_deepseek_pro_state_passes_exact_only(monkeypatch):
+    """CI 47220273670 (PR #208): v4-pro $0.63389/$1.5792 (oran 0.4014) ölçüldü.
+
+    Tam eşleşme geçer; durum EXACT_ONLY olduğu için ±%2 bandı kazanmaz ve
+    0.4014 oranı tarihsel oran kümesine EKLENMEZ (yakın bir fiyat yine FAIL).
+    """
+    def run(pro_pair):
+        monkeypatch.setattr(
+            oc.urllib.request,
+            "urlopen",
+            lambda *a, **k: _Response(
+                _payload({"deepseek/deepseek-v4-pro": pro_pair, "z-ai/glm-5.2": (0.007, 5.8)})
+            ),
+        )
+        return oc.verify_live_openrouter("key")
+
+    failures, _warnings, unverified = run((0.63389, 1.5792))
+    assert unverified is None
+    assert failures == [], failures
+    assert (0.63389, 1.5792) in oc.EXACT_ONLY_OBSERVED_OPENROUTER_STATES["deepseek/deepseek-v4-pro"]
+
+    failures, _warnings, _ = run((0.63389 * 1.01, 1.5792))
+    assert any("deepseek/deepseek-v4-pro" in f for f in failures), "EXACT_ONLY durum ±%2 bandı kazanmamalı"

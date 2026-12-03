@@ -31,8 +31,10 @@
   bırakıyor. Teklif tek başına hiçbir şey yapmaz (dış istek yok, kapı açılmaz);
   yalnız operatör onaylarsa uç çocuk kilidi + kasa kapısından geçerek araştırmayı koşar.
 - Harita: yetenek S3 **0/28 → 28/28**, modül S3 148 → **173**/203, bağlantı kanıtı
-  674 → **703**/734 kenar. README: **3608 passed**, 327 test modülü, 857 dosya,
+  674 → **703**/734 kenar. README: **3609 passed**, 327 test modülü, 857 dosya,
   `backend/api.py` 5748 satır.
+- CI'da canlı OpenRouter fiyatı yine kaydı: `deepseek/deepseek-v4-pro` $0.63389/$1.5792
+  (CI 47220273670) yeni bir TAM-EŞLEŞME durumu olarak kaydedildi (bant/oran genişlemez) + test.
 
 ## Unreleased — 2026-12-01 — README haritayı gösteriyor + bayat sayılar düzeltildi
 

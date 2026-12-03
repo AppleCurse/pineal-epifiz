@@ -232,7 +232,7 @@ Ayrıntılı geçmiş için **[CHANGELOG.md](CHANGELOG.md)** ve **[docs/reports/
 | Sunucu ve üretim kilitleri | `/health` → **200** · `/api/telemetry` → **200** (28 yetenek) · üretim modunda şifresiz ve harcama tavansız açılış reddedilir |
 | Kayıtlı ajanlar | `/api/aspasia/state` → **14** görev ajanı (`ENABLE_INTERPRETER=true` ile +1 isteğe bağlı `interpreter`) |
 | Yaşam Kırılması & Hafıza Kristali | `PinealExecutor` içinde 7 sütun sonrası `life_rupture` çalışır, kanıt zincirine ve arayüz kartına yazılır; `MemoryCrystal` 256 boyutlu yerel deterministik karmayla dış ağsız geri çağırma yapar |
-| Test ve kalite kapıları | Arka uç: **3608 passed** (`pytest`, kapsam **>%85**, eşik %80) · Ön yüz: **43/43** (`vitest`), `svelte-check` **0 hata / 0 uyarı**, üretim derlemesi ve Chromium duman testi başarılı · `ruff check .` temiz |
+| Test ve kalite kapıları | Arka uç: **3609 passed** (`pytest`, kapsam **>%85**, eşik %80) · Ön yüz: **43/43** (`vitest`), `svelte-check` **0 hata / 0 uyarı**, üretim derlemesi ve Chromium duman testi başarılı · `ruff check .` temiz |
 | Denetim bekçileri | `audit_regression.py` → **✓ BEKÇİ GEÇTİ** · `dead_code_audit.py` → **0** ölü modül/fonksiyon/bileşen |
 | Monolit sınırı | `backend/api.py` **5748** satır (tavan 5907; yeni uçlar `backend/routes/` modüllerinde tutulur) |
 | Revert-doğrulama | `scripts/revert_verification_p9.py` → **8/8** düzeltme geri alındığında ilgili test kırmızıya döner ve dosya otomatik geri yüklenir |
@@ -404,7 +404,7 @@ ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 ## 15 · Kalite ve Doğrulama Komutları
 
 ```bash
-.venv/bin/python -m pytest tests -q --cov --cov-fail-under=80   # 3608 passed
+.venv/bin/python -m pytest tests -q --cov --cov-fail-under=80   # 3609 passed
 .venv/bin/ruff check .                                           # temiz
 cd frontend && npm test && npm run check && npm run build        # 43/43 test + derleme
 .venv/bin/python scripts/dead_code_audit.py                      # ölü kod yok
