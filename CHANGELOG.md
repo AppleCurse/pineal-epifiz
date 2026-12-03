@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — 2026-12-01 — README haritayı gösteriyor + bayat sayılar düzeltildi
+
+- **README §14'e otomatik harita özeti:** `scripts/mimari_harita.py` artık README'deki
+  `<!-- MIMARI_HARITA:BASLA -->` … `<!-- MIMARI_HARITA:BITIR -->` bloğunu da üretir:
+  parça sayıları + S1/S2/S3 kanıt sütunları (tam haritayla AYNI satırlar, tek kaynak),
+  katman diyagramı (mermaid), 7 ana zincirin durumu ve hızlı bulucu. `--check`
+  (dolayısıyla CI) README özeti bayatsa kırmızı yanar; sözleşme
+  `test_readme_map_summary_is_fresh_and_visible`. §1 okuma rehberine harita satırı,
+  §15'e `mimari_harita.py --check` komutu eklendi.
+- **Bayat README sayıları düzeltildi:** arka uç 3321+ → **3600 passed**, ön yüz
+  37/37 → **43/43**, test modülü 312 → **326**, `backend/api.py` 5601 → **5705** satır.
+- Harita üretecinde sayım tablosu ve katman diyagramı yardımcı fonksiyonlara
+  ayrıldı; `docs/MIMARI_HARITA.md` bayt bayt aynı kaldı.
+
 ## Unreleased — 2026-12-01 — MİMARİ KANIT HARİTASI (öğrenme eğrisi + unutma riski)
 
 - **`scripts/mimari_harita.py` → `docs/MIMARI_HARITA.md` + `docs/mimari_harita.json`:**

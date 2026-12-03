@@ -60,6 +60,28 @@ def test_committed_map_is_fresh(mh, graph, report):
     )
 
 
+def test_readme_map_summary_is_fresh_and_visible(mh, graph, report):
+    """README, haritanın canlı özetini (sayılar + katman diyagramı + hızlı bulucu)
+    taşır; bir parça eklenince özet bayatlarsa bu test kırmızı yanar."""
+    readme = mh.README_PATH.read_text(encoding="utf-8")
+    block = mh.to_readme_block(graph, report)
+    assert mh.README_START in readme and mh.README_END in readme
+    assert mh.readme_with_block(readme, block) == readme, (
+        "README.md harita özeti bayat — yeniden üretin: python scripts/mimari_harita.py"
+    )
+    # Özet tam haritayla AYNI sayıları taşır (tek kaynak, iki görünüm).
+    md, _ = mh.render(graph, report)
+    for row in mh._counts_rows(graph, report):
+        assert row in block and row in md
+    assert "```mermaid" in block
+    assert "docs/MIMARI_HARITA.md" in block
+    assert "mimari_harita.py nerede" in block and "mimari_harita.py dogrula" in block
+    for concept in mh.CONCEPTS:
+        assert f"| {concept} |" in block
+    for chain in mh.CHAINS.values():
+        assert f"| {chain['baslik']} |" in block
+
+
 def test_invariants_hold(mh, graph, report):
     errors = mh.invariants(graph, report)
     assert errors == [], "\n".join(errors)

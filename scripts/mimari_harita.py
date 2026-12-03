@@ -1158,6 +1158,136 @@ def _mid(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9_]", "_", s)
 
 
+def _present_layers(graph: Graph) -> List[str]:
+    return sorted(
+        {n.layer for n in graph.nodes.values()},
+        key=lambda x: LAYER_ORDER.index(x) if x in LAYER_ORDER else 99,
+    )
+
+
+def _counts_rows(graph: Graph, report: Dict[str, Any]) -> List[str]:
+    """'Sayılarla sistem' tablosu (harita ve README bloğu AYNI satırları kullanır)."""
+    rnodes = report.get("dugumler", {}) if report else {}
+    by_kind: Dict[str, List[Node]] = defaultdict(list)
+    for n in graph.nodes.values():
+        by_kind[n.kind].append(n)
+
+    def counts(nodes: List[Node]) -> Tuple[int, int, str, str]:
+        s1 = sum(1 for n in nodes if n.static_proofs or n.extra.get("dolayli_kanit"))
+        el = [n for n in nodes if n.runtime_eligible]
+        if not el:
+            return len(nodes), s1, "—", "—"
+        s2 = sum(1 for n in el if rnodes.get(n.id, {}).get("calisma_zamani"))
+        s3 = sum(1 for n in el if rnodes.get(n.id, {}).get("uctan_uca"))
+        return len(nodes), s1, f"{s2}/{len(el)}" if report else "ölçülmedi", f"{s3}/{len(el)}" if report else "ölçülmedi"
+
+    out = [
+        "| Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |",
+        "| --- | ---: | ---: | ---: | ---: |",
+    ]
+    for label, nodes in (
+        ("Python modülü (agent_core + backend)", by_kind["modul"]),
+        (
+            f"Ajan (yürütücüye kayıtlı: {sum(1 for n in by_kind['ajan'] if not n.extra.get('kosullu'))}"
+            f" + {sum(1 for n in by_kind['ajan'] if n.extra.get('kosullu'))} koşullu)",
+            by_kind["ajan"],
+        ),
+        ("Yetenek (defterde)", by_kind["yetenek"]),
+        ("Kapı (yerleşik + bayrak + çocuk kilidi)", by_kind["kapi"]),
+        ("Arayüz dosyası (Svelte/TS)", by_kind["ui"]),
+    ):
+        c = counts(nodes)
+        out.append(f"| {label} | {c[0]} | {c[1]} | {c[2]} | {c[3]} |")
+    out.append(f"| HTTP/WebSocket ucu (FastAPI rota tablosu) | {len(graph.routes)} | — | — | — |")
+    trig = [e for e in graph.edges if e[2] != "sozlesme"]
+    out.append(f"| Tetikleme kenarı | {len(trig)} | — | — | — |")
+    return out
+
+
+def _layer_mermaid(graph: Graph) -> List[str]:
+    """Katman diyagramı (mermaid) — harita ve README bloğu AYNI çizimi kullanır."""
+    layer_edges: Dict[Tuple[str, str], int] = defaultdict(int)
+    for a, b, k in graph.edges:
+        if k == "sozlesme" or graph.nodes[a].kind not in {"modul", "ui"} or graph.nodes[b].kind not in {"modul", "ui"}:
+            continue
+        la, lb = graph.nodes[a].layer, graph.nodes[b].layer
+        if la != lb:
+            layer_edges[(la, lb)] += 1
+    out = ["```mermaid", "flowchart LR"]
+    for lay in _present_layers(graph):
+        cnt = sum(1 for n in graph.nodes.values() if n.layer == lay and n.kind in {"modul", "ui"})
+        out.append(f'  {lay}["{LAYERS.get(lay, {}).get("ad", lay)} · {cnt}"]')
+    for (la, lb), c in sorted(layer_edges.items(), key=lambda kv: (LAYER_ORDER.index(kv[0][0]) if kv[0][0] in LAYER_ORDER else 99, kv[0][1])):
+        if c >= 3:
+            out.append(f"  {la} -->|{c}| {lb}")
+    out.append("```")
+    return out
+
+
+README_PATH = REPO / "README.md"
+README_START = "<!-- MIMARI_HARITA:BASLA — bu blok `python scripts/mimari_harita.py` ile üretilir; elle düzenlemeyin -->"
+README_END = "<!-- MIMARI_HARITA:BITIR -->"
+
+
+def to_readme_block(graph: Graph, report: Dict[str, Any]) -> str:
+    """README'deki otomatik harita özeti: sayılar + katman diyagramı + hızlı bulucu."""
+    summ = report.get("ozet", {}) if report else {}
+    L: List[str] = [README_START, ""]
+    w = L.append
+    w("### Sistemin haritası (otomatik özet)")
+    w("")
+    w("Yeni gelen biri için tek giriş noktası: **[docs/MIMARI_HARITA.md](docs/MIMARI_HARITA.md)** —")
+    w("her modül, ajan, yetenek, kapı ve arayüz dosyası için *nerede · kim tetikler · neyi tetikler ·")
+    w("hangi testle kanıtlı · tek doğrulama komutu*. Bu özet ve tam harita **koddan üretilir**; bir parça")
+    w("eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmızı yanar.")
+    w("")
+    L.extend(_counts_rows(graph, report))
+    w("")
+    w("*S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·")
+    w("*S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.")
+    if summ:
+        w(f"Bağlantı kanıtı: ölçülen {summ.get('olculen_kenar', 0)} bağlantının {summ.get('baglanti_kanitli_kenar', 0)} tanesinde iki parça aynı testte birlikte çalıştı.")
+    w("")
+    w("**Katmanlar ve kim kimi tetikliyor** (oklar tetikleme yönünde, sayı = bağlantı adedi):")
+    w("")
+    L.extend(_layer_mermaid(graph))
+    w("")
+    proven = set(report.get("baglanti_kanitli_kenarlar", [])) if report else set()
+    w(f"**Ana zincirler (omurga · {len(CHAINS)})** — her halka kodda gerçek bir çağrı; ✅ = iki ucu aynı testte birlikte çalıştı:")
+    w("")
+    w("| Zincir | Halka | Durum |")
+    w("| --- | ---: | --- |")
+    for chain in CHAINS.values():
+        edges = chain["kenarlar"]
+        ok = sum(1 for a, b in edges if f"{a} -> {b}" in proven)
+        mark = ("✅" if ok == len(edges) else "❌") if report else "ölçülmedi"
+        w(f"| {chain['baslik']} | {len(edges)} | {mark} {ok}/{len(edges)} |")
+    w("")
+    w("**Hızlı bulucu** — sık sorulan parçalar nerede, nasıl kanıtlı:")
+    w("")
+    w("| Parça | Nerede | Kanıt |")
+    w("| --- | --- | --- |")
+    for concept, nids in CONCEPTS.items():
+        n = graph.nodes.get(nids[0])
+        if n is None:
+            continue
+        w(f"| {concept} | `{n.path}` | {_proof_cell(n, report)} |")
+    w("")
+    w("Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle yeniden doğrula:")
+    w("`python scripts/mimari_harita.py dogrula <ad>` (ör. `nerede memory_crystal`).")
+    w("")
+    w(README_END)
+    return "\n".join(L)
+
+
+def readme_with_block(text: str, block: str) -> str:
+    if README_START not in text or README_END not in text:
+        raise SystemExit(f"README.md'de harita işaretleri yok: {README_START} … {README_END}")
+    head, rest = text.split(README_START, 1)
+    _old, tail = rest.split(README_END, 1)
+    return head + block + tail
+
+
 def to_markdown(graph: Graph, report: Dict[str, Any]) -> str:
     names = short_names(graph)
     rnodes = report.get("dugumler", {}) if report else {}
@@ -1198,34 +1328,7 @@ def to_markdown(graph: Graph, report: Dict[str, Any]) -> str:
     summ = report.get("ozet", {}) if report else {}
     w("### Sayılarla sistem")
     w("")
-    w("| Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |")
-    w("| --- | ---: | ---: | ---: | ---: |")
-
-    def counts(nodes: List[Node]) -> Tuple[int, int, str, str]:
-        s1 = sum(1 for n in nodes if n.static_proofs or n.extra.get("dolayli_kanit"))
-        el = [n for n in nodes if n.runtime_eligible]
-        if not el:
-            return len(nodes), s1, "—", "—"
-        s2 = sum(1 for n in el if rnodes.get(n.id, {}).get("calisma_zamani"))
-        s3 = sum(1 for n in el if rnodes.get(n.id, {}).get("uctan_uca"))
-        return len(nodes), s1, f"{s2}/{len(el)}" if report else "ölçülmedi", f"{s3}/{len(el)}" if report else "ölçülmedi"
-
-    for label, nodes in (
-        ("Python modülü (agent_core + backend)", by_kind["modul"]),
-        (
-            f"Ajan (yürütücüye kayıtlı: {sum(1 for n in by_kind['ajan'] if not n.extra.get('kosullu'))}"
-            f" + {sum(1 for n in by_kind['ajan'] if n.extra.get('kosullu'))} koşullu)",
-            by_kind["ajan"],
-        ),
-        ("Yetenek (defterde)", by_kind["yetenek"]),
-        ("Kapı (yerleşik + bayrak + çocuk kilidi)", by_kind["kapi"]),
-        ("Arayüz dosyası (Svelte/TS)", by_kind["ui"]),
-    ):
-        c = counts(nodes)
-        w(f"| {label} | {c[0]} | {c[1]} | {c[2]} | {c[3]} |")
-    w(f"| HTTP/WebSocket ucu (FastAPI rota tablosu) | {len(graph.routes)} | — | — | — |")
-    trig = [e for e in graph.edges if e[2] != "sozlesme"]
-    w(f"| Tetikleme kenarı | {len(trig)} | — | — | — |")
+    L.extend(_counts_rows(graph, report))
     if summ:
         w("")
         w(f"Bağlantı kanıtı: ölçülebilen **{summ.get('olculen_kenar', 0)}** kenarın **{summ.get('baglanti_kanitli_kenar', 0)}** tanesinin iki ucu aynı testte birlikte yürüdü.")
@@ -1250,23 +1353,8 @@ def to_markdown(graph: Graph, report: Dict[str, Any]) -> str:
     w("Oklar \"tetikler\" yönündedir; sayı, katmanlar arası benzersiz dosya kenarı adedidir (≥3 olanlar çizilir).")
     w("Sözleşme (veri modeli) kullanımı tetikleme sayılmadığı için çizilmez.")
     w("")
-    layer_edges: Dict[Tuple[str, str], int] = defaultdict(int)
-    for a, b, k in graph.edges:
-        if k == "sozlesme" or graph.nodes[a].kind not in {"modul", "ui"} or graph.nodes[b].kind not in {"modul", "ui"}:
-            continue
-        la, lb = graph.nodes[a].layer, graph.nodes[b].layer
-        if la != lb:
-            layer_edges[(la, lb)] += 1
-    w("```mermaid")
-    w("flowchart LR")
-    present = sorted({n.layer for n in graph.nodes.values()}, key=lambda x: LAYER_ORDER.index(x) if x in LAYER_ORDER else 99)
-    for lay in present:
-        cnt = sum(1 for n in graph.nodes.values() if n.layer == lay and n.kind in {"modul", "ui"})
-        w(f'  {lay}["{LAYERS.get(lay, {}).get("ad", lay)} · {cnt}"]')
-    for (la, lb), c in sorted(layer_edges.items(), key=lambda kv: (LAYER_ORDER.index(kv[0][0]) if kv[0][0] in LAYER_ORDER else 99, kv[0][1])):
-        if c >= 3:
-            w(f"  {la} -->|{c}| {lb}")
-    w("```")
+    L.extend(_layer_mermaid(graph))
+    present = _present_layers(graph)
     w("")
     w("| Katman | Ne yapar | Dosya | S2 kanıtlı |")
     w("| --- | --- | ---: | ---: |")
@@ -1504,7 +1592,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             md, js = render(graph, measured)
             DOC_PATH.write_text(md, encoding="utf-8")
             JSON_PATH.write_text(js, encoding="utf-8")
-            print(f"yazıldı: {rel(REPORT_PATH)}, {rel(DOC_PATH)}, {rel(JSON_PATH)}")
+            readme = README_PATH.read_text(encoding="utf-8")
+            README_PATH.write_text(readme_with_block(readme, to_readme_block(graph, measured)), encoding="utf-8")
+            print(f"yazıldı: {rel(REPORT_PATH)}, {rel(DOC_PATH)}, {rel(JSON_PATH)}, README.md")
         else:
             # CI: ölçülen düğüm başına ikili sonuç commit'lenen raporla aynı olmalı.
             def flags(rep: Dict[str, Any]) -> Dict[str, Tuple[bool, bool]]:
@@ -1528,6 +1618,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             stale.append(rel(DOC_PATH))
         if not JSON_PATH.is_file() or JSON_PATH.read_text(encoding="utf-8") != js:
             stale.append(rel(JSON_PATH))
+        readme = README_PATH.read_text(encoding="utf-8")
+        if readme_with_block(readme, to_readme_block(graph, report)) != readme:
+            stale.append("README.md (harita özeti bloğu)")
         errs = invariants(graph, report)
         for e in errs:
             print("HATA", e)
@@ -1540,8 +1633,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     DOC_PATH.write_text(md, encoding="utf-8")
     JSON_PATH.write_text(js, encoding="utf-8")
+    readme = README_PATH.read_text(encoding="utf-8")
+    README_PATH.write_text(readme_with_block(readme, to_readme_block(graph, report)), encoding="utf-8")
     errs = invariants(graph, report)
-    print(f"yazıldı: {rel(DOC_PATH)}, {rel(JSON_PATH)} · {len(graph.nodes)} düğüm · {len(graph.edges)} kenar")
+    print(f"yazıldı: {rel(DOC_PATH)}, {rel(JSON_PATH)}, README.md · {len(graph.nodes)} düğüm · {len(graph.edges)} kenar")
     for e in errs:
         print("UYARI", e)
     return 0
