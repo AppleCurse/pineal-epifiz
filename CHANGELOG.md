@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased — 2026-12-01 — Yeteneklerin uçtan uca erişimi ölçüldü (S3 0/28 → 28/28) + iki gerçek kusur
+
+- **Yeni `tests/e2e/test_capability_reachability_e2e.py`:** defterdeki 28 yeteneğin
+  her biri artık GERÇEK bir kullanıcı girişinden (HTTP ucu) koşturuluyor; kasa gerçek
+  `/api/vault` + `/api/vault/unlock` akışıyla açılıyor, hiçbir kapı atlanmıyor. Taklit
+  edilen tek şey dış dünya: HTTP (`MockTransport`), DNS (sabit public adres — SSRF
+  denetimi gerçek kodla koşar), ham soket (gerçek ağ yasak) ve üçüncü taraf
+  kütüphane/CLI'lar. Dört giriş akışı:
+  ana analiz (`/api/initiate` → X sensörü → OSINT ajanı → derin profil → kimlik
+  araması: twscrape, maigret, handle_probe, holehe, instagrapi, socid, searxng) ·
+  operatör onayı (trafilatura → crawl4ai → scrapling) · X ikinci okuma yolu
+  (agent-reach) · araç uçları (medya ×4, kurum ×3, dil ×2, ses ×3, jüri, rapor ×3,
+  telefon). Aynı araç istekleri kasa KİLİTLİYKEN de koşturuluyor: hiçbir yetenek
+  gövdesine girilmiyor. Defter testi: yeni bir yetenek bir giriş akışına bağlanmadan
+  eklenemez (`ORPHANS` boş).
+- **Kusur 1 — meslek beyanı anahtarsız kurulumda doğrulanmıyordu:**
+  `identity_context.enrich_public_identity_context` yalnız ücretli arama anahtarı
+  (Tavily/SerpAPI/Exa) varsa çalışıyordu; operatör SearXNG'yi açık yapılandırmış olsa
+  bile biyografideki "Oyuncu" beyanı hiç aranmıyordu. Artık açıkça yapılandırılmış
+  SearXNG de sayılıyor; kazıma tabanlı DuckDuckGo yedeği bilinçli olarak sayılmıyor
+  (davranış korunur). İki birim testi eklendi.
+- **Kusur 2 — operatör onay yolu ölüydü:** `/api/scraper/authorize-alternative` ucunun
+  beklediği `pending_alternative_authorization` teklifini yazan kod FAZ A'da
+  (2026-10-05) silinmişti; uç her zaman `no_pending_authorization` dönüyor, ONAY
+  KABLOSU (`authorized_alternatives` → `cross_platform_authorized`) ve temiz metin
+  omurgası hiçbir akıştan tetiklenmiyordu (birim testleri teklifi elle enjekte ederek
+  bunu gizliyordu). Artık çapraz arama kapalı olduğu için duran görev
+  (`cross_platform_disabled` / `unsupported_platform`) operatöre bir onay teklifi
+  bırakıyor. Teklif tek başına hiçbir şey yapmaz (dış istek yok, kapı açılmaz);
+  yalnız operatör onaylarsa uç çocuk kilidi + kasa kapısından geçerek araştırmayı koşar.
+- Harita: yetenek S3 **0/28 → 28/28**, modül S3 148 → **173**/203, bağlantı kanıtı
+  674 → **703**/734 kenar. README: **3608 passed**, 327 test modülü, 857 dosya,
+  `backend/api.py` 5748 satır.
+
 ## Unreleased — 2026-12-01 — README haritayı gösteriyor + bayat sayılar düzeltildi
 
 - **README §14'e otomatik harita özeti:** `scripts/mimari_harita.py` artık README'deki

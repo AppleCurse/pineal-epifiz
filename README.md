@@ -232,9 +232,9 @@ Ayrıntılı geçmiş için **[CHANGELOG.md](CHANGELOG.md)** ve **[docs/reports/
 | Sunucu ve üretim kilitleri | `/health` → **200** · `/api/telemetry` → **200** (28 yetenek) · üretim modunda şifresiz ve harcama tavansız açılış reddedilir |
 | Kayıtlı ajanlar | `/api/aspasia/state` → **14** görev ajanı (`ENABLE_INTERPRETER=true` ile +1 isteğe bağlı `interpreter`) |
 | Yaşam Kırılması & Hafıza Kristali | `PinealExecutor` içinde 7 sütun sonrası `life_rupture` çalışır, kanıt zincirine ve arayüz kartına yazılır; `MemoryCrystal` 256 boyutlu yerel deterministik karmayla dış ağsız geri çağırma yapar |
-| Test ve kalite kapıları | Arka uç: **3600 passed** (`pytest`, kapsam **>%85**, eşik %80) · Ön yüz: **43/43** (`vitest`), `svelte-check` **0 hata / 0 uyarı**, üretim derlemesi ve Chromium duman testi başarılı · `ruff check .` temiz |
+| Test ve kalite kapıları | Arka uç: **3608 passed** (`pytest`, kapsam **>%85**, eşik %80) · Ön yüz: **43/43** (`vitest`), `svelte-check` **0 hata / 0 uyarı**, üretim derlemesi ve Chromium duman testi başarılı · `ruff check .` temiz |
 | Denetim bekçileri | `audit_regression.py` → **✓ BEKÇİ GEÇTİ** · `dead_code_audit.py` → **0** ölü modül/fonksiyon/bileşen |
-| Monolit sınırı | `backend/api.py` **5705** satır (tavan 5907; yeni uçlar `backend/routes/` modüllerinde tutulur) |
+| Monolit sınırı | `backend/api.py` **5748** satır (tavan 5907; yeni uçlar `backend/routes/` modüllerinde tutulur) |
 | Revert-doğrulama | `scripts/revert_verification_p9.py` → **8/8** düzeltme geri alındığında ilgili test kırmızıya döner ve dosya otomatik geri yüklenir |
 | Operatör izolasyonu & silme | `DELETE /api/tasks/{id}` ham görev, kristal hafıza, değişim kaydı, anlamsal bellek, kontrol noktası ve sahiplik izlerini sıfır kalıntıyla siler; `/api/override` ve `/api/commander/inject` dahil tüm kural/hafıza yolları operatör bazında izoledir |
 | Çağrı yeri olmayan uçlar | 84 benzersiz HTTP yolu: **68**'i UI/edge worker'dan, **83**'ü testlerden çağrılıyor; **0**'ının çağrı yeri yok. Ölçüm `tests/unit/test_http_endpoint_call_sites.py` ile kilitli |
@@ -265,9 +265,9 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 
 | Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |
 | --- | ---: | ---: | ---: | ---: |
-| Python modülü (agent_core + backend) | 211 | 195 | 203/203 | 148/203 |
+| Python modülü (agent_core + backend) | 211 | 195 | 203/203 | 173/203 |
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
-| Yetenek (defterde) | 28 | 28 | 28/28 | 0/28 |
+| Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
@@ -275,7 +275,7 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
-Bağlantı kanıtı: ölçülen 734 bağlantının 674 tanesinde iki parça aynı testte birlikte çalıştı.
+Bağlantı kanıtı: ölçülen 734 bağlantının 703 tanesinde iki parça aynı testte birlikte çalıştı.
 
 **Katmanlar ve kim kimi tetikliyor** (oklar tetikleme yönünde, sayı = bağlantı adedi):
 
@@ -361,7 +361,7 @@ flowchart LR
 | MemoryCrystal (kristal hafıza) | `agent_core/services/memory_crystal.py` | S1:6 S2:✅ S3:✅ |
 | HindsightMemory (geriye dönük hafıza) | `agent_core/services/hindsight_memory.py` | S1:4 S2:✅ S3:✅ |
 | ChangeTracker (değişim izleme) | `agent_core/services/change_tracker.py` | S1:3 S2:✅ S3:✅ |
-| Kanonik hafıza | `agent_core/services/canonical_memory.py` | S1:18 S2:✅ S3:✅ |
+| Kanonik hafıza | `agent_core/services/canonical_memory.py` | S1:19 S2:✅ S3:✅ |
 | PolicyKernel (yetenek kapıları) | `agent_core/capabilities/policy.py` | S1:13 S2:✅ S3:✅ |
 | MinorGate (çocuk kilidi) | `agent_core/safety/minor_gate.py` | S1:4 S2:✅ S3:✅ |
 | Vault (kasa mandalı) | `agent_core/scraper/vault_gate.py` | S1:5 S2:✅ S3:✅ |
@@ -388,13 +388,13 @@ Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle ye
 | `extensions/chrome-linkedin/` | Ayrı tarayıcı eklentisi kaynakları |
 | `rust_core/` | Deneysel yardımcı Rust kodu (CI'da derlenir ancak canlı ürün kararlarına bağlı değildir) |
 | `functions/` · `worker.ts` | Kenar sunucu yönlendirme vekilleri |
-| `tests/` | 326 test modülü (birim, entegrasyon, güvenlik, sözleşme ve tarayıcı duman testleri) |
+| `tests/` | 327 test modülü (birim, entegrasyon, güvenlik, sözleşme ve tarayıcı duman testleri) |
 | `scripts/` | Envanter üreteci, ölü kod denetçisi, regresyon bekçisi, MCP yetenek dışa aktarımı ve doğrulama araçları |
 | `docs/` | Tüzük, mimari belgeler, denetim raporları ve tam dosya envanteri |
 | `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-856 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+857 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
 **İlgili Belgeler:** [docs/MIMARI_HARITA.md](docs/MIMARI_HARITA.md) (koddan üretilen kanıt haritası: nerede · kim tetikler · nasıl kanıtlı) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)
@@ -404,7 +404,7 @@ ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 ## 15 · Kalite ve Doğrulama Komutları
 
 ```bash
-.venv/bin/python -m pytest tests -q --cov --cov-fail-under=80   # 3600 passed
+.venv/bin/python -m pytest tests -q --cov --cov-fail-under=80   # 3608 passed
 .venv/bin/ruff check .                                           # temiz
 cd frontend && npm test && npm run check && npm run build        # 43/43 test + derleme
 .venv/bin/python scripts/dead_code_audit.py                      # ölü kod yok

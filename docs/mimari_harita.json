@@ -711,6 +711,7 @@
    "kanit": {
     "S1_statik": [
      "tests/audit/test_support_flow_acceptance.py",
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_epistemic_and_consent_honesty.py",
      "tests/integration/test_mcp_api_status_faz_d.py",
      "tests/integration/test_media_api_faz_d.py",
@@ -1323,6 +1324,7 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_mcp_api_status_faz_d.py",
      "tests/integration/test_media_api_faz_d.py",
      "tests/integration/test_report_capabilities.py",
@@ -2858,7 +2860,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_dark_nlp_and_shadow.py tests/unit/test_wiring_timing.py tests/integration/test_pipeline_e2e_wiring.py"
+    "dogrula": "pytest -q tests/unit/test_dark_nlp_and_shadow.py tests/unit/test_wiring_timing.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -3150,6 +3152,7 @@
    "kanit": {
     "S1_statik": [
      "tests/audit/test_production_audit_findings.py",
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_canonical_memory.py",
      "tests/integration/test_critical_paths.py",
      "tests/integration/test_epistemic_and_consent_honesty.py",
@@ -3308,7 +3311,7 @@
      "tests/unit/test_company_recon.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_company_recon.py tests/unit/test_company_capabilities.py tests/unit/test_uyandir.py"
    }
   },
@@ -3778,8 +3781,8 @@
      "tests/unit/test_handle_probe_cross_platform.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_handle_probe_cross_platform.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_handle_probe_cross_platform.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -3833,6 +3836,7 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_capability_spine_faz0.py",
      "tests/unit/test_consolidation_faz1_5.py",
      "tests/unit/test_experimental_engine_contract.py",
@@ -3844,7 +3848,7 @@
      "tests/unit/test_vault_egress_lock.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_holehe_scanner.py tests/unit/test_minor_gate_api.py tests/unit/test_consolidation_faz1_5.py"
    }
   },
@@ -3924,8 +3928,8 @@
      "tests/unit/test_language_detect.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_language_detect.py tests/unit/test_language_capabilities.py tests/integration/test_language_api_faz_d.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_language_detect.py tests/unit/test_language_capabilities.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -4110,6 +4114,7 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_capability_spine_faz0.py",
      "tests/unit/test_consolidation_faz1_5.py",
      "tests/unit/test_experimental_engine_contract.py",
@@ -4121,7 +4126,7 @@
      "tests/unit/test_vault_egress_lock.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_maigret_scanner.py tests/unit/test_retina_faz_a.py tests/unit/test_maigret_db_env.py"
    }
   },
@@ -4149,7 +4154,7 @@
      "tests/unit/test_media_forensics.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_media_forensics.py tests/integration/test_media_api_faz_d.py tests/unit/test_uyandir.py"
    }
   },
@@ -4252,8 +4257,8 @@
    "kanit": {
     "S1_statik": [],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_company_recon.py tests/unit/test_media_forensics.py tests/unit/test_company_capabilities.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_company_recon.py tests/unit/test_media_forensics.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -4299,8 +4304,8 @@
      "tests/unit/test_osint_normalizer.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_osint_normalizer.py tests/unit/test_holehe_scanner.py tests/unit/test_maigret_db_env.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_osint_normalizer.py tests/unit/test_holehe_scanner.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -4326,8 +4331,8 @@
      "tests/unit/test_phone_probe_security.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_phone_probe_security.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_phone_probe_security.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -4456,8 +4461,8 @@
    "kanit": {
     "S1_statik": [],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_consent_gate_wiring.py tests/unit/test_p1_p2_deep_profiling.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_consent_gate_wiring.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -4662,7 +4667,7 @@
      "tests/unit/test_stage2_routes.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_report_factory.py tests/unit/test_stage2_routes.py tests/unit/test_uyandir.py"
    }
   },
@@ -4771,8 +4776,8 @@
      "tests/unit/test_safe_web_fetch.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_safe_web_fetch.py tests/unit/test_retina_faz_a.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_safe_web_fetch.py tests/unit/test_retina_faz_a.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -4849,7 +4854,7 @@
      "tests/unit/test_vault_egress_lock.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_socid_enricher.py tests/unit/test_minor_gate_api.py tests/unit/test_crawl_enricher.py"
    }
   },
@@ -4884,8 +4889,8 @@
      "tests/unit/test_stt_multipart_engine.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_speech_faz_c.py tests/unit/test_speech_report_faz_c.py tests/integration/test_speech_api_faz_c.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_speech_faz_c.py tests/unit/test_speech_report_faz_c.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -5150,7 +5155,7 @@
      "tests/unit/test_translation_local.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_translation_local.py tests/unit/test_language_capabilities.py tests/unit/test_uyandir.py"
    }
   },
@@ -5586,6 +5591,7 @@
    "kanit": {
     "S1_statik": [
      "tests/audit/test_production_audit_findings.py",
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_agent_reach_contract.py",
      "tests/unit/test_crawl_enricher.py",
      "tests/unit/test_health_degraded.py",
@@ -5618,8 +5624,8 @@
    "kanit": {
     "S1_statik": [],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_retina_faz_a.py tests/unit/test_company_recon.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_retina_faz_a.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -6347,6 +6353,7 @@
      "tests/audit/test_boss8_agent_timeout.py",
      "tests/audit/test_production_audit_findings.py",
      "tests/audit/test_round3_residue_findings.py",
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/e2e/test_openai_compatibility.py",
      "tests/e2e/test_smoke.py",
@@ -6581,14 +6588,15 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_commander_evidence_store.py",
      "tests/unit/test_hook_studio.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
      "tests/unit/test_phone_probe_security.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_commander_evidence_store.py tests/unit/test_hook_studio.py tests/unit/test_brain_hub_gates.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_commander_evidence_store.py tests/unit/test_hook_studio.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -6620,12 +6628,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_company_api_faz_d.py",
      "tests/unit/test_live_gate_repairs.py",
      "tests/unit/test_wiring_guard.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/integration/test_company_api_faz_d.py tests/unit/test_wiring_guard.py tests/unit/test_live_gate_repairs.py"
    }
   },
@@ -6694,13 +6703,14 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_language_api_faz_d.py",
      "tests/integration/test_language_transport_contract.py",
      "tests/unit/test_api_monolith_ratchet.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/integration/test_language_api_faz_d.py tests/integration/test_language_transport_contract.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/integration/test_language_api_faz_d.py tests/integration/test_language_transport_contract.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -6859,13 +6869,14 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_report_capabilities.py",
      "tests/unit/test_live_gate_repairs.py",
      "tests/unit/test_public_showcase.py",
      "tests/unit/test_stage2_routes.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_stage2_routes.py tests/unit/test_public_showcase.py tests/unit/test_live_gate_repairs.py"
    }
   },
@@ -6889,8 +6900,8 @@
      "tests/unit/test_stt_multipart_engine.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_stt_multipart_engine.py tests/integration/test_speech_api_faz_c.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_stt_multipart_engine.py tests/integration/test_speech_api_faz_c.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -7154,8 +7165,8 @@
      "tests/unit/test_stage2_routes.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_stage2_routes.py tests/unit/test_task_ownership.py tests/unit/test_room_ownership_idor.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_stage2_routes.py tests/unit/test_task_ownership.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -7379,7 +7390,7 @@
      "tests/unit/test_honest_pipeline_integration.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_honest_pipeline_integration.py tests/unit/test_wiring_api.py tests/unit/test_identity_context.py"
    }
   },
@@ -7409,7 +7420,7 @@
      "tests/unit/test_api_monolith_ratchet.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_api_monolith_ratchet.py tests/unit/test_alternative_web_research.py tests/unit/test_crawl_enricher.py"
    }
   },
@@ -7433,8 +7444,8 @@
    "kanit": {
     "S1_statik": [],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_glue_forensics_wiring.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_glue_forensics_wiring.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -8567,6 +8578,7 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_pipeline_e2e_wiring.py",
      "tests/integration/test_unified_whole_scenarios.py",
      "tests/unit/test_brain_hub_gates.py",
@@ -9159,11 +9171,12 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_media_api_faz_d.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/integration/test_media_api_faz_d.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/integration/test_media_api_faz_d.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9196,11 +9209,12 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_media_forensics.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_media_forensics.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_media_forensics.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9231,13 +9245,14 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_capability_spine_faz0.py",
      "tests/unit/test_minor_gate_faz0.py",
      "tests/unit/test_p1_p2_deep_profiling.py",
      "tests/unit/test_retina_faz_a.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_minor_gate_faz0.py tests/unit/test_capability_spine_faz0.py"
    }
   },
@@ -9270,12 +9285,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_media_api_faz_d.py",
      "tests/unit/test_media_forensics.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_media_forensics.py tests/integration/test_media_api_faz_d.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_media_forensics.py tests/integration/test_media_api_faz_d.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9305,12 +9321,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_language_capabilities.py",
      "tests/unit/test_mcp_results.py",
      "tests/unit/test_mcp_tools.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_language_capabilities.py tests/unit/test_mcp_tools.py tests/integration/test_language_api_faz_d.py"
    }
   },
@@ -9343,11 +9360,12 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_language_capabilities.py",
      "tests/unit/test_mcp_tools.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_mcp_tools.py tests/unit/test_language_capabilities.py tests/integration/test_language_api_faz_d.py"
    }
   },
@@ -9379,14 +9397,15 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_capability_spine_faz0.py",
      "tests/unit/test_crawl_enricher.py",
      "tests/unit/test_language_capabilities.py",
      "tests/unit/test_retina_faz_a.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_crawl_enricher.py tests/unit/test_language_capabilities.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_crawl_enricher.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9417,12 +9436,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_language_capabilities.py",
      "tests/unit/test_retina_faz_a.py",
      "tests/unit/test_retina_faz_a_wiring.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_retina_faz_a_wiring.py tests/unit/test_language_capabilities.py"
    }
   },
@@ -9452,12 +9472,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_language_capabilities.py",
      "tests/unit/test_retina_faz_a.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_language_capabilities.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_language_capabilities.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9489,11 +9510,12 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_report_capabilities.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/integration/test_report_capabilities.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/e2e/test_capability_reachability_e2e.py tests/integration/test_report_capabilities.py"
    }
   },
   {
@@ -9525,12 +9547,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_report_capabilities.py",
      "tests/integration/test_unified_whole_scenarios.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/integration/test_report_capabilities.py tests/integration/test_unified_whole_scenarios.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/e2e/test_capability_reachability_e2e.py tests/integration/test_report_capabilities.py"
    }
   },
   {
@@ -9562,11 +9585,12 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_report_capabilities.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/integration/test_report_capabilities.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/e2e/test_capability_reachability_e2e.py tests/integration/test_report_capabilities.py"
    }
   },
   {
@@ -9601,11 +9625,12 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_company_capabilities.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_company_capabilities.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_company_capabilities.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9637,11 +9662,12 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_company_capabilities.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_company_capabilities.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_company_capabilities.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9673,12 +9699,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_unified_whole_scenarios.py",
      "tests/unit/test_company_capabilities.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_company_capabilities.py tests/integration/test_unified_whole_scenarios.py tests/integration/test_company_api_faz_d.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_company_capabilities.py tests/e2e/test_capability_reachability_e2e.py tests/integration/test_company_api_faz_d.py"
    }
   },
   {
@@ -9710,11 +9737,12 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_handle_probe_cross_platform.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_handle_probe_cross_platform.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_handle_probe_cross_platform.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9747,6 +9775,7 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_capability_spine_faz0.py",
      "tests/unit/test_holehe_evidence_honesty.py",
      "tests/unit/test_honest_pipeline_integration.py",
@@ -9754,7 +9783,7 @@
      "tests/unit/test_p1_p2_deep_profiling.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_holehe_evidence_honesty.py tests/unit/test_minor_gate_faz0.py tests/unit/test_holehe_scanner.py"
    }
   },
@@ -9788,6 +9817,7 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_unified_whole_scenarios.py",
      "tests/unit/test_capability_spine_faz0.py",
      "tests/unit/test_honest_pipeline_integration.py",
@@ -9798,7 +9828,7 @@
      "tests/unit/test_retina_faz_a.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_maigret_db_env.py tests/unit/test_mcp_tools.py tests/unit/test_maigret_scanner.py"
    }
   },
@@ -9832,12 +9862,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_capability_spine_faz0.py",
      "tests/unit/test_phone_probe_security.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_phone_probe_security.py tests/unit/test_capability_spine_faz0.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_phone_probe_security.py tests/unit/test_capability_spine_faz0.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9872,13 +9903,14 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_consent_gate_wiring.py",
      "tests/unit/test_p1_p2_deep_profiling.py",
      "tests/unit/test_retina_faz_a.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_consent_gate_wiring.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_consent_gate_wiring.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9912,11 +9944,12 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_media_api_faz_d.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/integration/test_media_api_faz_d.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/integration/test_media_api_faz_d.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9948,12 +9981,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_retina_faz_a.py",
      "tests/unit/test_retina_faz_a_wiring.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_retina_faz_a_wiring.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_retina_faz_a_wiring.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -9985,13 +10019,14 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_agent_reach_contract.py",
      "tests/unit/test_retina_faz_a.py",
      "tests/unit/test_retina_faz_a_wiring.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_agent_reach_contract.py tests/unit/test_retina_faz_a.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_agent_reach_contract.py tests/unit/test_retina_faz_a.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -10030,6 +10065,7 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_consent_gate_wiring.py",
      "tests/unit/test_deep_url_cables.py",
      "tests/unit/test_p1_p2_deep_profiling.py",
@@ -10037,8 +10073,8 @@
      "tests/unit/test_retina_faz_a_wiring.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_deep_url_cables.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_deep_url_cables.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -10070,11 +10106,12 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_local_jury_capability.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_local_jury_capability.py tests/integration/test_jury_api_faz_d.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_local_jury_capability.py tests/e2e/test_capability_reachability_e2e.py tests/integration/test_jury_api_faz_d.py"
    }
   },
   {
@@ -10104,12 +10141,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_speech_api_faz_c.py",
      "tests/unit/test_speech_report_faz_c.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_speech_report_faz_c.py tests/integration/test_speech_api_faz_c.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_speech_report_faz_c.py tests/integration/test_speech_api_faz_c.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -10141,13 +10179,14 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_capability_spine_faz0.py",
      "tests/unit/test_speech_faz_c.py",
      "tests/unit/test_stt_multipart_engine.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_speech_faz_c.py tests/unit/test_stt_multipart_engine.py tests/integration/test_speech_api_faz_c.py"
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_speech_faz_c.py tests/unit/test_stt_multipart_engine.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -10179,12 +10218,13 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/unit/test_capability_spine_faz0.py",
      "tests/unit/test_mcp_tools.py",
      "tests/unit/test_speech_faz_c.py"
     ],
     "S2_calisma_zamani": true,
-    "S3_uctan_uca": false,
+    "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_mcp_tools.py tests/unit/test_speech_faz_c.py tests/integration/test_speech_api_faz_c.py"
    }
   }
@@ -10440,7 +10480,7 @@
    "kaynak": "agent_core.agents.osint_investigator",
    "hedef": "yetenek:sensor.identity.handle_probe",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.agents.osint_investigator",
@@ -10884,7 +10924,7 @@
    "kaynak": "agent_core.capabilities.adapters_web",
    "hedef": "agent_core.services.safe_web_fetch",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.capabilities.adapters_web",
@@ -11034,7 +11074,7 @@
    "kaynak": "agent_core.capabilities.runner",
    "hedef": "yetenek:analyzer.media.similarity",
    "tur": "kosar",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.capabilities.runner",
@@ -11046,7 +11086,7 @@
    "kaynak": "agent_core.capabilities.runner",
    "hedef": "yetenek:extractor.media.transcript",
    "tur": "kosar",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.capabilities.runner",
@@ -11070,13 +11110,13 @@
    "kaynak": "agent_core.capabilities.runner",
    "hedef": "yetenek:extractor.web.scrapling",
    "tur": "kosar",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.capabilities.runner",
    "hedef": "yetenek:extractor.web.trafilatura",
    "tur": "kosar",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.capabilities.runner",
@@ -11142,7 +11182,7 @@
    "kaynak": "agent_core.capabilities.runner",
    "hedef": "yetenek:sensor.ig.instagrapi",
    "tur": "kosar",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.capabilities.runner",
@@ -11160,13 +11200,13 @@
    "kaynak": "agent_core.capabilities.runner",
    "hedef": "yetenek:sensor.web.agent_reach",
    "tur": "kosar",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.capabilities.runner",
    "hedef": "yetenek:sensor.x.twscrape",
    "tur": "kosar",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.capabilities.runner",
@@ -11916,7 +11956,7 @@
    "kaynak": "agent_core.services.crawl_enricher",
    "hedef": "agent_core.services.safe_web_fetch",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.crawl_enricher",
@@ -12084,7 +12124,7 @@
    "kaynak": "agent_core.services.handle_probe",
    "hedef": "agent_core.capabilities.egress",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.handle_probe",
@@ -12360,7 +12400,7 @@
    "kaynak": "agent_core.services.platform_registry",
    "hedef": "yetenek:sensor.web.agent_reach",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.platform_registry",
@@ -12426,19 +12466,19 @@
    "kaynak": "agent_core.services.profile_deep_scan",
    "hedef": "yetenek:extractor.identity.socid",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.profile_deep_scan",
    "hedef": "yetenek:sensor.ig.instagrapi",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.profile_deep_scan",
    "hedef": "yetenek:sensor.x.twscrape",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.profile_router",
@@ -12450,13 +12490,13 @@
    "kaynak": "agent_core.services.profile_router",
    "hedef": "yetenek:extractor.identity.socid",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.profile_router",
    "hedef": "yetenek:sensor.ig.instagrapi",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.profile_router",
@@ -12516,13 +12556,13 @@
    "kaynak": "agent_core.services.report_factory",
    "hedef": "yetenek:analyzer.media.frames",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.report_factory",
    "hedef": "yetenek:analyzer.media.similarity",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.response_cache",
@@ -12564,13 +12604,13 @@
    "kaynak": "agent_core.services.safe_web_fetch",
    "hedef": "agent_core.capabilities.egress",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.safe_web_fetch",
    "hedef": "agent_core.utils.security",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.search_engine",
@@ -13320,13 +13360,13 @@
    "kaynak": "agent_core.task_executor",
    "hedef": "yetenek:sensor.identity.holehe",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.task_executor",
    "hedef": "yetenek:sensor.identity.maigret",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.utils.operator_scope",
@@ -13968,13 +14008,13 @@
    "kaynak": "backend.api",
    "hedef": "yetenek:analyzer.media.similarity",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.api",
    "hedef": "yetenek:extractor.media.transcript",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.api",
@@ -13986,7 +14026,7 @@
    "kaynak": "backend.api",
    "hedef": "yetenek:sensor.x.twscrape",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.api",
@@ -14166,13 +14206,13 @@
    "kaynak": "backend.routes.company",
    "hedef": "yetenek:sensor.company.harvester",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.routes.company",
    "hedef": "yetenek:sensor.company.people",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.routes.company",
@@ -14616,7 +14656,7 @@
    "kaynak": "backend.services.web_dossier",
    "hedef": "yetenek:sensor.x.twscrape",
    "tur": "id_ile_cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.services.web_research",

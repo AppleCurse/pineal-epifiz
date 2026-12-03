@@ -2507,6 +2507,7 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                 client_id, "WARNING",
                 f"ÇAPRAZ OSINT KAPALI: {req.url} — Çapraz platform OSINT taraması sistem ayarlarında (ENABLE_CROSS_PLATFORM) devre dışı bırakılmış.",
             )
+            _offer_alternative_authorization(client_id, req.url, task_id, "cross_platform_disabled")
             broadcast_result_error(
                 client_id, "cross_platform_disabled",
                 "Çapraz platform araması şu an kapalı. Ayarlar ekranından 'Açık kaynak ve çapraz aramaya otomatik geç' seçeneğini açarak tekrar deneyebilirsiniz.",
@@ -2519,6 +2520,7 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                     client_id, "WARNING",
                     f"PLATFORM DESTEKLENMİYOR: {req.url} — tanınmayan URL; çapraz arama (ENABLE_CROSS_PLATFORM) kapalı olduğu için analiz başlatılmadı.",
                 )
+                _offer_alternative_authorization(client_id, req.url, task_id, "unsupported_platform")
                 broadcast_result_error(
                     client_id, "unsupported_platform",
                     "Bu bağlantı doğrudan kazınamaz. Ayarlar ekranından 'Açık kaynak ve çapraz aramaya otomatik geç' seçeneğini açarak inceleme başlatabilirsiniz.",
@@ -4544,6 +4546,47 @@ class AlternativeAuthorizationPayload(BaseModel):
     client_id: str
     alternative: str
     approved: bool
+
+
+#: Operatöre sunulan onay seçenekleri (tek kaynak). `public_web_search`
+#: onaylanınca açık web araştırması koşar ve sonraki görevlerde çapraz arama
+#: kapısı açılır; `cross_platform` yalnız kapıyı açar.
+ALTERNATIVE_AUTHORIZATION_OPTIONS: tuple[str, ...] = ("public_web_search", "cross_platform")
+
+
+def _offer_alternative_authorization(
+    client_id: str, url: Optional[str], task_id: Optional[str], reason: str
+) -> None:
+    """Çapraz arama kapalı olduğu için duran görevde operatöre ONAY TEKLİFİ yazar.
+
+    [2026-12-01 · ÖLÜ ONAY YOLU] FAZ A'da (2026-10-05) eski "yetki bekliyor"
+    akışı kaldırılırken bu teklifi yazan satır da gitmişti; ama
+    `/api/scraper/authorize-alternative` ucu ve ona bağlı ONAY KABLOSU
+    (`authorized_alternatives` → `cross_platform_authorized`) ile temiz metin
+    omurgası (trafilatura → crawl4ai → scrapling) hâlâ bu teklifi bekliyordu.
+    Sonuç: uç her zaman `no_pending_authorization` dönüyordu ve testler teklifi
+    elle enjekte ederek bunu gizliyordu
+    (`tests/e2e/test_capability_reachability_e2e.py` yakaladı).
+
+    Teklif TEK BAŞINA hiçbir şey yapmaz: dış istek yok, kapı açılmaz, profil
+    uydurulmaz. Yalnız operatör onaylarsa uç (çocuk kilidi + kasa kapısından
+    geçerek) araştırmayı koşar.
+    """
+    if not url:
+        return
+    get_room(client_id)["pending_alternative_authorization"] = {
+        "url": url,
+        "task_id": task_id,
+        "reason": reason,
+        "requested_at": datetime.now().isoformat(),
+        "alternatives": list(ALTERNATIVE_AUTHORIZATION_OPTIONS),
+    }
+    broadcast_log(
+        client_id, "INFO",
+        "ONAY TEKLİFİ: açık web araştırması için onay bekleniyor "
+        "(POST /api/scraper/authorize-alternative · seçenekler: "
+        + ", ".join(ALTERNATIVE_AUTHORIZATION_OPTIONS) + ").",
+    )
 
 
 
