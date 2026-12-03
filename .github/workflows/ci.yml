@@ -36,7 +36,11 @@ jobs:
         # [2026-10-05] `--timeout`: CI'da tek bir ağ bekleyen test tüm işi
         # kilitleyip 20 dakikada iptal ettiriyordu (yerel tam koşu ~100s).
         # Süre aşımı olan test artık TAKILMAZ, FAIL yazar.
-        run: PYTHONPATH=$GITHUB_WORKSPACE pytest -q -p no:cacheprovider --timeout=300 --durations=25 --cov=agent_core --cov=backend --cov-report=term-missing:skip-covered --cov-fail-under=80
+        # [MİMARİ HARİTA] `--cov-context=test`: her satırı HANGİ testin yürüttüğü
+        # kaydedilir; aşağıdaki "Architecture map" adımı bu koşudan her modülün /
+        # ajanın / yeteneğin gerçekten yürüdüğünü (S2) ve ana zincirlerin aynı
+        # testte birlikte çalıştığını (bağlantı kanıtı) ölçer — ek test koşusu yok.
+        run: PYTHONPATH=$GITHUB_WORKSPACE pytest -q -p no:cacheprovider --timeout=300 --durations=25 --cov=agent_core --cov=backend --cov-context=test --cov-report=term-missing:skip-covered --cov-fail-under=80
       - name: Audit regression guard (E0 — 24 denetim bulgusu makine bekçisinde)
         # [FAZ E · E0] docs/reports/JULES_DENETIM_2026-10-06.md 24 bulgu üretti ve
         # her birine insan gözü için bir `DOĞRULA` komutu yazdı; hiçbiri makine
@@ -92,6 +96,27 @@ jobs:
         # git ls-files, .env.example, config/*). Elle düzenlenmiş ya da unutulmuş
         # bir sayfa sessizce geçemez: --check fark bulursa sıfırdan farklı döner.
         run: python scripts/generate_inventory_page.py --check
+      - name: Architecture map — committed fresh + runtime proof (S1/S2/S3)
+        # [MİMARİ HARİTA 2026-12] docs/MIMARI_HARITA.md "hangi parça nerede, kim
+        # kimi tetikliyor, nasıl kanıtlı?" sorusunun TEK cevabıdır ve koddan
+        # üretilir. (1) --check: harita bayatsa exit 3; kanıtsız ajan/yetenek/
+        # kapı/arayüz dosyası, kopan ana zincir ya da BOŞ test dosyası varsa
+        # exit 1. (2) --kanit .coverage: yukarıdaki test koşusunun bağlamlarından
+        # her modülün fonksiyon gövdesinin gerçekten yürüdüğünü ölçer; kanıtı
+        # kaybolan parça exit 1 (commit'lenen raporla ortam farkı yalnız uyarı).
+        run: |
+          set +e
+          python scripts/mimari_harita.py --check 2>&1 | tee /tmp/mimari-check.log
+          rc_check=${PIPESTATUS[0]}
+          python scripts/mimari_harita.py --kanit .coverage 2>&1 | tee /tmp/mimari-kanit.log
+          rc_kanit=${PIPESTATUS[0]}
+          for f in /tmp/mimari-check.log /tmp/mimari-kanit.log; do
+            if grep -qE "^(HATA|BAYAT)" "$f"; then
+              blob=$(grep -E "^(HATA|BAYAT)" "$f" | head -20 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+              echo "::error title=mimari-harita::${blob}"
+            fi
+          done
+          [ "$rc_check" -eq 0 ] && [ "$rc_kanit" -eq 0 ]
       - name: Verify skills package committed fresh
         # [FAZ D · D1] Skills paketi defterden üretilir; elle düzenlenmiş ya da
         # defterde olmayan bir yetenek dosyası sessizce geçemez (exit 3 = bayat).

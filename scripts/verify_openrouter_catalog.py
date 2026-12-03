@@ -256,6 +256,15 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         # alındı, banda GİRMEZ (EXACT_ONLY).
         (1.28, 2.56),
     ),
+    # `deepseek/deepseek-v4-flash` iki sabit durum arasında GİDİP GELİYOR:
+    #   * $0.09/$0.18 — ilk pin; CI 47017501022 (PR #206, 2026-12-03) yine okudu
+    #   * $0.12/$0.17 — CI (PR #205, 2026-12-01) ölçümüyle pin buna alınmıştı
+    # İki durum da TAM sayı (kotasyon titremesi değil): EXACT_ONLY — banda ve
+    # rejim enterpolasyonuna GİRMEZ; üçüncü bir fiyat yine `FAIL:` olur.
+    "deepseek/deepseek-v4-flash": (
+        (0.09, 0.18),
+        (0.12, 0.17),
+    ),
 }
 
 # New measured endpoints are exact-only: adding them must not silently widen
@@ -263,6 +272,7 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
 EXACT_ONLY_OBSERVED_OPENROUTER_STATES = {
     "deepseek/deepseek-v4-pro": frozenset({(1.6, 3.2), (1.28, 2.56)}),
     "z-ai/glm-5.2": frozenset({(0.006, 6.8), (0.007, 6.8), (0.007, 5.8)}),
+    "deepseek/deepseek-v4-flash": frozenset({(0.09, 0.18), (0.12, 0.17)}),
 }
 
 # Salınan modellerde kabul edilen göreli bant (bkz. yukarıdaki 2026-10-23 notu).
@@ -490,6 +500,16 @@ def verify_live_openrouter(
                         state for state in observed_states
                         if state not in EXACT_ONLY_OBSERVED_OPENROUTER_STATES.get(model_id, ())
                     )
+                    if not historical_states:
+                        # Bütün durumları EXACT_ONLY olan model: rejim yok,
+                        # enterpolasyon yok — tanınmayan fiyat doğrudan FAIL.
+                        known = ", ".join(f"${a:g}/${b:g}" for a, b in observed_states)
+                        failures.append(
+                            f"{model_id}: live price ${actual_in * 1_000_000:g}/"
+                            f"${actual_out * 1_000_000:g} per 1M is NOT a measured state "
+                            f"(exact-only states: {known})"
+                        )
+                        continue
                     reg_in_min, reg_in_max, reg_out_min, reg_out_max = (
                         observed_price_regime(historical_states)
                     )

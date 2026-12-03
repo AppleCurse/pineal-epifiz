@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — 2026-12-01 — MİMARİ KANIT HARİTASI (öğrenme eğrisi + unutma riski)
+
+- **`scripts/mimari_harita.py` → `docs/MIMARI_HARITA.md` + `docs/mimari_harita.json`:**
+  sistemin tek gezilebilir haritası artık **koddan üretilir** (AST import grafiği,
+  yürütücünün `self.agents` tablosu, yetenek defteri, `PolicyKernel` kapıları,
+  FastAPI'nin gerçek rota tablosu, Svelte dosyalarındaki `/api/...` çağrıları).
+  Her parça için *nerede · kim tetikler · neyi tetikler · kanıt seviyesi · tek
+  doğrulama komutu*; hızlı bulucu (MemoryCrystal, HindsightMemory, ChangeTracker,
+  PolicyKernel, MinorGate, Vault…), katman diyagramı ve ana zincirler.
+- **Kanıt seviyeleri:** S1 statik (test hedefliyor), S2 çalışma zamanı (fonksiyon
+  gövdesi bir testte gerçekten yürüdü — `--cov-context=test`), S3 uçtan uca, ve
+  kenar başına **bağlantı kanıtı** (iki uç aynı testte birlikte yürüdü).
+  Ölçüm `reports/mimari_kanit.json`'da; CI aynı test koşusundan yeniden ölçer.
+- **CI bekçisi + sözleşme testi** (`tests/unit/test_mimari_harita.py`): harita
+  bayatsa, kanıtsız ajan/yetenek/kapı/arayüz dosyası, kopan ana zincir ya da BOŞ
+  test dosyası varsa kırmızı. Elle yazılmış sayı yok.
+- **Haritanın bulduğu boşluklar kapatıldı:** `8ea5ad6`'da yanlışlıkla **boşaltılmış
+  5 test dosyası** (2053 satır: `test_aspasia_state_consistency`, `test_audit_regression`,
+  `test_aspasia_promotion`, `test_aspasia_depth_hukmu`, `test_authenticity_auditor`)
+  geri yüklendi ve bugünkü sözleşmeye (rıza alanları, deterministik URL geri düşüşü,
+  kokpit dosya adı) hizalandı; `analyzer.media.similarity` yeteneği, `python -m
+  agent_core.mcp` giriş noktası ve `NeuralTelemetryBoard.svelte` için ilk testler yazıldı.
+- **Katalog bekçisi:** `deepseek/deepseek-v4-flash` canlı fiyatı iki sabit durum
+  arasında gidip geliyor ($0.09/$0.18 ↔ $0.12/$0.17; CI 47017501022). İkisi de
+  EXACT_ONLY ölçülmüş durum olarak kaydedildi (bant/enterpolasyon yok); bütün
+  durumları EXACT_ONLY olan modelde üçüncü bir fiyat artık çökmeden `FAIL:` verir.
+
 ## Unreleased — 2026-12-01 — PR #205: EPİSTEMİK MİMARİ P0 → P1 → P2 (+ main/PR #204 ile kayıpsız birleşme)
 
 - **P0 — CI, maliyet tavanı, epistemik kapı:** `depth_analyst` jüri notunu

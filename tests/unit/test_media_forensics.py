@@ -272,6 +272,68 @@ class TestTranscript:
         assert transcript.reason in {"no_engine", "dependency_missing:ffmpeg"}
 
 
+class TestTranscriptCapability:
+    """``extractor.media.transcript`` yeteneği: yerel motor → TEK kanıt, doğrulanmamış diye etiketli."""
+
+    CAP_ID = "extractor.media.transcript"
+
+    @staticmethod
+    def _fake_whisper(tmp_path, body: str):
+        script = tmp_path / "whisper"
+        script.write_text(body)
+        script.chmod(script.stat().st_mode | stat.S_IEXEC)
+        return script
+
+    def _cap(self):
+        from agent_core.capabilities.adapters_media import MediaTranscriptCapability
+
+        cap = MediaTranscriptCapability()
+        assert cap.id == self.CAP_ID
+        return cap
+
+    @pytest.mark.skipif(os.name != "posix", reason="sahte CLI POSIX betiği (WinError 193)")
+    @pytest.mark.asyncio
+    async def test_run_seals_engine_output_as_unverified_evidence(self, tmp_path, monkeypatch):
+        from agent_core.capabilities.base import CapabilityContext
+
+        media = tmp_path / "ses.wav"
+        media.write_bytes(b"RIFF")
+        script = self._fake_whisper(
+            tmp_path,
+            "#!/bin/sh\n"
+            'last=""; for arg in "$@"; do last="$arg"; done\n'
+            'dir=$(dirname "$last"); stem=$(basename "$last"); stem="${stem%.*}"\n'
+            "printf 'Merhaba dunya, bu bir transkript kaydidir.' > \"$dir/$stem.txt\"\n",
+        )
+        monkeypatch.setenv("PINEAL_TRANSCRIBE_CMD", str(script))
+
+        result = await self._cap().run(CapabilityContext(params={"path": str(media)}))
+
+        assert result.available is True and len(result.items) == 1
+        item = result.items[0]
+        assert "transkript" in item.content
+        assert item.provenance_refs == [str(media)]
+        # Motor çıktısı DOĞRULANMIŞ gerçek gibi sunulmaz.
+        assert item.scope["claim"] == "engine_transcript_not_verified"
+        assert len(result.notes["media_sha256"]) == 64
+        assert result.notes["evidence_count"] == 1
+
+    @pytest.mark.skipif(os.name != "posix", reason="sahte CLI POSIX betiği (WinError 193)")
+    @pytest.mark.asyncio
+    async def test_empty_engine_output_yields_no_evidence(self, tmp_path, monkeypatch):
+        from agent_core.capabilities.base import CapabilityContext
+
+        media = tmp_path / "ses.wav"
+        media.write_bytes(b"RIFF")
+        monkeypatch.setenv("PINEAL_TRANSCRIBE_CMD", str(self._fake_whisper(tmp_path, "#!/bin/sh\nexit 0\n")))
+
+        result = await self._cap().run(CapabilityContext(params={"path": str(media)}))
+
+        assert result.available is False
+        assert result.unavailable_reason == "empty_transcript"
+        assert result.items == ()
+
+
 class TestSimilarity:
     def test_phash_similarity_and_index(self):
         # İndeks MEDYA DİZİNİNİ tarar (yerel medya kütüphanesi); sorgu da oradan.
@@ -293,3 +355,53 @@ class TestSimilarity:
         result = mf.visual_similarity(str(tmp_path / "yok.png"))
         assert result.available is False
         assert result.reason == "not_found"
+
+
+class TestSimilarityCapability:
+    """``analyzer.media.similarity`` yeteneği uçtan uca: kapı → çözüm → kanıt mührü."""
+
+    CAP_ID = "analyzer.media.similarity"
+
+    def _cap(self):
+        from agent_core.capabilities.adapters_media import MediaSimilarityCapability
+
+        cap = MediaSimilarityCapability()
+        assert cap.id == self.CAP_ID
+        assert {"vault", mf.GATE} <= set(cap.gates)
+        return cap
+
+    def test_gate_closed_is_honest(self, monkeypatch):
+        monkeypatch.delenv(mf.GATE, raising=False)
+        avail = self._cap().availability()
+        assert avail.available is False
+        assert avail.reason == f"gate_disabled:{mf.GATE}"
+
+    @pytest.mark.asyncio
+    async def test_run_produces_sealed_evidence(self):
+        from agent_core.capabilities.base import CapabilityContext
+
+        library = mf.media_dir()
+        library.mkdir(parents=True, exist_ok=True)
+        _make_pattern(library / "a.png", seed=1, shift=0, kind="stripes")
+        near = _make_pattern(library / "b.png", seed=1, shift=6, kind="stripes")
+        _make_pattern(library / "c.png", seed=2, shift=0, kind="circle")
+
+        result = await self._cap().run(CapabilityContext(params={"path": str(near), "top_k": 5}))
+
+        assert result.available is True
+        assert result.capability_id == self.CAP_ID
+        assert result.notes["tool"] == "local_path"
+        assert len(result.notes["query_hash"]) == 16
+        # İlk kanıt sorgunun parmak izi; kalanlar eşleşmeler — her biri kaynaklı.
+        assert result.items[0].scope["claim"] == "perceptual_hash"
+        assert all(item.provenance_refs for item in result.items)
+        assert result.notes["evidence_count"] == len(result.items) == 1 + len(result.notes["matches"])
+
+    @pytest.mark.asyncio
+    async def test_missing_source_produces_no_evidence(self):
+        from agent_core.capabilities.base import CapabilityContext
+
+        result = await self._cap().run(CapabilityContext())
+        assert result.available is False
+        assert result.unavailable_reason == "invalid_source"
+        assert result.items == ()
