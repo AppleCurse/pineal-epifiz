@@ -1,0 +1,2835 @@
+{
+ "_meta": {
+  "uretici": "scripts/mimari_harita.py --kanit",
+  "olcum": "coverage --cov-context=test · yalnız fonksiyon GÖVDESİ satırları · yalnız '|run' bağlamı",
+  "uctan_uca_testler": [
+   "tests/integration/test_pipeline_e2e_wiring.py",
+   "tests/integration/test_holistic_e2e.py",
+   "tests/integration/test_critical_paths.py",
+   "tests/integration/test_task_executor_flow.py",
+   "tests/test_six_stamps_integration.py",
+   "tests/e2e/*"
+  ]
+ },
+ "ozet": {
+  "olculen_dugum": 246,
+  "calisma_zamani_kanitli": 246,
+  "uctan_uca_kanitli": 161,
+  "olculen_kenar": 734,
+  "baglanti_kanitli_kenar": 674
+ },
+ "dugumler": {
+  "agent_core.agents.authenticity_auditor": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_authenticity_auditor.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.agents.autonomous_verifier": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.agents.cognitive_profiler": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_cognitive_profiler.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.agents.depth_analyst": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_depth_analyst_verification_context.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.agents.friction_detector": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_friction_detector.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.agents.human_behavior": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_human_behavior.py",
+    "tests/unit/test_human_behavior_evidence_contract.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.agents.interpreter_agent": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/test_interpreter_agent.py",
+    "tests/unit/test_p1_6_interpreter_registry.py"
+   ]
+  },
+  "agent_core.agents.lilith_growth": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_lilith_growth.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.agents.mirror_truth": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.agents.osint_investigator": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_osint_investigator.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.agents.passion_mapper": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_passion_mapper.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.agents.pattern_interrupt": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_pattern_interrupt_grounding.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.agents.resonance_calculator": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_resonance.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.agents.resonance_synthesizer": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_resonance_synthesizer.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.agents.target_psyche_profiler": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_post_units.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.aspasia.aspasia_chief": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/integration/test_aspasia_chief.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.aspasia.interface": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_stage2_routes.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.aspasia.mobile_coach": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_mobile_coach_bridge.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_company": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_identity": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_jury": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_language": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_media": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_osint": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_report": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_report_factory": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_sensors": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_voice": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.adapters_web": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.base": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.egress": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_egress_single_spine.py",
+    "tests/unit/test_local_jury.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.policy": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_mcp_server.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.registry": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_tools.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.runner": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_mcp_server.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.capabilities.state": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.capabilities.timeline_bridge": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_retina_faz_a.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.chat.dialogue_manager": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_dialogue_manager_retention.py",
+    "tests/unit/test_minor_gate_api.py",
+    "tests/test_system_modules.py"
+   ]
+  },
+  "agent_core.config_loader": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.domain.channel_status": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_identity_context.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.domain.content_basis": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_post_units.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.domain.evidence_models": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_mcp_server.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.domain.memory_models": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_timing.py",
+    "tests/unit/test_no_secret_leak.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.domain.pillar_models": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_pillar_bundle_bridge.py"
+   ]
+  },
+  "agent_core.domain.pillar_wave2_models": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.domain.responsibility": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/audit/test_responsibility_rules.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.domain.task_execution_state": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.engines.frequency_engine": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.engines.gravity_engine": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.engines.key_engine": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.engines.pillar_orchestrator": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.engines.pulse_engine": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.engines.seismos_engine": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.engines.spectrum": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_spectrum_faz_b.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.engines.strata_engine": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.engines.void_engine": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.legal": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_public_showcase.py"
+   ]
+  },
+  "agent_core.lifecycle.baseline_builder": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.lifecycle.cluster_analyzer": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_cluster_analyzer.py",
+    "tests/lifecycle/test_investigation.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.lifecycle.default_specs": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_timing.py",
+    "tests/lifecycle/test_investigation.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.lifecycle.deviation_detector": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_deviation_detector.py",
+    "tests/lifecycle/test_investigation.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.lifecycle.families": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_timing.py",
+    "tests/lifecycle/test_investigation.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.lifecycle.ig_time": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_ig_time.py",
+    "tests/lifecycle/test_investigation.py",
+    "tests/lifecycle/test_lifecycle_adapter.py"
+   ]
+  },
+  "agent_core.lifecycle.investigation": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/lifecycle/test_investigation.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.lifecycle.media_provenance": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_media_provenance.py",
+    "tests/unit/test_frame_evidence.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.lifecycle.medium_change": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_medium_change.py",
+    "tests/lifecycle/test_investigation.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.lifecycle.observation_adapter": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.lifecycle.persistence": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_persistence.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.lifecycle.pipeline": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_pipeline.py",
+    "tests/integration/test_pipeline_e2e_wiring.py",
+    "tests/unit/test_p0_repairs.py"
+   ]
+  },
+  "agent_core.lifecycle.rare_event": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/lifecycle/test_rare_event_decline.py",
+    "tests/lifecycle/test_investigation.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.lifecycle.report": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.lifecycle.strata_bridge": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_strata_bridge.py",
+    "tests/lifecycle/test_investigation.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.lifecycle.visual_frames": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.mcp.protocol": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_mcp_protocol.py",
+    "tests/unit/test_mcp_server.py"
+   ]
+  },
+  "agent_core.mcp.results": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_mcp_results.py",
+    "tests/unit/test_mcp_server.py"
+   ]
+  },
+  "agent_core.mcp.server": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_mcp_server.py",
+    "tests/unit/test_version_identity.py",
+    "tests/integration/test_mcp_api_status_faz_d.py"
+   ]
+  },
+  "agent_core.mcp.state_bridge": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_mcp_state_bridge.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/integration/test_mcp_api_status_faz_d.py"
+   ]
+  },
+  "agent_core.mcp.status": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_mcp_server.py"
+   ]
+  },
+  "agent_core.mcp.tools": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_mcp_tools.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/unit/test_export_skills.py"
+   ]
+  },
+  "agent_core.nlp.dark_nlp": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_dark_nlp_and_shadow.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_pipeline_e2e_wiring.py"
+   ]
+  },
+  "agent_core.psychology.dark_triad": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_dark_triad_measurement.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.safety.minor_gate": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_minor_gate_api.py",
+    "tests/unit/test_minor_gate_faz0.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.scraper.instagram_ghost": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_instagram_ghost_captions.py",
+    "tests/test_instagram_ghost.py",
+    "tests/unit/test_post_units.py"
+   ]
+  },
+  "agent_core.scraper.run_scraper": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_p1_5_scraper_errors.py"
+   ]
+  },
+  "agent_core.scraper.vault_gate": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_retina_faz_a.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.agent_status_tracker": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.browser_session": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_minor_gate_api.py",
+    "tests/unit/test_vault_egress_lock.py",
+    "tests/unit/test_vault_manual_lock.py"
+   ]
+  },
+  "agent_core.services.canonical_memory": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_canonical_memory_recovery.py",
+    "tests/unit/test_canonical_memory_conflicts.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.change_tracker": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_change_tracker_faz_b.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.claim_aggregator": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_claim_aggregator.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_cross_stack_runtime.py"
+   ]
+  },
+  "agent_core.services.claim_decision_gate": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_claim_decision_gate.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.services.cognitive_router": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.company_recon": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_company_recon.py",
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_golge_denetimi.py"
+   ]
+  },
+  "agent_core.services.confidence": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_confidence_honesty.py",
+    "tests/unit/test_executor_confidence_semantics.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.consent_ledger": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_task_ownership.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.crawl_enricher": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_crawl_enricher.py",
+    "tests/unit/test_uyandir.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.cross_profiler": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.decision_engine": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_decision_engine.py",
+    "tests/unit/test_decision_engine_degraded.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.deep_profile_resolver": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_consent_gate_wiring.py",
+    "tests/integration/test_pipeline_e2e_wiring.py"
+   ]
+  },
+  "agent_core.services.deep_url_cables": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_deep_url_cables.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.dependency_health": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_dependency_health.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.epistemic": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_epistemic_layer.py",
+    "tests/unit/test_hook_studio.py",
+    "tests/integration/test_pipeline_e2e_wiring.py"
+   ]
+  },
+  "agent_core.services.evidence_timeline": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_evidence_timeline.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.final_routing_policy": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_final_routing_policy.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.follower_audit": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.frame_consensus": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_frame_consensus.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.services.frame_evidence": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_frame_evidence.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.services.frame_semantics": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_frame_semantics.py",
+    "tests/lifecycle/test_semantic_contract.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.services.graph_builder": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_graph_faz_b.py",
+    "tests/unit/test_task_ownership.py",
+    "tests/integration/test_pipeline_e2e_wiring.py"
+   ]
+  },
+  "agent_core.services.handle_probe": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_handle_probe_cross_platform.py"
+   ]
+  },
+  "agent_core.services.hindsight_memory": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_hindsight_memory.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.holehe_scanner": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_holehe_scanner.py",
+    "tests/unit/test_consolidation_faz1_5.py",
+    "tests/unit/test_p1_p2_deep_profiling.py"
+   ]
+  },
+  "agent_core.services.identity_context": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_identity_context.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.jury_consensus": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_jury_consensus_faz_b.py",
+    "tests/unit/test_local_jury.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.services.language": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_language_detect.py",
+    "tests/unit/test_language_capabilities.py",
+    "tests/integration/test_language_api_faz_d.py"
+   ]
+  },
+  "agent_core.services.llm_gateway": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_llm_gateway.py",
+    "tests/unit/test_llm_gateway_rtk_integration.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.local_jury": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_local_jury.py",
+    "tests/unit/test_local_jury_capability.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.maigret_db_refresh": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_maigret_db_refresh.py",
+    "tests/unit/test_maigret_db_env.py"
+   ]
+  },
+  "agent_core.services.maigret_scanner": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_maigret_scanner.py",
+    "tests/unit/test_maigret_db_env.py",
+    "tests/unit/test_minor_gate_api.py"
+   ]
+  },
+  "agent_core.services.media_forensics": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_media_forensics.py",
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_golge_denetimi.py"
+   ]
+  },
+  "agent_core.services.memory_crystal": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_memory_crystal_faz_b.py",
+    "tests/integration/test_memory_crystal_api_faz_b.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "agent_core.services.memory_injector": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_memory_injector.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.message_decision_context": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_message_decision_context.py",
+    "tests/unit/test_tier2_evidence_adapter.py",
+    "tests/integration/test_task_executor_flow.py"
+   ]
+  },
+  "agent_core.services.net_hygiene": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_company_recon.py",
+    "tests/unit/test_media_forensics.py",
+    "tests/unit/test_company_capabilities.py"
+   ]
+  },
+  "agent_core.services.neuro_signals": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_neuro_signals.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_cross_stack_runtime.py"
+   ]
+  },
+  "agent_core.services.osint_normalizer": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_osint_normalizer.py",
+    "tests/unit/test_holehe_scanner.py",
+    "tests/unit/test_maigret_db_env.py"
+   ]
+  },
+  "agent_core.services.phone_probe": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_phone_probe_security.py"
+   ]
+  },
+  "agent_core.services.pillar_evidence_adapter": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_pillar_evidence_adapter.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.platform_registry": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_post_units.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.post_units": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_post_units.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.profile_deep_scan": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_consent_gate_wiring.py",
+    "tests/unit/test_p1_p2_deep_profiling.py"
+   ]
+  },
+  "agent_core.services.profile_router": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_stage2_routes.py",
+    "tests/integration/test_pipeline_e2e_wiring.py"
+   ]
+  },
+  "agent_core.services.provider_manager": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_provider_manager.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.psychodynamic_depth": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.quota_governor": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_quota_governor.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.quote_guard": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_model_chains.py",
+    "tests/e2e/test_cross_stack_runtime.py"
+   ]
+  },
+  "agent_core.services.redis_bus": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.report_factory": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_report_factory.py",
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_stage2_routes.py"
+   ]
+  },
+  "agent_core.services.response_cache": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_response_cache.py",
+    "tests/unit/test_spend_cap.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.routed_chat": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_routed_chat.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.runtime_status": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_rust_runtime_status.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.safe_web_fetch": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_safe_web_fetch.py"
+   ]
+  },
+  "agent_core.services.search_engine": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_search_engine_contract.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.socid_enricher": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_socid_enricher.py",
+    "tests/unit/test_crawl_enricher.py",
+    "tests/unit/test_gather_contract.py"
+   ]
+  },
+  "agent_core.services.speech": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_speech_faz_c.py",
+    "tests/unit/test_speech_report_faz_c.py",
+    "tests/integration/test_speech_api_faz_c.py"
+   ]
+  },
+  "agent_core.services.stealth_provider": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_stealth_provider.py",
+    "tests/unit/test_consolidation_faz1_5.py"
+   ]
+  },
+  "agent_core.services.task_lifecycle": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_task_lifecycle.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.task_routing_resolver": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.taste_filter": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_taste_filter_faz_c.py",
+    "tests/integration/test_taste_filter_api_faz_c.py",
+    "tests/unit/test_aspasia_promotion.py"
+   ]
+  },
+  "agent_core.services.theme_cluster": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.threshold_calibration": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_threshold_calibration_faz_b.py",
+    "tests/unit/test_crawl_enricher.py",
+    "tests/unit/test_aspasia_promotion.py"
+   ]
+  },
+  "agent_core.services.tier2_evidence_adapter": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_tier2_evidence_adapter.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_cross_stack_runtime.py"
+   ]
+  },
+  "agent_core.services.timing_forensics": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.token_compressor": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_token_compressor_fixture_parity.py",
+    "tests/unit/test_spend_cap.py",
+    "tests/e2e/test_llm_protocol.py"
+   ]
+  },
+  "agent_core.services.token_optimizer": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_token_optimizer.py",
+    "tests/e2e/test_openai_compatibility.py"
+   ]
+  },
+  "agent_core.services.translation": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_translation_local.py",
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py"
+   ]
+  },
+  "agent_core.services.uncertainty_engine": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_uncertainty_engine.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.unified_router": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_unified_router.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.upstream_findings": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_post_units.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.verdict_synthesizer": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_verdict_synthesizer_epistemic.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.vision_analyzer": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_vision_analyzer.py",
+    "tests/unit/test_vision_analyzer_gate.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.shadow.shadow_executor": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.task_executor": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/integration/test_task_executor_flow.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py"
+   ]
+  },
+  "agent_core.utils.operator_scope": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.utils.optional_deps": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_optional_deps_probe.py",
+    "tests/unit/test_uyandir.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.utils.security": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_security_hardening.py",
+    "tests/unit/test_security_isolation.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.utils.vault_path": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_retina_faz_a.py",
+    "tests/unit/test_company_recon.py"
+   ]
+  },
+  "agent_core.version": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_version_identity.py",
+    "tests/unit/test_mcp_server.py",
+    "tests/integration/test_mcp_api_status_faz_d.py"
+   ]
+  },
+  "agent_core.workers.agent_worker": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_agent_worker.py",
+    "tests/unit/test_task_lifecycle.py"
+   ]
+  },
+  "ajan:authenticity_auditor": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_authenticity_auditor.py",
+    "tests/unit/test_final_spec_compliance.py",
+    "tests/unit/test_p1_1_unavailable_contract.py"
+   ]
+  },
+  "ajan:autonomous_verifier": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_model_chains.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "ajan:cognitive_profiler": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_cognitive_profiler.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "ajan:depth_analyst": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_depth_analyst_verification_context.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_cross_stack_runtime.py"
+   ]
+  },
+  "ajan:friction_detector": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_friction_detector.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "ajan:human_behavior": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_human_behavior.py",
+    "tests/unit/test_human_behavior_evidence_contract.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "ajan:interpreter": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/test_interpreter_agent.py"
+   ]
+  },
+  "ajan:lilith_growth": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_lilith_growth.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/e2e/test_cross_stack_runtime.py"
+   ]
+  },
+  "ajan:mirror_truth": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "ajan:osint_investigator": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_osint_investigator.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "ajan:passion_mapper": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_passion_mapper.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "ajan:pattern_interrupt": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_pattern_interrupt_grounding.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "ajan:resonance_calc": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_resonance.py",
+    "tests/unit/test_p0_repairs.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "ajan:resonance_synthesizer": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_resonance_synthesizer.py",
+    "tests/unit/test_model_chains.py",
+    "tests/integration/test_holistic_e2e.py"
+   ]
+  },
+  "ajan:shadow_executor": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_timing.py",
+    "tests/e2e/test_cross_stack_runtime.py"
+   ]
+  },
+  "backend.agent_rack": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_beacon_liveness.py",
+    "tests/unit/test_status_source_honesty.py",
+    "tests/unit/test_alleged_zombies_are_alive.py"
+   ]
+  },
+  "backend.api": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_minor_gate_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.checkpoint_store": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_glue_forensics_wiring.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.email_dossier_service": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_graph_faz_b.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.middleware.body_size_limit": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_body_size_limit.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.routes.brain_hub": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_brain_hub_gates.py",
+    "tests/unit/test_live_gate_repairs.py",
+    "tests/integration/test_pipeline_e2e_wiring.py"
+   ]
+  },
+  "backend.routes.commander": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_commander_evidence_store.py",
+    "tests/unit/test_hook_studio.py",
+    "tests/unit/test_brain_hub_gates.py"
+   ]
+  },
+  "backend.routes.company": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/integration/test_company_api_faz_d.py",
+    "tests/unit/test_live_gate_repairs.py"
+   ]
+  },
+  "backend.routes.hook_studio": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_hook_studio.py",
+    "tests/unit/test_brain_hub_gates.py",
+    "tests/integration/test_pipeline_e2e_wiring.py"
+   ]
+  },
+  "backend.routes.language": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/integration/test_language_api_faz_d.py",
+    "tests/integration/test_language_transport_contract.py"
+   ]
+  },
+  "backend.routes.lilith": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/integration/test_pipeline_e2e_wiring.py"
+   ]
+  },
+  "backend.routes.mobile_coach": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_mobile_coach_bridge.py"
+   ]
+  },
+  "backend.routes.preflight": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_stage2_routes.py",
+    "tests/integration/test_unified_whole_scenarios.py"
+   ]
+  },
+  "backend.routes.public_demo": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_public_showcase.py"
+   ]
+  },
+  "backend.routes.reports": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_stage2_routes.py",
+    "tests/unit/test_live_gate_repairs.py",
+    "tests/integration/test_report_capabilities.py"
+   ]
+  },
+  "backend.routes.speech": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/integration/test_speech_api_faz_c.py",
+    "tests/unit/test_stt_multipart_engine.py"
+   ]
+  },
+  "backend.routes.speech_audio": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/integration/test_speech_api_faz_c.py"
+   ]
+  },
+  "backend.routes.speech_state": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_graph_faz_b.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.routes.support": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_support_resolution_honesty.py",
+    "tests/integration/test_support_cockpit.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.routes.tasks": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_stage2_routes.py",
+    "tests/unit/test_task_ownership.py",
+    "tests/unit/test_room_ownership_idor.py"
+   ]
+  },
+  "backend.routes.telemetry": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_task_lifecycle.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.routes.websocket": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_live_gate_repairs.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.security.principal": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.security.task_access": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_stage2_routes.py",
+    "tests/unit/test_task_ownership.py",
+    "tests/unit/test_room_ownership_idor.py"
+   ]
+  },
+  "backend.security.task_ownership": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_task_ownership.py",
+    "tests/unit/test_wiring_api.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.services.aspasia_state": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_aspasia_state_consistency.py"
+   ]
+  },
+  "backend.services.browser_capability": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_graph_faz_b.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.services.osint_dossier": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_identity_context.py",
+    "tests/unit/test_search_engine_contract.py"
+   ]
+  },
+  "backend.services.run_entries": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_run_display_contract.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.services.scrape_dispatch": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_live_gate_repairs.py",
+    "tests/unit/test_browser_infrastructure_gate.py",
+    "tests/integration/test_live_fixes_2026_09.py"
+   ]
+  },
+  "backend.services.task_rejection": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_live_gate_repairs.py",
+    "tests/unit/test_terminal_reject_visibility.py",
+    "tests/e2e/test_cross_stack_runtime.py"
+   ]
+  },
+  "backend.services.vault_state": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_stage2_routes.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "backend.services.web_dossier": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_identity_context.py",
+    "tests/unit/test_glue_forensics_wiring.py"
+   ]
+  },
+  "backend.services.web_research": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_alternative_web_research.py",
+    "tests/unit/test_crawl_enricher.py",
+    "tests/unit/test_socid_enricher.py"
+   ]
+  },
+  "backend.services.x_dispatch": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_glue_forensics_wiring.py"
+   ]
+  },
+  "yetenek:analyzer.media.frames": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/integration/test_media_api_faz_d.py"
+   ]
+  },
+  "yetenek:analyzer.media.similarity": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_media_forensics.py"
+   ]
+  },
+  "yetenek:extractor.identity.socid": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_minor_gate_faz0.py",
+    "tests/unit/test_capability_spine_faz0.py"
+   ]
+  },
+  "yetenek:extractor.media.transcript": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_media_forensics.py"
+   ]
+  },
+  "yetenek:extractor.text.language": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_language_capabilities.py",
+    "tests/integration/test_language_api_faz_d.py",
+    "tests/unit/test_mcp_server.py"
+   ]
+  },
+  "yetenek:extractor.text.translate_local": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_language_capabilities.py",
+    "tests/integration/test_language_api_faz_d.py"
+   ]
+  },
+  "yetenek:extractor.web.crawl4ai": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_retina_faz_a.py",
+    "tests/unit/test_crawl_enricher.py",
+    "tests/unit/test_language_capabilities.py"
+   ]
+  },
+  "yetenek:extractor.web.scrapling": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_retina_faz_a.py",
+    "tests/unit/test_language_capabilities.py"
+   ]
+  },
+  "yetenek:extractor.web.trafilatura": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_retina_faz_a.py",
+    "tests/unit/test_language_capabilities.py"
+   ]
+  },
+  "yetenek:renderer.report.diagram": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/integration/test_report_capabilities.py"
+   ]
+  },
+  "yetenek:renderer.report.pdf": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/integration/test_report_capabilities.py"
+   ]
+  },
+  "yetenek:renderer.report.video": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/integration/test_report_capabilities.py"
+   ]
+  },
+  "yetenek:sensor.company.harvester": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_company_capabilities.py"
+   ]
+  },
+  "yetenek:sensor.company.people": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_company_capabilities.py"
+   ]
+  },
+  "yetenek:sensor.company.seo": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_company_capabilities.py",
+    "tests/integration/test_company_api_faz_d.py"
+   ]
+  },
+  "yetenek:sensor.identity.handle_probe": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_handle_probe_cross_platform.py"
+   ]
+  },
+  "yetenek:sensor.identity.holehe": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_holehe_scanner.py",
+    "tests/unit/test_holehe_evidence_honesty.py",
+    "tests/unit/test_capability_spine_faz0.py"
+   ]
+  },
+  "yetenek:sensor.identity.maigret": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_maigret_db_env.py",
+    "tests/unit/test_maigret_scanner.py",
+    "tests/unit/test_retina_faz_a.py"
+   ]
+  },
+  "yetenek:sensor.identity.phone_probe": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_phone_probe_security.py"
+   ]
+  },
+  "yetenek:sensor.ig.instagrapi": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_retina_faz_a.py"
+   ]
+  },
+  "yetenek:sensor.media.fetch": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/integration/test_media_api_faz_d.py"
+   ]
+  },
+  "yetenek:sensor.search.searxng": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_retina_faz_a.py",
+    "tests/unit/test_retina_faz_a_wiring.py"
+   ]
+  },
+  "yetenek:sensor.web.agent_reach": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_agent_reach_contract.py"
+   ]
+  },
+  "yetenek:sensor.x.twscrape": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_retina_faz_a.py",
+    "tests/unit/test_deep_url_cables.py"
+   ]
+  },
+  "yetenek:verifier.jury.local": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_local_jury_capability.py",
+    "tests/integration/test_jury_api_faz_d.py"
+   ]
+  },
+  "yetenek:voice.report.script": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_speech_report_faz_c.py",
+    "tests/integration/test_speech_api_faz_c.py"
+   ]
+  },
+  "yetenek:voice.stt.local": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_speech_faz_c.py",
+    "tests/unit/test_stt_multipart_engine.py",
+    "tests/integration/test_speech_api_faz_c.py"
+   ]
+  },
+  "yetenek:voice.tts.local": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_speech_faz_c.py",
+    "tests/integration/test_speech_api_faz_c.py"
+   ]
+  }
+ },
+ "baglanti_kanitli_kenarlar": [
+  "agent_core.agents.authenticity_auditor -> agent_core.domain.content_basis",
+  "agent_core.agents.authenticity_auditor -> agent_core.services.confidence",
+  "agent_core.agents.authenticity_auditor -> agent_core.services.llm_gateway",
+  "agent_core.agents.authenticity_auditor -> agent_core.services.upstream_findings",
+  "agent_core.agents.autonomous_verifier -> agent_core.domain.evidence_models",
+  "agent_core.agents.autonomous_verifier -> agent_core.services.claim_decision_gate",
+  "agent_core.agents.autonomous_verifier -> agent_core.services.jury_consensus",
+  "agent_core.agents.autonomous_verifier -> agent_core.services.llm_gateway",
+  "agent_core.agents.autonomous_verifier -> agent_core.services.pillar_evidence_adapter",
+  "agent_core.agents.autonomous_verifier -> agent_core.services.quote_guard",
+  "agent_core.agents.autonomous_verifier -> agent_core.services.tier2_evidence_adapter",
+  "agent_core.agents.cognitive_profiler -> agent_core.agents.target_psyche_profiler",
+  "agent_core.agents.cognitive_profiler -> agent_core.domain.memory_models",
+  "agent_core.agents.depth_analyst -> agent_core.services.quote_guard",
+  "agent_core.agents.depth_analyst -> agent_core.services.upstream_findings",
+  "agent_core.agents.friction_detector -> agent_core.agents.target_psyche_profiler",
+  "agent_core.agents.friction_detector -> agent_core.domain.memory_models",
+  "agent_core.agents.human_behavior -> agent_core.capabilities.egress",
+  "agent_core.agents.human_behavior -> agent_core.domain.content_basis",
+  "agent_core.agents.human_behavior -> agent_core.services.confidence",
+  "agent_core.agents.human_behavior -> agent_core.services.upstream_findings",
+  "agent_core.agents.human_behavior -> agent_core.utils.security",
+  "agent_core.agents.lilith_growth -> agent_core.capabilities.egress",
+  "agent_core.agents.lilith_growth -> agent_core.services.confidence",
+  "agent_core.agents.lilith_growth -> agent_core.services.llm_gateway",
+  "agent_core.agents.mirror_truth -> agent_core.services.confidence",
+  "agent_core.agents.mirror_truth -> agent_core.services.llm_gateway",
+  "agent_core.agents.mirror_truth -> agent_core.services.upstream_findings",
+  "agent_core.agents.osint_investigator -> agent_core.capabilities.base",
+  "agent_core.agents.osint_investigator -> agent_core.capabilities.egress",
+  "agent_core.agents.osint_investigator -> agent_core.capabilities.registry",
+  "agent_core.agents.osint_investigator -> agent_core.capabilities.runner",
+  "agent_core.agents.osint_investigator -> agent_core.capabilities.state",
+  "agent_core.agents.osint_investigator -> agent_core.capabilities.timeline_bridge",
+  "agent_core.agents.osint_investigator -> agent_core.safety.minor_gate",
+  "agent_core.agents.osint_investigator -> agent_core.scraper.vault_gate",
+  "agent_core.agents.osint_investigator -> agent_core.services.holehe_scanner",
+  "agent_core.agents.osint_investigator -> agent_core.services.llm_gateway",
+  "agent_core.agents.osint_investigator -> agent_core.services.maigret_scanner",
+  "agent_core.agents.osint_investigator -> yetenek:sensor.identity.holehe",
+  "agent_core.agents.osint_investigator -> yetenek:sensor.identity.maigret",
+  "agent_core.agents.passion_mapper -> agent_core.agents.target_psyche_profiler",
+  "agent_core.agents.passion_mapper -> agent_core.domain.memory_models",
+  "agent_core.agents.pattern_interrupt -> agent_core.services.confidence",
+  "agent_core.agents.pattern_interrupt -> agent_core.services.timing_forensics",
+  "agent_core.agents.pattern_interrupt -> agent_core.services.upstream_findings",
+  "agent_core.agents.resonance_synthesizer -> agent_core.domain.memory_models",
+  "agent_core.agents.resonance_synthesizer -> agent_core.services.confidence",
+  "agent_core.agents.resonance_synthesizer -> agent_core.services.llm_gateway",
+  "agent_core.agents.resonance_synthesizer -> agent_core.services.upstream_findings",
+  "agent_core.agents.target_psyche_profiler -> agent_core.domain.content_basis",
+  "agent_core.agents.target_psyche_profiler -> agent_core.domain.memory_models",
+  "agent_core.agents.target_psyche_profiler -> agent_core.services.confidence",
+  "agent_core.agents.target_psyche_profiler -> agent_core.services.llm_gateway",
+  "agent_core.agents.target_psyche_profiler -> agent_core.services.post_units",
+  "agent_core.agents.target_psyche_profiler -> agent_core.services.upstream_findings",
+  "agent_core.aspasia.aspasia_chief -> agent_core.aspasia.interface",
+  "agent_core.aspasia.aspasia_chief -> agent_core.domain.memory_models",
+  "agent_core.aspasia.aspasia_chief -> agent_core.services.llm_gateway",
+  "agent_core.aspasia.aspasia_chief -> agent_core.services.taste_filter",
+  "agent_core.aspasia.aspasia_chief -> agent_core.services.verdict_synthesizer",
+  "agent_core.aspasia.aspasia_chief -> agent_core.utils.security",
+  "agent_core.aspasia.interface -> agent_core.services.cognitive_router",
+  "agent_core.aspasia.interface -> agent_core.services.final_routing_policy",
+  "agent_core.aspasia.interface -> agent_core.services.profile_router",
+  "agent_core.capabilities.adapters_company -> agent_core.capabilities.adapters_osint",
+  "agent_core.capabilities.adapters_company -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_company -> agent_core.services.company_recon",
+  "agent_core.capabilities.adapters_identity -> agent_core.capabilities.adapters_osint",
+  "agent_core.capabilities.adapters_identity -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_identity -> agent_core.services.handle_probe",
+  "agent_core.capabilities.adapters_identity -> agent_core.services.phone_probe",
+  "agent_core.capabilities.adapters_jury -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_jury -> agent_core.services.local_jury",
+  "agent_core.capabilities.adapters_language -> agent_core.capabilities.adapters_osint",
+  "agent_core.capabilities.adapters_language -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_language -> agent_core.services.language",
+  "agent_core.capabilities.adapters_language -> agent_core.services.translation",
+  "agent_core.capabilities.adapters_media -> agent_core.capabilities.adapters_osint",
+  "agent_core.capabilities.adapters_media -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_media -> agent_core.services.media_forensics",
+  "agent_core.capabilities.adapters_osint -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_osint -> agent_core.capabilities.state",
+  "agent_core.capabilities.adapters_osint -> agent_core.services.holehe_scanner",
+  "agent_core.capabilities.adapters_osint -> agent_core.services.maigret_scanner",
+  "agent_core.capabilities.adapters_osint -> agent_core.services.socid_enricher",
+  "agent_core.capabilities.adapters_osint -> agent_core.utils.optional_deps",
+  "agent_core.capabilities.adapters_report -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_report_factory -> agent_core.capabilities.adapters_osint",
+  "agent_core.capabilities.adapters_report_factory -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_report_factory -> agent_core.services.report_factory",
+  "agent_core.capabilities.adapters_sensors -> agent_core.capabilities.adapters_osint",
+  "agent_core.capabilities.adapters_sensors -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_sensors -> agent_core.capabilities.egress",
+  "agent_core.capabilities.adapters_sensors -> agent_core.scraper.instagram_ghost",
+  "agent_core.capabilities.adapters_sensors -> agent_core.utils.security",
+  "agent_core.capabilities.adapters_voice -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_voice -> agent_core.capabilities.egress",
+  "agent_core.capabilities.adapters_voice -> agent_core.capabilities.state",
+  "agent_core.capabilities.adapters_web -> agent_core.capabilities.adapters_osint",
+  "agent_core.capabilities.adapters_web -> agent_core.capabilities.base",
+  "agent_core.capabilities.adapters_web -> agent_core.capabilities.egress",
+  "agent_core.capabilities.adapters_web -> agent_core.capabilities.runner",
+  "agent_core.capabilities.adapters_web -> agent_core.scraper.vault_gate",
+  "agent_core.capabilities.adapters_web -> agent_core.services.crawl_enricher",
+  "agent_core.capabilities.adapters_web -> agent_core.services.language",
+  "agent_core.capabilities.adapters_web -> agent_core.utils.security",
+  "agent_core.capabilities.base -> agent_core.domain.evidence_models",
+  "agent_core.capabilities.egress -> agent_core.scraper.vault_gate",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_company",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_identity",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_jury",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_language",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_media",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_osint",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_report",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_report_factory",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_sensors",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_voice",
+  "agent_core.capabilities.registry -> agent_core.capabilities.adapters_web",
+  "agent_core.capabilities.registry -> agent_core.capabilities.base",
+  "agent_core.capabilities.registry -> agent_core.capabilities.policy",
+  "agent_core.capabilities.runner -> agent_core.capabilities.adapters_osint",
+  "agent_core.capabilities.runner -> agent_core.capabilities.base",
+  "agent_core.capabilities.runner -> agent_core.capabilities.policy",
+  "agent_core.capabilities.runner -> agent_core.capabilities.registry",
+  "agent_core.capabilities.runner -> agent_core.safety.minor_gate",
+  "agent_core.capabilities.runner -> yetenek:analyzer.media.frames",
+  "agent_core.capabilities.runner -> yetenek:extractor.identity.socid",
+  "agent_core.capabilities.runner -> yetenek:extractor.text.language",
+  "agent_core.capabilities.runner -> yetenek:extractor.text.translate_local",
+  "agent_core.capabilities.runner -> yetenek:extractor.web.crawl4ai",
+  "agent_core.capabilities.runner -> yetenek:renderer.report.diagram",
+  "agent_core.capabilities.runner -> yetenek:renderer.report.pdf",
+  "agent_core.capabilities.runner -> yetenek:renderer.report.video",
+  "agent_core.capabilities.runner -> yetenek:sensor.company.harvester",
+  "agent_core.capabilities.runner -> yetenek:sensor.company.people",
+  "agent_core.capabilities.runner -> yetenek:sensor.company.seo",
+  "agent_core.capabilities.runner -> yetenek:sensor.identity.handle_probe",
+  "agent_core.capabilities.runner -> yetenek:sensor.identity.holehe",
+  "agent_core.capabilities.runner -> yetenek:sensor.identity.maigret",
+  "agent_core.capabilities.runner -> yetenek:sensor.identity.phone_probe",
+  "agent_core.capabilities.runner -> yetenek:sensor.media.fetch",
+  "agent_core.capabilities.runner -> yetenek:sensor.search.searxng",
+  "agent_core.capabilities.runner -> yetenek:verifier.jury.local",
+  "agent_core.capabilities.runner -> yetenek:voice.report.script",
+  "agent_core.capabilities.runner -> yetenek:voice.stt.local",
+  "agent_core.capabilities.runner -> yetenek:voice.tts.local",
+  "agent_core.capabilities.state -> agent_core.capabilities.policy",
+  "agent_core.capabilities.timeline_bridge -> agent_core.capabilities.base",
+  "agent_core.capabilities.timeline_bridge -> agent_core.domain.evidence_models",
+  "agent_core.capabilities.timeline_bridge -> agent_core.services.evidence_timeline",
+  "agent_core.chat.dialogue_manager -> agent_core.services.llm_gateway",
+  "agent_core.domain.pillar_wave2_models -> agent_core.domain.pillar_models",
+  "agent_core.engines.frequency_engine -> agent_core.engines.spectrum",
+  "agent_core.engines.frequency_engine -> agent_core.services.post_units",
+  "agent_core.engines.gravity_engine -> agent_core.domain.pillar_wave2_models",
+  "agent_core.engines.key_engine -> agent_core.domain.pillar_wave2_models",
+  "agent_core.engines.pillar_orchestrator -> agent_core.domain.pillar_wave2_models",
+  "agent_core.engines.pillar_orchestrator -> agent_core.engines.frequency_engine",
+  "agent_core.engines.pillar_orchestrator -> agent_core.engines.gravity_engine",
+  "agent_core.engines.pillar_orchestrator -> agent_core.engines.key_engine",
+  "agent_core.engines.pillar_orchestrator -> agent_core.engines.pulse_engine",
+  "agent_core.engines.pillar_orchestrator -> agent_core.engines.seismos_engine",
+  "agent_core.engines.pillar_orchestrator -> agent_core.engines.strata_engine",
+  "agent_core.engines.pillar_orchestrator -> agent_core.engines.void_engine",
+  "agent_core.engines.pulse_engine -> agent_core.domain.pillar_wave2_models",
+  "agent_core.engines.seismos_engine -> agent_core.engines.frequency_engine",
+  "agent_core.engines.strata_engine -> agent_core.domain.evidence_models",
+  "agent_core.engines.strata_engine -> agent_core.domain.pillar_wave2_models",
+  "agent_core.engines.strata_engine -> agent_core.engines.frequency_engine",
+  "agent_core.engines.strata_engine -> agent_core.engines.void_engine",
+  "agent_core.engines.strata_engine -> agent_core.services.post_units",
+  "agent_core.engines.void_engine -> agent_core.services.post_units",
+  "agent_core.lifecycle.cluster_analyzer -> agent_core.lifecycle.baseline_builder",
+  "agent_core.lifecycle.cluster_analyzer -> agent_core.lifecycle.deviation_detector",
+  "agent_core.lifecycle.cluster_analyzer -> agent_core.lifecycle.families",
+  "agent_core.lifecycle.cluster_analyzer -> agent_core.lifecycle.medium_change",
+  "agent_core.lifecycle.cluster_analyzer -> agent_core.lifecycle.persistence",
+  "agent_core.lifecycle.default_specs -> agent_core.lifecycle.baseline_builder",
+  "agent_core.lifecycle.deviation_detector -> agent_core.domain.evidence_models",
+  "agent_core.lifecycle.deviation_detector -> agent_core.lifecycle.baseline_builder",
+  "agent_core.lifecycle.deviation_detector -> agent_core.lifecycle.families",
+  "agent_core.lifecycle.deviation_detector -> agent_core.lifecycle.medium_change",
+  "agent_core.lifecycle.deviation_detector -> agent_core.lifecycle.rare_event",
+  "agent_core.lifecycle.deviation_detector -> agent_core.services.evidence_timeline",
+  "agent_core.lifecycle.investigation -> agent_core.lifecycle.visual_frames",
+  "agent_core.lifecycle.medium_change -> agent_core.lifecycle.baseline_builder",
+  "agent_core.lifecycle.observation_adapter -> agent_core.engines.frequency_engine",
+  "agent_core.lifecycle.observation_adapter -> agent_core.lifecycle.baseline_builder",
+  "agent_core.lifecycle.observation_adapter -> agent_core.lifecycle.ig_time",
+  "agent_core.lifecycle.observation_adapter -> agent_core.lifecycle.media_provenance",
+  "agent_core.lifecycle.observation_adapter -> agent_core.lifecycle.visual_frames",
+  "agent_core.lifecycle.persistence -> agent_core.lifecycle.baseline_builder",
+  "agent_core.lifecycle.pipeline -> agent_core.domain.evidence_models",
+  "agent_core.lifecycle.pipeline -> agent_core.lifecycle.baseline_builder",
+  "agent_core.lifecycle.pipeline -> agent_core.lifecycle.cluster_analyzer",
+  "agent_core.lifecycle.pipeline -> agent_core.lifecycle.default_specs",
+  "agent_core.lifecycle.pipeline -> agent_core.lifecycle.deviation_detector",
+  "agent_core.lifecycle.pipeline -> agent_core.lifecycle.families",
+  "agent_core.lifecycle.pipeline -> agent_core.lifecycle.medium_change",
+  "agent_core.lifecycle.pipeline -> agent_core.lifecycle.observation_adapter",
+  "agent_core.lifecycle.pipeline -> agent_core.lifecycle.persistence",
+  "agent_core.lifecycle.pipeline -> agent_core.lifecycle.report",
+  "agent_core.lifecycle.pipeline -> agent_core.lifecycle.strata_bridge",
+  "agent_core.lifecycle.pipeline -> agent_core.services.evidence_timeline",
+  "agent_core.lifecycle.rare_event -> agent_core.lifecycle.baseline_builder",
+  "agent_core.lifecycle.report -> agent_core.domain.evidence_models",
+  "agent_core.lifecycle.strata_bridge -> agent_core.engines.frequency_engine",
+  "agent_core.lifecycle.visual_frames -> agent_core.lifecycle.baseline_builder",
+  "agent_core.lifecycle.visual_frames -> agent_core.lifecycle.media_provenance",
+  "agent_core.mcp.results -> agent_core.capabilities.base",
+  "agent_core.mcp.server -> agent_core.capabilities.base",
+  "agent_core.mcp.server -> agent_core.capabilities.policy",
+  "agent_core.mcp.server -> agent_core.capabilities.registry",
+  "agent_core.mcp.server -> agent_core.capabilities.runner",
+  "agent_core.mcp.server -> agent_core.mcp.protocol",
+  "agent_core.mcp.server -> agent_core.mcp.results",
+  "agent_core.mcp.server -> agent_core.mcp.state_bridge",
+  "agent_core.mcp.server -> agent_core.mcp.status",
+  "agent_core.mcp.server -> agent_core.mcp.tools",
+  "agent_core.mcp.server -> agent_core.version",
+  "agent_core.mcp.state_bridge -> agent_core.capabilities.policy",
+  "agent_core.mcp.state_bridge -> agent_core.capabilities.state",
+  "agent_core.mcp.state_bridge -> agent_core.safety.minor_gate",
+  "agent_core.mcp.status -> agent_core.capabilities.base",
+  "agent_core.mcp.status -> agent_core.capabilities.policy",
+  "agent_core.mcp.status -> agent_core.capabilities.registry",
+  "agent_core.mcp.tools -> agent_core.capabilities.base",
+  "agent_core.mcp.tools -> agent_core.capabilities.registry",
+  "agent_core.psychology.dark_triad -> agent_core.services.theme_cluster",
+  "agent_core.scraper.run_scraper -> agent_core.scraper.vault_gate",
+  "agent_core.scraper.vault_gate -> agent_core.utils.vault_path",
+  "agent_core.services.agent_status_tracker -> agent_core.services.redis_bus",
+  "agent_core.services.canonical_memory -> agent_core.utils.security",
+  "agent_core.services.change_tracker -> agent_core.utils.operator_scope",
+  "agent_core.services.claim_aggregator -> agent_core.domain.evidence_models",
+  "agent_core.services.claim_aggregator -> agent_core.services.identity_context",
+  "agent_core.services.cognitive_router -> agent_core.capabilities.state",
+  "agent_core.services.company_recon -> agent_core.capabilities.egress",
+  "agent_core.services.company_recon -> agent_core.services.net_hygiene",
+  "agent_core.services.crawl_enricher -> agent_core.capabilities.egress",
+  "agent_core.services.crawl_enricher -> agent_core.capabilities.state",
+  "agent_core.services.crawl_enricher -> agent_core.scraper.vault_gate",
+  "agent_core.services.crawl_enricher -> agent_core.utils.optional_deps",
+  "agent_core.services.crawl_enricher -> agent_core.utils.security",
+  "agent_core.services.cross_profiler -> agent_core.capabilities.base",
+  "agent_core.services.cross_profiler -> agent_core.domain.evidence_models",
+  "agent_core.services.cross_profiler -> agent_core.services.confidence",
+  "agent_core.services.decision_engine -> agent_core.config_loader",
+  "agent_core.services.decision_engine -> agent_core.domain.memory_models",
+  "agent_core.services.decision_engine -> agent_core.services.uncertainty_engine",
+  "agent_core.services.deep_profile_resolver -> agent_core.capabilities.adapters_osint",
+  "agent_core.services.deep_profile_resolver -> agent_core.capabilities.registry",
+  "agent_core.services.deep_profile_resolver -> agent_core.capabilities.runner",
+  "agent_core.services.deep_profile_resolver -> agent_core.capabilities.state",
+  "agent_core.services.deep_profile_resolver -> agent_core.domain.channel_status",
+  "agent_core.services.deep_profile_resolver -> agent_core.domain.evidence_models",
+  "agent_core.services.deep_profile_resolver -> agent_core.safety.minor_gate",
+  "agent_core.services.deep_profile_resolver -> agent_core.services.profile_deep_scan",
+  "agent_core.services.deep_profile_resolver -> agent_core.services.profile_router",
+  "agent_core.services.deep_url_cables -> agent_core.services.profile_router",
+  "agent_core.services.epistemic -> agent_core.services.confidence",
+  "agent_core.services.epistemic -> agent_core.services.uncertainty_engine",
+  "agent_core.services.evidence_timeline -> agent_core.domain.evidence_models",
+  "agent_core.services.frame_evidence -> agent_core.engines.frequency_engine",
+  "agent_core.services.frame_evidence -> agent_core.lifecycle.media_provenance",
+  "agent_core.services.frame_semantics -> agent_core.lifecycle.pipeline",
+  "agent_core.services.handle_probe -> agent_core.services.maigret_scanner",
+  "agent_core.services.hindsight_memory -> agent_core.services.canonical_memory",
+  "agent_core.services.hindsight_memory -> agent_core.utils.operator_scope",
+  "agent_core.services.holehe_scanner -> agent_core.capabilities.egress",
+  "agent_core.services.holehe_scanner -> agent_core.capabilities.state",
+  "agent_core.services.holehe_scanner -> agent_core.scraper.vault_gate",
+  "agent_core.services.holehe_scanner -> agent_core.services.osint_normalizer",
+  "agent_core.services.llm_gateway -> agent_core.capabilities.egress",
+  "agent_core.services.llm_gateway -> agent_core.services.final_routing_policy",
+  "agent_core.services.llm_gateway -> agent_core.services.provider_manager",
+  "agent_core.services.llm_gateway -> agent_core.services.quota_governor",
+  "agent_core.services.llm_gateway -> agent_core.services.response_cache",
+  "agent_core.services.llm_gateway -> agent_core.services.task_routing_resolver",
+  "agent_core.services.llm_gateway -> agent_core.services.token_compressor",
+  "agent_core.services.local_jury -> agent_core.capabilities.egress",
+  "agent_core.services.local_jury -> agent_core.services.confidence",
+  "agent_core.services.local_jury -> agent_core.services.jury_consensus",
+  "agent_core.services.maigret_scanner -> agent_core.capabilities.state",
+  "agent_core.services.maigret_scanner -> agent_core.services.maigret_db_refresh",
+  "agent_core.services.maigret_scanner -> agent_core.services.osint_normalizer",
+  "agent_core.services.media_forensics -> agent_core.capabilities.egress",
+  "agent_core.services.media_forensics -> agent_core.services.language",
+  "agent_core.services.media_forensics -> agent_core.services.net_hygiene",
+  "agent_core.services.memory_crystal -> agent_core.utils.operator_scope",
+  "agent_core.services.memory_injector -> agent_core.utils.operator_scope",
+  "agent_core.services.message_decision_context -> agent_core.domain.evidence_models",
+  "agent_core.services.phone_probe -> agent_core.capabilities.egress",
+  "agent_core.services.phone_probe -> agent_core.capabilities.state",
+  "agent_core.services.phone_probe -> agent_core.scraper.vault_gate",
+  "agent_core.services.pillar_evidence_adapter -> agent_core.domain.content_basis",
+  "agent_core.services.pillar_evidence_adapter -> agent_core.domain.evidence_models",
+  "agent_core.services.pillar_evidence_adapter -> agent_core.domain.pillar_wave2_models",
+  "agent_core.services.pillar_evidence_adapter -> agent_core.engines.frequency_engine",
+  "agent_core.services.platform_registry -> agent_core.capabilities.base",
+  "agent_core.services.platform_registry -> agent_core.capabilities.registry",
+  "agent_core.services.platform_registry -> agent_core.capabilities.runner",
+  "agent_core.services.platform_registry -> agent_core.capabilities.state",
+  "agent_core.services.platform_registry -> agent_core.scraper.instagram_ghost",
+  "agent_core.services.platform_registry -> agent_core.services.post_units",
+  "agent_core.services.platform_registry -> agent_core.services.profile_router",
+  "agent_core.services.platform_registry -> agent_core.services.stealth_provider",
+  "agent_core.services.platform_registry -> yetenek:sensor.x.twscrape",
+  "agent_core.services.post_units -> agent_core.domain.evidence_models",
+  "agent_core.services.profile_deep_scan -> agent_core.capabilities.base",
+  "agent_core.services.profile_deep_scan -> agent_core.capabilities.registry",
+  "agent_core.services.profile_deep_scan -> agent_core.capabilities.runner",
+  "agent_core.services.profile_deep_scan -> agent_core.domain.channel_status",
+  "agent_core.services.profile_deep_scan -> agent_core.domain.content_basis",
+  "agent_core.services.profile_deep_scan -> agent_core.domain.evidence_models",
+  "agent_core.services.profile_deep_scan -> agent_core.services.profile_router",
+  "agent_core.services.profile_router -> agent_core.services.platform_registry",
+  "agent_core.services.profile_router -> yetenek:sensor.x.twscrape",
+  "agent_core.services.provider_manager -> agent_core.utils.security",
+  "agent_core.services.psychodynamic_depth -> agent_core.services.theme_cluster",
+  "agent_core.services.quota_governor -> agent_core.services.final_routing_policy",
+  "agent_core.services.quota_governor -> agent_core.services.provider_manager",
+  "agent_core.services.quote_guard -> agent_core.services.threshold_calibration",
+  "agent_core.services.report_factory -> agent_core.domain.evidence_models",
+  "agent_core.services.report_factory -> agent_core.services.evidence_timeline",
+  "agent_core.services.report_factory -> agent_core.utils.optional_deps",
+  "agent_core.services.response_cache -> agent_core.utils.operator_scope",
+  "agent_core.services.routed_chat -> agent_core.services.final_routing_policy",
+  "agent_core.services.routed_chat -> agent_core.services.llm_gateway",
+  "agent_core.services.routed_chat -> agent_core.services.provider_manager",
+  "agent_core.services.routed_chat -> agent_core.services.quota_governor",
+  "agent_core.services.routed_chat -> agent_core.services.unified_router",
+  "agent_core.services.search_engine -> agent_core.capabilities.base",
+  "agent_core.services.search_engine -> agent_core.capabilities.egress",
+  "agent_core.services.search_engine -> agent_core.capabilities.registry",
+  "agent_core.services.search_engine -> agent_core.capabilities.runner",
+  "agent_core.services.search_engine -> agent_core.capabilities.state",
+  "agent_core.services.search_engine -> agent_core.scraper.vault_gate",
+  "agent_core.services.search_engine -> agent_core.utils.security",
+  "agent_core.services.search_engine -> yetenek:sensor.search.searxng",
+  "agent_core.services.socid_enricher -> agent_core.capabilities.egress",
+  "agent_core.services.socid_enricher -> agent_core.services.osint_normalizer",
+  "agent_core.services.socid_enricher -> agent_core.utils.security",
+  "agent_core.services.speech -> agent_core.capabilities.adapters_voice",
+  "agent_core.services.speech -> agent_core.capabilities.base",
+  "agent_core.services.speech -> agent_core.capabilities.policy",
+  "agent_core.services.speech -> agent_core.capabilities.registry",
+  "agent_core.services.speech -> agent_core.capabilities.runner",
+  "agent_core.services.speech -> yetenek:voice.report.script",
+  "agent_core.services.speech -> yetenek:voice.stt.local",
+  "agent_core.services.speech -> yetenek:voice.tts.local",
+  "agent_core.services.stealth_provider -> agent_core.utils.optional_deps",
+  "agent_core.services.taste_filter -> agent_core.services.threshold_calibration",
+  "agent_core.services.tier2_evidence_adapter -> agent_core.domain.evidence_models",
+  "agent_core.services.translation -> agent_core.capabilities.egress",
+  "agent_core.services.translation -> agent_core.services.language",
+  "agent_core.services.uncertainty_engine -> agent_core.config_loader",
+  "agent_core.services.uncertainty_engine -> agent_core.services.confidence",
+  "agent_core.services.unified_router -> agent_core.services.provider_manager",
+  "agent_core.services.upstream_findings -> agent_core.domain.evidence_models",
+  "agent_core.services.upstream_findings -> agent_core.services.claim_aggregator",
+  "agent_core.services.upstream_findings -> agent_core.services.identity_context",
+  "agent_core.services.vision_analyzer -> agent_core.capabilities.egress",
+  "agent_core.services.vision_analyzer -> agent_core.services.llm_gateway",
+  "agent_core.services.vision_analyzer -> agent_core.utils.security",
+  "agent_core.shadow.shadow_executor -> agent_core.agents.mirror_truth",
+  "agent_core.shadow.shadow_executor -> agent_core.agents.pattern_interrupt",
+  "agent_core.shadow.shadow_executor -> agent_core.nlp.dark_nlp",
+  "agent_core.shadow.shadow_executor -> agent_core.psychology.dark_triad",
+  "agent_core.shadow.shadow_executor -> agent_core.services.confidence",
+  "agent_core.shadow.shadow_executor -> agent_core.services.llm_gateway",
+  "agent_core.task_executor -> agent_core.agents.authenticity_auditor",
+  "agent_core.task_executor -> agent_core.agents.autonomous_verifier",
+  "agent_core.task_executor -> agent_core.agents.cognitive_profiler",
+  "agent_core.task_executor -> agent_core.agents.depth_analyst",
+  "agent_core.task_executor -> agent_core.agents.friction_detector",
+  "agent_core.task_executor -> agent_core.agents.human_behavior",
+  "agent_core.task_executor -> agent_core.agents.interpreter_agent",
+  "agent_core.task_executor -> agent_core.agents.lilith_growth",
+  "agent_core.task_executor -> agent_core.agents.mirror_truth",
+  "agent_core.task_executor -> agent_core.agents.osint_investigator",
+  "agent_core.task_executor -> agent_core.agents.passion_mapper",
+  "agent_core.task_executor -> agent_core.agents.pattern_interrupt",
+  "agent_core.task_executor -> agent_core.agents.resonance_calculator",
+  "agent_core.task_executor -> agent_core.agents.resonance_synthesizer",
+  "agent_core.task_executor -> agent_core.capabilities.egress",
+  "agent_core.task_executor -> agent_core.capabilities.state",
+  "agent_core.task_executor -> agent_core.config_loader",
+  "agent_core.task_executor -> agent_core.domain.channel_status",
+  "agent_core.task_executor -> agent_core.domain.evidence_models",
+  "agent_core.task_executor -> agent_core.domain.memory_models",
+  "agent_core.task_executor -> agent_core.domain.responsibility",
+  "agent_core.task_executor -> agent_core.domain.task_execution_state",
+  "agent_core.task_executor -> agent_core.engines.frequency_engine",
+  "agent_core.task_executor -> agent_core.engines.pillar_orchestrator",
+  "agent_core.task_executor -> agent_core.lifecycle.ig_time",
+  "agent_core.task_executor -> agent_core.lifecycle.investigation",
+  "agent_core.task_executor -> agent_core.lifecycle.media_provenance",
+  "agent_core.task_executor -> agent_core.lifecycle.pipeline",
+  "agent_core.task_executor -> agent_core.services.agent_status_tracker",
+  "agent_core.task_executor -> agent_core.services.canonical_memory",
+  "agent_core.task_executor -> agent_core.services.change_tracker",
+  "agent_core.task_executor -> agent_core.services.claim_aggregator",
+  "agent_core.task_executor -> agent_core.services.claim_decision_gate",
+  "agent_core.task_executor -> agent_core.services.cognitive_router",
+  "agent_core.task_executor -> agent_core.services.confidence",
+  "agent_core.task_executor -> agent_core.services.cross_profiler",
+  "agent_core.task_executor -> agent_core.services.decision_engine",
+  "agent_core.task_executor -> agent_core.services.deep_profile_resolver",
+  "agent_core.task_executor -> agent_core.services.deep_url_cables",
+  "agent_core.task_executor -> agent_core.services.evidence_timeline",
+  "agent_core.task_executor -> agent_core.services.follower_audit",
+  "agent_core.task_executor -> agent_core.services.frame_consensus",
+  "agent_core.task_executor -> agent_core.services.frame_evidence",
+  "agent_core.task_executor -> agent_core.services.frame_semantics",
+  "agent_core.task_executor -> agent_core.services.hindsight_memory",
+  "agent_core.task_executor -> agent_core.services.identity_context",
+  "agent_core.task_executor -> agent_core.services.llm_gateway",
+  "agent_core.task_executor -> agent_core.services.memory_crystal",
+  "agent_core.task_executor -> agent_core.services.memory_injector",
+  "agent_core.task_executor -> agent_core.services.message_decision_context",
+  "agent_core.task_executor -> agent_core.services.neuro_signals",
+  "agent_core.task_executor -> agent_core.services.pillar_evidence_adapter",
+  "agent_core.task_executor -> agent_core.services.post_units",
+  "agent_core.task_executor -> agent_core.services.psychodynamic_depth",
+  "agent_core.task_executor -> agent_core.services.quote_guard",
+  "agent_core.task_executor -> agent_core.services.search_engine",
+  "agent_core.task_executor -> agent_core.services.tier2_evidence_adapter",
+  "agent_core.task_executor -> agent_core.services.timing_forensics",
+  "agent_core.task_executor -> agent_core.services.uncertainty_engine",
+  "agent_core.task_executor -> agent_core.services.upstream_findings",
+  "agent_core.task_executor -> agent_core.services.verdict_synthesizer",
+  "agent_core.task_executor -> agent_core.services.vision_analyzer",
+  "agent_core.task_executor -> agent_core.shadow.shadow_executor",
+  "agent_core.task_executor -> agent_core.utils.security",
+  "agent_core.task_executor -> ajan:autonomous_verifier",
+  "agent_core.task_executor -> ajan:cognitive_profiler",
+  "agent_core.task_executor -> ajan:depth_analyst",
+  "agent_core.task_executor -> ajan:friction_detector",
+  "agent_core.task_executor -> ajan:human_behavior",
+  "agent_core.task_executor -> ajan:interpreter",
+  "agent_core.task_executor -> ajan:lilith_growth",
+  "agent_core.task_executor -> ajan:mirror_truth",
+  "agent_core.task_executor -> ajan:osint_investigator",
+  "agent_core.task_executor -> ajan:passion_mapper",
+  "agent_core.task_executor -> ajan:pattern_interrupt",
+  "agent_core.task_executor -> ajan:resonance_calc",
+  "agent_core.task_executor -> ajan:resonance_synthesizer",
+  "agent_core.task_executor -> ajan:shadow_executor",
+  "agent_core.task_executor -> backend.security.task_ownership",
+  "agent_core.utils.operator_scope -> backend.security.principal",
+  "agent_core.utils.security -> agent_core.capabilities.egress",
+  "ajan:authenticity_auditor -> agent_core.agents.authenticity_auditor",
+  "ajan:autonomous_verifier -> agent_core.agents.autonomous_verifier",
+  "ajan:cognitive_profiler -> agent_core.agents.cognitive_profiler",
+  "ajan:depth_analyst -> agent_core.agents.depth_analyst",
+  "ajan:friction_detector -> agent_core.agents.friction_detector",
+  "ajan:human_behavior -> agent_core.agents.human_behavior",
+  "ajan:interpreter -> agent_core.agents.interpreter_agent",
+  "ajan:lilith_growth -> agent_core.agents.lilith_growth",
+  "ajan:mirror_truth -> agent_core.agents.mirror_truth",
+  "ajan:osint_investigator -> agent_core.agents.osint_investigator",
+  "ajan:passion_mapper -> agent_core.agents.passion_mapper",
+  "ajan:pattern_interrupt -> agent_core.agents.pattern_interrupt",
+  "ajan:resonance_calc -> agent_core.agents.resonance_calculator",
+  "ajan:resonance_synthesizer -> agent_core.agents.resonance_synthesizer",
+  "ajan:shadow_executor -> agent_core.shadow.shadow_executor",
+  "backend.api -> agent_core.aspasia.aspasia_chief",
+  "backend.api -> agent_core.aspasia.interface",
+  "backend.api -> agent_core.capabilities.base",
+  "backend.api -> agent_core.capabilities.policy",
+  "backend.api -> agent_core.capabilities.registry",
+  "backend.api -> agent_core.capabilities.runner",
+  "backend.api -> agent_core.capabilities.state",
+  "backend.api -> agent_core.chat.dialogue_manager",
+  "backend.api -> agent_core.domain.channel_status",
+  "backend.api -> agent_core.domain.task_execution_state",
+  "backend.api -> agent_core.mcp.server",
+  "backend.api -> agent_core.mcp.state_bridge",
+  "backend.api -> agent_core.mcp.tools",
+  "backend.api -> agent_core.psychology.dark_triad",
+  "backend.api -> agent_core.safety.minor_gate",
+  "backend.api -> agent_core.scraper.vault_gate",
+  "backend.api -> agent_core.services.agent_status_tracker",
+  "backend.api -> agent_core.services.browser_session",
+  "backend.api -> agent_core.services.change_tracker",
+  "backend.api -> agent_core.services.consent_ledger",
+  "backend.api -> agent_core.services.crawl_enricher",
+  "backend.api -> agent_core.services.dependency_health",
+  "backend.api -> agent_core.services.graph_builder",
+  "backend.api -> agent_core.services.holehe_scanner",
+  "backend.api -> agent_core.services.identity_context",
+  "backend.api -> agent_core.services.llm_gateway",
+  "backend.api -> agent_core.services.local_jury",
+  "backend.api -> agent_core.services.maigret_scanner",
+  "backend.api -> agent_core.services.media_forensics",
+  "backend.api -> agent_core.services.memory_crystal",
+  "backend.api -> agent_core.services.platform_registry",
+  "backend.api -> agent_core.services.routed_chat",
+  "backend.api -> agent_core.services.runtime_status",
+  "backend.api -> agent_core.services.socid_enricher",
+  "backend.api -> agent_core.services.stealth_provider",
+  "backend.api -> agent_core.services.task_lifecycle",
+  "backend.api -> agent_core.services.taste_filter",
+  "backend.api -> agent_core.services.threshold_calibration",
+  "backend.api -> agent_core.services.token_optimizer",
+  "backend.api -> agent_core.services.unified_router",
+  "backend.api -> agent_core.shadow.shadow_executor",
+  "backend.api -> agent_core.task_executor",
+  "backend.api -> agent_core.utils.security",
+  "backend.api -> agent_core.utils.vault_path",
+  "backend.api -> agent_core.version",
+  "backend.api -> backend.agent_rack",
+  "backend.api -> backend.email_dossier_service",
+  "backend.api -> backend.middleware.body_size_limit",
+  "backend.api -> backend.routes.brain_hub",
+  "backend.api -> backend.routes.commander",
+  "backend.api -> backend.routes.company",
+  "backend.api -> backend.routes.hook_studio",
+  "backend.api -> backend.routes.language",
+  "backend.api -> backend.routes.lilith",
+  "backend.api -> backend.routes.mobile_coach",
+  "backend.api -> backend.routes.preflight",
+  "backend.api -> backend.routes.public_demo",
+  "backend.api -> backend.routes.reports",
+  "backend.api -> backend.routes.speech",
+  "backend.api -> backend.routes.speech_audio",
+  "backend.api -> backend.routes.speech_state",
+  "backend.api -> backend.routes.support",
+  "backend.api -> backend.routes.tasks",
+  "backend.api -> backend.routes.telemetry",
+  "backend.api -> backend.routes.websocket",
+  "backend.api -> backend.security.principal",
+  "backend.api -> backend.security.task_access",
+  "backend.api -> backend.security.task_ownership",
+  "backend.api -> backend.services.aspasia_state",
+  "backend.api -> backend.services.browser_capability",
+  "backend.api -> backend.services.osint_dossier",
+  "backend.api -> backend.services.run_entries",
+  "backend.api -> backend.services.scrape_dispatch",
+  "backend.api -> backend.services.task_rejection",
+  "backend.api -> backend.services.vault_state",
+  "backend.api -> backend.services.web_dossier",
+  "backend.api -> backend.services.web_research",
+  "backend.api -> backend.services.x_dispatch",
+  "backend.api -> yetenek:analyzer.media.frames",
+  "backend.api -> yetenek:sensor.media.fetch",
+  "backend.api -> yetenek:verifier.jury.local",
+  "backend.checkpoint_store -> agent_core.utils.security",
+  "backend.routes.brain_hub -> agent_core.capabilities.registry",
+  "backend.routes.brain_hub -> agent_core.capabilities.runner",
+  "backend.routes.brain_hub -> agent_core.capabilities.state",
+  "backend.routes.brain_hub -> agent_core.services.graph_builder",
+  "backend.routes.brain_hub -> agent_core.utils.security",
+  "backend.routes.brain_hub -> backend.routes.lilith",
+  "backend.routes.brain_hub -> backend.security.principal",
+  "backend.routes.brain_hub -> backend.security.task_ownership",
+  "backend.routes.commander -> agent_core.capabilities.base",
+  "backend.routes.commander -> agent_core.capabilities.registry",
+  "backend.routes.commander -> agent_core.capabilities.runner",
+  "backend.routes.commander -> agent_core.capabilities.state",
+  "backend.routes.commander -> agent_core.utils.operator_scope",
+  "backend.routes.commander -> yetenek:sensor.identity.phone_probe",
+  "backend.routes.company -> agent_core.capabilities.base",
+  "backend.routes.company -> agent_core.capabilities.policy",
+  "backend.routes.company -> agent_core.capabilities.registry",
+  "backend.routes.company -> agent_core.capabilities.runner",
+  "backend.routes.company -> agent_core.services.company_recon",
+  "backend.routes.company -> yetenek:sensor.company.seo",
+  "backend.routes.hook_studio -> agent_core.services.confidence",
+  "backend.routes.hook_studio -> agent_core.services.epistemic",
+  "backend.routes.hook_studio -> agent_core.services.llm_gateway",
+  "backend.routes.hook_studio -> agent_core.services.uncertainty_engine",
+  "backend.routes.hook_studio -> backend.routes.commander",
+  "backend.routes.language -> agent_core.capabilities.base",
+  "backend.routes.language -> agent_core.capabilities.policy",
+  "backend.routes.language -> agent_core.capabilities.registry",
+  "backend.routes.language -> agent_core.capabilities.runner",
+  "backend.routes.language -> agent_core.services.language",
+  "backend.routes.language -> agent_core.services.translation",
+  "backend.routes.language -> yetenek:extractor.text.language",
+  "backend.routes.language -> yetenek:extractor.text.translate_local",
+  "backend.routes.lilith -> agent_core.agents.lilith_growth",
+  "backend.routes.lilith -> agent_core.services.llm_gateway",
+  "backend.routes.lilith -> agent_core.services.neuro_signals",
+  "backend.routes.lilith -> agent_core.shadow.shadow_executor",
+  "backend.routes.lilith -> backend.routes.hook_studio",
+  "backend.routes.mobile_coach -> agent_core.aspasia.mobile_coach",
+  "backend.routes.preflight -> agent_core.capabilities.state",
+  "backend.routes.preflight -> agent_core.services.platform_registry",
+  "backend.routes.public_demo -> agent_core.legal",
+  "backend.routes.reports -> agent_core.capabilities.base",
+  "backend.routes.reports -> agent_core.capabilities.policy",
+  "backend.routes.reports -> agent_core.capabilities.registry",
+  "backend.routes.reports -> agent_core.capabilities.runner",
+  "backend.routes.reports -> agent_core.services.report_factory",
+  "backend.routes.reports -> agent_core.utils.security",
+  "backend.routes.reports -> backend.security.task_access",
+  "backend.routes.reports -> backend.security.task_ownership",
+  "backend.routes.reports -> yetenek:renderer.report.diagram",
+  "backend.routes.reports -> yetenek:renderer.report.pdf",
+  "backend.routes.reports -> yetenek:renderer.report.video",
+  "backend.routes.speech -> agent_core.services.speech",
+  "backend.routes.speech_audio -> agent_core.capabilities.adapters_voice",
+  "backend.routes.speech_audio -> agent_core.utils.security",
+  "backend.routes.speech_state -> agent_core.capabilities.adapters_voice",
+  "backend.routes.speech_state -> agent_core.services.speech",
+  "backend.routes.speech_state -> backend.api",
+  "backend.routes.support -> agent_core.task_executor",
+  "backend.routes.support -> agent_core.utils.security",
+  "backend.routes.support -> backend.checkpoint_store",
+  "backend.routes.support -> backend.security.task_access",
+  "backend.routes.support -> backend.security.task_ownership",
+  "backend.routes.tasks -> agent_core.services.change_tracker",
+  "backend.routes.tasks -> agent_core.services.hindsight_memory",
+  "backend.routes.tasks -> agent_core.services.memory_crystal",
+  "backend.routes.tasks -> agent_core.services.response_cache",
+  "backend.routes.tasks -> agent_core.utils.security",
+  "backend.routes.tasks -> backend.security.task_access",
+  "backend.routes.tasks -> backend.security.task_ownership",
+  "backend.routes.telemetry -> agent_core.capabilities.registry",
+  "backend.routes.telemetry -> agent_core.capabilities.state",
+  "backend.routes.websocket -> agent_core.utils.security",
+  "backend.routes.websocket -> backend.security.principal",
+  "backend.security.task_access -> backend.security.task_ownership",
+  "backend.services.aspasia_state -> agent_core.aspasia.interface",
+  "backend.services.osint_dossier -> agent_core.domain.channel_status",
+  "backend.services.osint_dossier -> agent_core.services.identity_context",
+  "backend.services.osint_dossier -> agent_core.services.profile_router",
+  "backend.services.osint_dossier -> agent_core.task_executor",
+  "backend.services.osint_dossier -> backend.services.web_dossier",
+  "backend.services.run_entries -> agent_core.utils.security",
+  "backend.services.scrape_dispatch -> agent_core.task_executor",
+  "backend.services.scrape_dispatch -> backend.services.browser_capability",
+  "backend.services.web_dossier -> agent_core.domain.channel_status",
+  "backend.services.web_dossier -> agent_core.domain.content_basis",
+  "backend.services.web_research -> agent_core.capabilities.adapters_web",
+  "backend.services.web_research -> agent_core.capabilities.registry",
+  "backend.services.web_research -> agent_core.capabilities.state",
+  "backend.services.web_research -> agent_core.services.crawl_enricher",
+  "backend.services.web_research -> agent_core.services.socid_enricher",
+  "backend.services.web_research -> backend.api",
+  "backend.services.x_dispatch -> agent_core.task_executor",
+  "backend.services.x_dispatch -> backend.services.web_dossier",
+  "yetenek:analyzer.media.frames -> agent_core.capabilities.adapters_media",
+  "yetenek:analyzer.media.similarity -> agent_core.capabilities.adapters_media",
+  "yetenek:extractor.identity.socid -> agent_core.capabilities.adapters_osint",
+  "yetenek:extractor.media.transcript -> agent_core.capabilities.adapters_media",
+  "yetenek:extractor.text.language -> agent_core.capabilities.adapters_language",
+  "yetenek:extractor.text.translate_local -> agent_core.capabilities.adapters_language",
+  "yetenek:extractor.web.crawl4ai -> agent_core.capabilities.adapters_web",
+  "yetenek:extractor.web.scrapling -> agent_core.capabilities.adapters_web",
+  "yetenek:extractor.web.trafilatura -> agent_core.capabilities.adapters_web",
+  "yetenek:renderer.report.diagram -> agent_core.capabilities.adapters_report_factory",
+  "yetenek:renderer.report.pdf -> agent_core.capabilities.adapters_report_factory",
+  "yetenek:renderer.report.video -> agent_core.capabilities.adapters_report_factory",
+  "yetenek:sensor.company.harvester -> agent_core.capabilities.adapters_company",
+  "yetenek:sensor.company.people -> agent_core.capabilities.adapters_company",
+  "yetenek:sensor.company.seo -> agent_core.capabilities.adapters_company",
+  "yetenek:sensor.identity.handle_probe -> agent_core.capabilities.adapters_identity",
+  "yetenek:sensor.identity.holehe -> agent_core.capabilities.adapters_osint",
+  "yetenek:sensor.identity.maigret -> agent_core.capabilities.adapters_osint",
+  "yetenek:sensor.identity.phone_probe -> agent_core.capabilities.adapters_identity",
+  "yetenek:sensor.ig.instagrapi -> agent_core.capabilities.adapters_sensors",
+  "yetenek:sensor.media.fetch -> agent_core.capabilities.adapters_media",
+  "yetenek:sensor.search.searxng -> agent_core.capabilities.adapters_sensors",
+  "yetenek:sensor.web.agent_reach -> agent_core.capabilities.adapters_sensors",
+  "yetenek:sensor.x.twscrape -> agent_core.capabilities.adapters_sensors",
+  "yetenek:verifier.jury.local -> agent_core.capabilities.adapters_jury",
+  "yetenek:voice.report.script -> agent_core.capabilities.adapters_report",
+  "yetenek:voice.stt.local -> agent_core.capabilities.adapters_voice",
+  "yetenek:voice.tts.local -> agent_core.capabilities.adapters_voice"
+ ]
+}

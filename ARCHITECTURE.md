@@ -1,6 +1,14 @@
 # MİMARİ (koddan doğrulanmış çalışma zamanı grafiği)
 
 > Bu belge röntgen (adli analiz) sonrası gerçek mimariyi anlatır — README iddiaları değil.
+>
+> **Koda giren yeni geliştirici / ajan önce şuraya baksın:** [`docs/MIMARI_HARITA.md`](docs/MIMARI_HARITA.md)
+> — koddan **üretilen** kanıt haritası: her modül/ajan/yetenek/kapı/arayüz dosyası için
+> *nerede · kim tetikler · neyi tetikler · hangi testle kanıtlı · tek doğrulama komutu*.
+> Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · yeniden doğrula:
+> `python scripts/mimari_harita.py dogrula <ad>`. Harita bayatlarsa ya da kanıtsız parça
+> girerse CI kırmızı yanar. Bu belge "neden böyle?" sorusunu, harita "şu an tam olarak ne var?"
+> sorusunu cevaplar.
 
 ## Bileşen haritası
 

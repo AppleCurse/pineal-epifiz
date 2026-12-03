@@ -365,3 +365,36 @@ def test_server_version_comes_from_version_file():
 
     expected = pathlib.Path(mcp_server.__file__).resolve().parents[2].joinpath("VERSION")
     assert mcp_server.server_version() == expected.read_text(encoding="utf-8").strip()
+
+
+def test_python_dash_m_entrypoint_speaks_protocol_over_stdio():
+    """``python -m agent_core.mcp`` gerçek süreçte açılır, stdout'a YALNIZ
+    protokol yazar ve stdin EOF olunca temiz (0) kapanır.
+
+    Giriş noktası (``agent_core/mcp/__main__.py``) başka hiçbir testte
+    yürümüyordu; MIMARI_HARITA bu boşluğu gösterdi.
+    """
+    import pathlib
+    import subprocess
+    import sys
+
+    root = pathlib.Path(mcp_server.__file__).resolve().parents[2]
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": p.PROTOCOL_VERSION}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {"_meta": STATELESS_META}},
+    ]
+    proc = subprocess.run(
+        [sys.executable, "-m", "agent_core.mcp"],
+        input="".join(json.dumps(r) + "\n" for r in requests).encode("utf-8"),
+        capture_output=True,
+        cwd=root,
+        timeout=60,
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")[-800:]
+    lines = [json.loads(line) for line in proc.stdout.decode("utf-8").splitlines() if line.strip()]
+    # Bildirime yanıt yok: iki istek → iki yanıt, sırayla.
+    assert [m["id"] for m in lines] == [1, 2]
+    assert lines[0]["result"]["protocolVersion"] == p.PROTOCOL_VERSION
+    names = {tool["name"] for tool in lines[1]["result"]["tools"]}
+    assert STATUS_TOOL_NAME in names
