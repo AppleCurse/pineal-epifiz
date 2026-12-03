@@ -33,8 +33,10 @@
 - Harita: yetenek S3 **0/28 → 28/28**, modül S3 148 → **173**/203, bağlantı kanıtı
   674 → **703**/734 kenar. README: **3609 passed**, 327 test modülü, 857 dosya,
   `backend/api.py` 5748 satır.
-- CI'da canlı OpenRouter fiyatı yine kaydı: `deepseek/deepseek-v4-pro` $0.63389/$1.5792
-  (CI 47220273670) yeni bir TAM-EŞLEŞME durumu olarak kaydedildi (bant/oran genişlemez) + test.
+- CI'da canlı OpenRouter fiyatı yine kaydı: `deepseek/deepseek-v4-pro` dakikalar arayla
+  $0.63389/$1.5792 (CI 47220273670) ve $0.62375/$1.5086 (CI 47221703096) okundu — yeni bir
+  kotasyon ailesi (oran ~0.40-0.41). Kasım 26-28 emsali gibi tarihsel durum olarak kaydedildi:
+  rejim tavan/tabanı genişlemez, aile dışı oran yine kırmızı yanar + test.
 
 ## Unreleased — 2026-12-01 — README haritayı gösteriyor + bayat sayılar düzeltildi
 
