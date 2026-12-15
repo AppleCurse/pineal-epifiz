@@ -159,6 +159,11 @@ from backend.services.web_research import (  # noqa: F401 (yeniden ihraç, dış
     extract_handle_from_url as _extract_handle_from_url,
     run_public_web_research as _run_public_web_research,
 )
+from backend.services.alternative_authorization import (
+    consume_room_authorization,
+    grant_room_authorization,
+    pending_authorization_is_fresh,
+)
 # [API-BÖLME 3] `/api/telemetry` ucu ayrı modüle taşındı; ad + yol korunur.
 from backend.routes.telemetry import (  # noqa: E402,F401 (yeniden ihraç, dış sözleşme)
     TelemetryDeps,
@@ -2491,15 +2496,19 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                     cookie = random.choice(cookie_list)
                     broadcast_log(client_id, "INFO", "DAEMON: Rotasyondan rastgele cookie seçildi.")
                 
-        _authorized_alts = {
-            str(item.get("alternative"))
-            for item in (get_room(client_id).get("authorized_alternatives") or [])
-            if isinstance(item, dict)
-        }
+        room = get_room(client_id)
+        operator_id = str(room.get("_owner") or _get_principal() or "")
+        authorized_for_this_task = consume_room_authorization(
+            room,
+            alternative="cross_platform",
+            url=(req.url or "").strip(),
+            operator_id=operator_id,
+            task_id=task_id,
+        )
         enable_cross = (
             _flag_env("ENABLE_CROSS_PLATFORM")
             or bool(vault.get("allow_cross_platform_fallback"))
-            or bool(_authorized_alts & {"public_web_search", "cross_platform"})
+            or authorized_for_this_task
         )
         effective_type = _effective_scraper_type(req.url, req.scraper_type)
         if req.url and effective_type == "cross" and not enable_cross:
@@ -2507,6 +2516,7 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                 client_id, "WARNING",
                 f"ÇAPRAZ OSINT KAPALI: {req.url} — Çapraz platform OSINT taraması sistem ayarlarında (ENABLE_CROSS_PLATFORM) devre dışı bırakılmış.",
             )
+            _offer_alternative_authorization(client_id, req.url, task_id, "cross_platform_disabled")
             broadcast_result_error(
                 client_id, "cross_platform_disabled",
                 "Çapraz platform araması şu an kapalı. Ayarlar ekranından 'Açık kaynak ve çapraz aramaya otomatik geç' seçeneğini açarak tekrar deneyebilirsiniz.",
@@ -2519,6 +2529,7 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                     client_id, "WARNING",
                     f"PLATFORM DESTEKLENMİYOR: {req.url} — tanınmayan URL; çapraz arama (ENABLE_CROSS_PLATFORM) kapalı olduğu için analiz başlatılmadı.",
                 )
+                _offer_alternative_authorization(client_id, req.url, task_id, "unsupported_platform")
                 broadcast_result_error(
                     client_id, "unsupported_platform",
                     "Bu bağlantı doğrudan kazınamaz. Ayarlar ekranından 'Açık kaynak ve çapraz aramaya otomatik geç' seçeneğini açarak inceleme başlatabilirsiniz.",
@@ -2628,16 +2639,11 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
         # verdiyse (POST /api/scraper/authorize-alternative) bu görevde
         # `sensor.identity.handle_probe` kapısı açılır. Onay yoksa hiçbir şey
         # değişmez; env varsayılanı (KAPALI) korunur.
-        _authorized = {
-            str(item.get("alternative"))
-            for item in (get_room(client_id).get("authorized_alternatives") or [])
-            if isinstance(item, dict)
-        }
         payload["policy"] = {
             "vault_locked": not _check_vault_interlock(client_id),
             "minor_case": _minor_case_for(client_id),
             "cross_platform_authorized": bool(
-                (_authorized & {"public_web_search", "cross_platform"})
+                authorized_for_this_task
                 or vault.get("allow_cross_platform_fallback")
             ),
             # [P1 · 2026-10-16] Hız kapısı bilinmiyorsa RET eder (fail-closed).
@@ -4546,6 +4552,35 @@ class AlternativeAuthorizationPayload(BaseModel):
     approved: bool
 
 
+#: Operatöre sunulan onay seçenekleri (tek kaynak).
+ALTERNATIVE_AUTHORIZATION_OPTIONS: tuple[str, ...] = ("public_web_search", "cross_platform")
+
+
+def _offer_alternative_authorization(
+    client_id: str, url: Optional[str], task_id: Optional[str], reason: str
+) -> None:
+    """Duran görev için hedefe ve operatöre bağlı açık onay teklifi oluşturur.
+
+    Teklif tek başına dış istek başlatmaz veya yetenek kapısını açmaz.
+    """
+    target = (url or "").strip()
+    if not target:
+        return
+    room = get_room(client_id)
+    room["pending_alternative_authorization"] = {
+        "url": target,
+        "task_id": task_id,
+        "operator_id": str(room.get("_owner") or _get_principal() or ""),
+        "reason": reason,
+        "requested_at": datetime.now().astimezone().isoformat(),
+        "alternatives": list(ALTERNATIVE_AUTHORIZATION_OPTIONS),
+    }
+    broadcast_log(
+        client_id, "INFO",
+        "ONAY TEKLİFİ: açık web araştırması veya çapraz platform taraması için "
+        "operatör onayı bekleniyor (POST /api/scraper/authorize-alternative).",
+    )
+
 
 
 class BrowserClientPayload(BaseModel):
@@ -4765,14 +4800,37 @@ async def authorize_scraper_alternative(req: AlternativeAuthorizationPayload):
     if not req.approved or req.alternative not in pending["alternatives"]:
         room.pop("pending_alternative_authorization", None)
         return {"status": "declined"}
-    # Authorization is recorded; provider execution is a separate explicit
-    # route and must not fabricate an X profile from unrelated sources.
-    room["authorized_alternatives"] = room.get("authorized_alternatives", []) + [{
-        "alternative": req.alternative,
-        "url": pending["url"],
-        "authorized_at": datetime.now().isoformat(),
-    }]
+    if not pending_authorization_is_fresh(pending):
+        room.pop("pending_alternative_authorization", None)
+        return {"status": "authorization_expired"}
 
+    operator_id = str(room.get("_owner") or _get_principal() or "")
+    pending_operator = str(pending.get("operator_id") or operator_id)
+    if not operator_id or pending_operator != operator_id:
+        return JSONResponse(
+            {"status": "operator_mismatch", "error": {"code": "AUTHORIZATION_OPERATOR_MISMATCH"}},
+            status_code=403,
+        )
+
+    if req.alternative == "cross_platform":
+        granted = grant_room_authorization(
+            room,
+            alternative=req.alternative,
+            url=str(pending.get("url") or ""),
+            operator_id=operator_id,
+            source_task_id=pending.get("task_id"),
+        )
+        if not granted:
+            return {"status": "authorization_not_granted"}
+        return {
+            "status": "authorized",
+            "alternative": req.alternative,
+            "scope": "one_shot_exact_url_same_operator",
+            "expires_in_seconds": 300,
+        }
+
+    # public_web_search is executed immediately for this exact pending URL.
+    # It must not leave a reusable room-wide permission behind.
     if req.alternative == "public_web_search":
         executor = get_executor(req.client_id)
         research = await _run_public_web_research(

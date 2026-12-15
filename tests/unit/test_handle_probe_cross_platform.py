@@ -302,7 +302,10 @@ def test_mission_payload_carries_the_operator_consent(monkeypatch):
     assert "cross_platform_authorized" in source, (
         "onay kaydı görev payload'ına taşınmıyor — kapı hiç açılmaz"
     )
-    assert "authorized_alternatives" in source
+    assert "consume_room_authorization" in source
+    assert "authorized_alternatives" not in source, (
+        "görev room-wide onay listesini doğrudan okuyamaz"
+    )
 
 
 def test_capability_runs_when_the_gate_is_opened_by_consent(monkeypatch):

@@ -15,6 +15,7 @@ from agent_core.services.platform_registry import (
     classify_profile_url,
     effective_scraper_type,
 )
+from backend.services.alternative_authorization import has_room_authorization
 
 __all__ = ["PreflightPayload", "register_preflight_routes"]
 
@@ -54,15 +55,16 @@ def register_preflight_routes(
         raw_url = (req.url or "").strip()
         room = get_room(req.client_id)
         vault = room.get("vault") or {}
-        authorized_alts = {
-            str(item.get("alternative"))
-            for item in (room.get("authorized_alternatives") or [])
-            if isinstance(item, dict)
-        }
+        operator_id = str(room.get("_owner") or "")
         cross_enabled = (
             bool(flag_reader("ENABLE_CROSS_PLATFORM"))
             or bool(vault.get("allow_cross_platform_fallback"))
-            or bool(authorized_alts & {"public_web_search", "cross_platform"})
+            or has_room_authorization(
+                room,
+                alternative="cross_platform",
+                url=raw_url,
+                operator_id=operator_id,
+            )
         )
         vault_unlocked = bool(check_vault_interlock(req.client_id))
 

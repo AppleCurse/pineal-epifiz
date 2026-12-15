@@ -7,6 +7,7 @@ Kurallar:
   sonuçlar düşürülür.
 - Sağlayıcı yok -> available=False; sonuç yok -> sıfır + dürüst note.
 """
+from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
 import pytest
@@ -102,7 +103,7 @@ def test_endpoint_authorize_runs_real_research(vault_open):
         room = get_room(cid)
         room["pending_alternative_authorization"] = {
             "url": "https://x.com/alper",
-            "requested_at": "2026-08-26T00:00:00",
+            "requested_at": datetime.now(timezone.utc).isoformat(),
             "alternatives": ["public_web_search"],
         }
         executor = MagicMock()
@@ -132,3 +133,6 @@ def test_endpoint_authorize_runs_real_research(vault_open):
     saved = room.get("web_research")
     assert saved is not None and saved["matched_username"] == "alper"
     assert "pending_alternative_authorization" not in room
+    assert not room.get("authorized_alternatives"), (
+        "tek seferlik public-web araştırma kalıcı çapraz-platform yetkisi bırakamaz"
+    )
