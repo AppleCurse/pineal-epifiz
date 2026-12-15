@@ -4178,6 +4178,7 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/integration/test_faz2_multi_operator_isolation.py",
      "tests/integration/test_memory_crystal_api_faz_b.py",
      "tests/integration/test_pipeline_e2e_wiring.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
@@ -6362,6 +6363,7 @@
      "tests/integration/test_calibration_api_faz_b.py",
      "tests/integration/test_company_api_faz_d.py",
      "tests/integration/test_epistemic_and_consent_honesty.py",
+     "tests/integration/test_faz2_multi_operator_isolation.py",
      "tests/integration/test_faz3_security.py",
      "tests/integration/test_jury_api_faz_d.py",
      "tests/integration/test_language_api_faz_d.py",
@@ -6799,6 +6801,7 @@
    "kanit": {
     "S1_statik": [
      "tests/e2e/test_capability_reachability_e2e.py",
+     "tests/integration/test_faz2_multi_operator_isolation.py",
      "tests/integration/test_unified_whole_scenarios.py",
      "tests/unit/test_alleged_zombies_are_alive.py",
      "tests/unit/test_alternative_web_research.py",
@@ -6877,6 +6880,7 @@
    "kanit": {
     "S1_statik": [
      "tests/e2e/test_capability_reachability_e2e.py",
+     "tests/integration/test_faz2_multi_operator_isolation.py",
      "tests/integration/test_report_capabilities.py",
      "tests/unit/test_live_gate_repairs.py",
      "tests/unit/test_public_showcase.py",
@@ -6991,6 +6995,7 @@
     "S1_statik": [
      "tests/audit/test_auditor_round2_findings.py",
      "tests/e2e/test_cross_stack_runtime.py",
+     "tests/integration/test_faz2_multi_operator_isolation.py",
      "tests/integration/test_support_cockpit.py",
      "tests/integration/test_task_retention.py",
      "tests/unit/test_public_showcase.py",
@@ -7037,6 +7042,7 @@
     "S1_statik": [
      "tests/audit/test_auditor_round2_findings.py",
      "tests/e2e/test_cross_stack_runtime.py",
+     "tests/integration/test_faz2_multi_operator_isolation.py",
      "tests/integration/test_support_cockpit.py",
      "tests/integration/test_task_retention.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
@@ -8898,6 +8904,7 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/integration/test_faz2_multi_operator_isolation.py",
      "tests/integration/test_report_capabilities.py",
      "tests/integration/test_unified_whole_scenarios.py",
      "tests/unit/test_report_factory.py",

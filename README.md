@@ -358,7 +358,7 @@ flowchart LR
 | --- | --- | --- |
 | Yürütücü (görev orkestrası) | `agent_core/task_executor.py` | S1:40 S2:✅ S3:✅ |
 | Rota seçimi (hangi ajan koşar) | `agent_core/services/cognitive_router.py` | S1:5 S2:✅ S3:✅ |
-| MemoryCrystal (kristal hafıza) | `agent_core/services/memory_crystal.py` | S1:6 S2:✅ S3:✅ |
+| MemoryCrystal (kristal hafıza) | `agent_core/services/memory_crystal.py` | S1:7 S2:✅ S3:✅ |
 | HindsightMemory (geriye dönük hafıza) | `agent_core/services/hindsight_memory.py` | S1:4 S2:✅ S3:✅ |
 | ChangeTracker (değişim izleme) | `agent_core/services/change_tracker.py` | S1:3 S2:✅ S3:✅ |
 | Kanonik hafıza | `agent_core/services/canonical_memory.py` | S1:19 S2:✅ S3:✅ |
