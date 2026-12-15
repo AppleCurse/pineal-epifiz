@@ -2497,7 +2497,7 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                     broadcast_log(client_id, "INFO", "DAEMON: Rotasyondan rastgele cookie seçildi.")
                 
         room = get_room(client_id)
-        operator_id = str(room.get("_owner") or _get_principal() or "")
+        operator_id = _room_operator_id(room)
         authorized_for_this_task = consume_room_authorization(
             room,
             alternative="cross_platform",
@@ -4556,6 +4556,11 @@ class AlternativeAuthorizationPayload(BaseModel):
 ALTERNATIVE_AUTHORIZATION_OPTIONS: tuple[str, ...] = ("public_web_search", "cross_platform")
 
 
+def _room_operator_id(room: dict) -> str:
+    """Resolve the room's operator identity (falls back to 'anonymous' only when auth is disabled)."""
+    return str(room.get("_owner") or _get_principal() or "anonymous")
+
+
 def _offer_alternative_authorization(
     client_id: str, url: Optional[str], task_id: Optional[str], reason: str
 ) -> None:
@@ -4570,7 +4575,7 @@ def _offer_alternative_authorization(
     room["pending_alternative_authorization"] = {
         "url": target,
         "task_id": task_id,
-        "operator_id": str(room.get("_owner") or _get_principal() or ""),
+        "operator_id": _room_operator_id(room),
         "reason": reason,
         "requested_at": datetime.now().astimezone().isoformat(),
         "alternatives": list(ALTERNATIVE_AUTHORIZATION_OPTIONS),
@@ -4804,7 +4809,7 @@ async def authorize_scraper_alternative(req: AlternativeAuthorizationPayload):
         room.pop("pending_alternative_authorization", None)
         return {"status": "authorization_expired"}
 
-    operator_id = str(room.get("_owner") or _get_principal() or "")
+    operator_id = _room_operator_id(room)
     pending_operator = str(pending.get("operator_id") or operator_id)
     if not operator_id or pending_operator != operator_id:
         return JSONResponse(

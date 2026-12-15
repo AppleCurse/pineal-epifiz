@@ -265,17 +265,17 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 
 | Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |
 | --- | ---: | ---: | ---: | ---: |
-| Python modülü (agent_core + backend) | 211 | 195 | 203/203 | 148/203 |
+| Python modülü (agent_core + backend) | 212 | 196 | 204/204 | 172/204 |
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
-| Yetenek (defterde) | 28 | 28 | 28/28 | 0/28 |
+| Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
-| Tetikleme kenarı | 931 | — | — | — |
+| Tetikleme kenarı | 933 | — | — | — |
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
-Bağlantı kanıtı: ölçülen 734 bağlantının 674 tanesinde iki parça aynı testte birlikte çalıştı.
+Bağlantı kanıtı: ölçülen 736 bağlantının 701 tanesinde iki parça aynı testte birlikte çalıştı.
 
 **Katmanlar ve kim kimi tetikliyor** (oklar tetikleme yönünde, sayı = bağlantı adedi):
 
@@ -284,7 +284,7 @@ flowchart LR
   ui["Arayüz (Svelte) · 33"]
   api["API (FastAPI uçları) · 18"]
   guvenlik["HTTP güvenliği · 4"]
-  api_servis["API servisleri · 12"]
+  api_servis["API servisleri · 13"]
   orkestrasyon["Orkestrasyon · 6"]
   ajan["Ajanlar · 16"]
   motor["Deterministik motorlar · 9"]
@@ -301,7 +301,7 @@ flowchart LR
   sozlesme["Sözleşmeler (veri modelleri) · 11"]
   ui -->|40| api
   api -->|3| ajan
-  api -->|12| api_servis
+  api -->|14| api_servis
   api -->|4| aspasia
   api -->|13| guvenlik
   api -->|9| hafiza
@@ -361,7 +361,7 @@ flowchart LR
 | MemoryCrystal (kristal hafıza) | `agent_core/services/memory_crystal.py` | S1:6 S2:✅ S3:✅ |
 | HindsightMemory (geriye dönük hafıza) | `agent_core/services/hindsight_memory.py` | S1:4 S2:✅ S3:✅ |
 | ChangeTracker (değişim izleme) | `agent_core/services/change_tracker.py` | S1:3 S2:✅ S3:✅ |
-| Kanonik hafıza | `agent_core/services/canonical_memory.py` | S1:18 S2:✅ S3:✅ |
+| Kanonik hafıza | `agent_core/services/canonical_memory.py` | S1:19 S2:✅ S3:✅ |
 | PolicyKernel (yetenek kapıları) | `agent_core/capabilities/policy.py` | S1:13 S2:✅ S3:✅ |
 | MinorGate (çocuk kilidi) | `agent_core/safety/minor_gate.py` | S1:4 S2:✅ S3:✅ |
 | Vault (kasa mandalı) | `agent_core/scraper/vault_gate.py` | S1:5 S2:✅ S3:✅ |
@@ -394,7 +394,7 @@ Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle ye
 | `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-856 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+859 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
 **İlgili Belgeler:** [docs/MIMARI_HARITA.md](docs/MIMARI_HARITA.md) (koddan üretilen kanıt haritası: nerede · kim tetikler · nasıl kanıtlı) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)

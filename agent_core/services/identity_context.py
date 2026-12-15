@@ -299,6 +299,35 @@ def build_identity_context_from_results(
     }
 
 
+def _has_identity_search_provider(search_engine: Any) -> bool:
+    """Kimlik/meslek doğrulama araması için GÜVENİLİR bir sağlayıcı var mı?
+
+    Ücretli anahtarlar (Tavily/SerpAPI/Exa) ya da operatörün AÇIKÇA açıp
+    adresini verdiği SearXNG (``ENABLE_SEARXNG`` + ``SEARXNG_BASE_URL``).
+
+    [2026-12-01 · uçtan uca ölçüm] Eskiden yalnız ücretli anahtarlar
+    sayılıyordu: anahtarsız kurulumda SearXNG açık olsa bile biyografideki
+    meslek beyanı ("Oyuncu") HİÇ aranmıyordu — "beyan edilen meslek dış
+    aramayla doğrulanır" kuralı sessizce devre dışı kalıyordu
+    (``tests/e2e/test_capability_reachability_e2e.py`` yakaladı).
+    Kazıma tabanlı DuckDuckGo yedeği bilinçli olarak SAYILMAZ (davranış
+    korunur): kimlik bağlamı yalnız yapılandırılmış sağlayıcıyla kurulur.
+    """
+    if (
+        getattr(search_engine, "tavily_key", None)
+        or getattr(search_engine, "serpapi_key", None)
+        or getattr(search_engine, "exa_key", None)
+    ):
+        return True
+    searxng_enabled = getattr(search_engine, "_searxng_enabled", None)
+    if callable(searxng_enabled):
+        try:
+            return bool(searxng_enabled())
+        except Exception:
+            return False
+    return False
+
+
 async def enrich_public_identity_context(
     target_profile: dict[str, Any],
     search_engine: Any,
@@ -306,12 +335,7 @@ async def enrich_public_identity_context(
     """Run lightweight provider-backed open-web identity discovery for any public profile."""
     if not isinstance(target_profile, dict) or search_engine is None:
         return {}
-    has_provider = bool(
-        getattr(search_engine, "tavily_key", None)
-        or getattr(search_engine, "serpapi_key", None)
-        or getattr(search_engine, "exa_key", None)
-    )
-    if not has_provider:
+    if not _has_identity_search_provider(search_engine):
         return {}
 
     username = str(target_profile.get("username") or "").strip().lstrip("@")
