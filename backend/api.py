@@ -161,8 +161,8 @@ from backend.services.web_research import (  # noqa: F401 (yeniden ihraç, dış
 )
 from backend.services.alternative_authorization import (
     consume_room_authorization,
-    grant_room_authorization,
-    pending_authorization_is_fresh,
+    offer_alternative_authorization,
+    room_operator_id,
 )
 # [API-BÖLME 3] `/api/telemetry` ucu ayrı modüle taşındı; ad + yol korunur.
 from backend.routes.telemetry import (  # noqa: E402,F401 (yeniden ihraç, dış sözleşme)
@@ -843,7 +843,10 @@ from backend.security.principal import (  # noqa: F401  (geriye dönük ihracat)
 # client_id'siyle A'nın görevini listeleyip `DELETE` ile kanıtını diskten
 # kalıcı silebiliyordu. Kalıcı `task_id -> principal` kaydı bu deliği kapatır;
 # semantik oda mührüyle birebir aynıdır (kayıt yoksa ilk erişen sahiplenir).
-from backend.routes.preflight import register_preflight_routes
+from backend.routes.preflight import (
+    register_alternative_authorization_routes,
+    register_preflight_routes,
+)
 from backend.routes.reports import ReportBuildPayload, register_report_routes  # noqa: E402,F401
 from backend.routes.public_demo import register_public_routes  # noqa: E402
 from backend.routes.tasks import delete_task, get_task_detail, list_visible_tasks; from backend.routes.support import register_support_routes  # noqa: E702,E401
@@ -2497,7 +2500,7 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                     broadcast_log(client_id, "INFO", "DAEMON: Rotasyondan rastgele cookie seçildi.")
                 
         room = get_room(client_id)
-        operator_id = _room_operator_id(room)
+        operator_id = room_operator_id(room, _get_principal)
         authorized_for_this_task = consume_room_authorization(
             room,
             alternative="cross_platform",
@@ -2516,7 +2519,15 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                 client_id, "WARNING",
                 f"ÇAPRAZ OSINT KAPALI: {req.url} — Çapraz platform OSINT taraması sistem ayarlarında (ENABLE_CROSS_PLATFORM) devre dışı bırakılmış.",
             )
-            _offer_alternative_authorization(client_id, req.url, task_id, "cross_platform_disabled")
+            offer_alternative_authorization(
+                room,
+                url=req.url,
+                task_id=task_id,
+                reason="cross_platform_disabled",
+                principal_getter=_get_principal,
+                broadcast_log=broadcast_log,
+                client_id=client_id,
+            )
             broadcast_result_error(
                 client_id, "cross_platform_disabled",
                 "Çapraz platform araması şu an kapalı. Ayarlar ekranından 'Açık kaynak ve çapraz aramaya otomatik geç' seçeneğini açarak tekrar deneyebilirsiniz.",
@@ -2529,7 +2540,15 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
                     client_id, "WARNING",
                     f"PLATFORM DESTEKLENMİYOR: {req.url} — tanınmayan URL; çapraz arama (ENABLE_CROSS_PLATFORM) kapalı olduğu için analiz başlatılmadı.",
                 )
-                _offer_alternative_authorization(client_id, req.url, task_id, "unsupported_platform")
+                offer_alternative_authorization(
+                    room,
+                    url=req.url,
+                    task_id=task_id,
+                    reason="unsupported_platform",
+                    principal_getter=_get_principal,
+                    broadcast_log=broadcast_log,
+                    client_id=client_id,
+                )
                 broadcast_result_error(
                     client_id, "unsupported_platform",
                     "Bu bağlantı doğrudan kazınamaz. Ayarlar ekranından 'Açık kaynak ve çapraz aramaya otomatik geç' seçeneğini açarak inceleme başlatabilirsiniz.",
@@ -4546,47 +4565,6 @@ async def aspasia_chat(payload: AspasiaChatPayload, request: Request):
     resp = await aspasia.chat(payload.user_message, room, payload.model_override, payload.image_data)
     return resp.model_dump()
 
-class AlternativeAuthorizationPayload(BaseModel):
-    client_id: str
-    alternative: str
-    approved: bool
-
-
-#: Operatöre sunulan onay seçenekleri (tek kaynak).
-ALTERNATIVE_AUTHORIZATION_OPTIONS: tuple[str, ...] = ("public_web_search", "cross_platform")
-
-
-def _room_operator_id(room: dict) -> str:
-    """Resolve the room's operator identity (falls back to 'anonymous' only when auth is disabled)."""
-    return str(room.get("_owner") or _get_principal() or "anonymous")
-
-
-def _offer_alternative_authorization(
-    client_id: str, url: Optional[str], task_id: Optional[str], reason: str
-) -> None:
-    """Duran görev için hedefe ve operatöre bağlı açık onay teklifi oluşturur.
-
-    Teklif tek başına dış istek başlatmaz veya yetenek kapısını açmaz.
-    """
-    target = (url or "").strip()
-    if not target:
-        return
-    room = get_room(client_id)
-    room["pending_alternative_authorization"] = {
-        "url": target,
-        "task_id": task_id,
-        "operator_id": _room_operator_id(room),
-        "reason": reason,
-        "requested_at": datetime.now().astimezone().isoformat(),
-        "alternatives": list(ALTERNATIVE_AUTHORIZATION_OPTIONS),
-    }
-    broadcast_log(
-        client_id, "INFO",
-        "ONAY TEKLİFİ: açık web araştırması veya çapraz platform taraması için "
-        "operatör onayı bekleniyor (POST /api/scraper/authorize-alternative).",
-    )
-
-
 
 class BrowserClientPayload(BaseModel):
     client_id: str
@@ -4786,76 +4764,6 @@ async def api_browser_close(req: BrowserClientPayload):
     # güçlendirir. Bkz. VAULT_EGRESS_EXEMPT_ROUTES.
     room = get_room(req.client_id)
     return await _room_browser(room).close()
-
-
-@app.post("/api/scraper/authorize-alternative")
-async def authorize_scraper_alternative(req: AlternativeAuthorizationPayload):
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız).
-    if (blocked := _require_minor_clearance(req.client_id)) is not None:
-        return blocked
-    # [KASA MANDALI] `public_web_search` yetkilendirmesi dış arama tetikler;
-    # kasa kilitliyse yetki VERİLEMEZ (yetki kaydı bile kilidin arkasından
-    # dolanmak olurdu).
-    if (locked := _require_vault_open(req.client_id)) is not None:
-        return locked
-    room = get_room(req.client_id)
-    pending = room.get("pending_alternative_authorization")
-    if not pending:
-        return {"status": "no_pending_authorization"}
-    if not req.approved or req.alternative not in pending["alternatives"]:
-        room.pop("pending_alternative_authorization", None)
-        return {"status": "declined"}
-    if not pending_authorization_is_fresh(pending):
-        room.pop("pending_alternative_authorization", None)
-        return {"status": "authorization_expired"}
-
-    operator_id = _room_operator_id(room)
-    pending_operator = str(pending.get("operator_id") or operator_id)
-    if not operator_id or pending_operator != operator_id:
-        return JSONResponse(
-            {"status": "operator_mismatch", "error": {"code": "AUTHORIZATION_OPERATOR_MISMATCH"}},
-            status_code=403,
-        )
-
-    if req.alternative == "cross_platform":
-        granted = grant_room_authorization(
-            room,
-            alternative=req.alternative,
-            url=str(pending.get("url") or ""),
-            operator_id=operator_id,
-            source_task_id=pending.get("task_id"),
-        )
-        if not granted:
-            return {"status": "authorization_not_granted"}
-        return {
-            "status": "authorized",
-            "alternative": req.alternative,
-            "scope": "one_shot_exact_url_same_operator",
-            "expires_in_seconds": 300,
-        }
-
-    # public_web_search is executed immediately for this exact pending URL.
-    # It must not leave a reusable room-wide permission behind.
-    if req.alternative == "public_web_search":
-        executor = get_executor(req.client_id)
-        research = await _run_public_web_research(
-            pending["url"],
-            executor.search_engine,
-            client_id=req.client_id,
-            # [API-BÖLME 4] Kasa mandalı DI ile verilir (modül api.py'ye bağımlı olmaz).
-            vault_locked_fn=lambda cid: not _check_vault_interlock(cid),
-        )
-        room["web_research"] = research
-        room.pop("pending_alternative_authorization", None)
-        broadcast_log(
-            req.client_id, "INFO",
-            f"ALTERNATİF ARAŞTIRMA: {research['note']}",
-        )
-        return {"status": "research_completed", "alternative": req.alternative,
-                "research": research}
-
-    room.pop("pending_alternative_authorization", None)
-    return {"status": "authorized", "alternative": req.alternative}
 
 
 class IntervenePayload(BaseModel):
@@ -5742,6 +5650,18 @@ register_preflight_routes(
     get_room=get_room,
     check_vault_interlock=_check_vault_interlock,
     flag_env=_flag_env,
+)
+
+register_alternative_authorization_routes(
+    app,
+    get_room=lambda cid: get_room(cid),
+    require_minor_clearance=lambda cid: _require_minor_clearance(cid),
+    require_vault_open=lambda cid: _require_vault_open(cid),
+    get_executor=lambda cid: get_executor(cid),
+    check_vault_interlock=lambda cid: _check_vault_interlock(cid),
+    principal_getter=_get_principal,
+    broadcast_log=lambda *a, **k: broadcast_log(*a, **k),
+    run_public_web_research=_run_public_web_research,
 )
 
 # [P0 · DOĞRULAMA 2026-11-23] Token'sız vitrin: 2 örnek rapor + yasal uyarı.

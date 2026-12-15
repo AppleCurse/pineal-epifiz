@@ -6231,7 +6231,6 @@
      "POST /api/minor/case",
      "POST /api/minor/clear",
      "POST /api/override",
-     "POST /api/scraper/authorize-alternative",
      "POST /api/tasks/{task_id}/cancel",
      "POST /api/tasks/{task_id}/halt",
      "POST /api/vault",
@@ -6784,6 +6783,7 @@
    "amac": "Hedef ön-kontrol (preflight) uç noktası: ``POST /api/target/preflight``.",
    "ek": {
     "uclar": [
+     "POST /api/scraper/authorize-alternative",
      "POST /api/target/preflight"
     ]
    },
@@ -6798,12 +6798,17 @@
    ],
    "kanit": {
     "S1_statik": [
+     "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_unified_whole_scenarios.py",
-     "tests/unit/test_stage2_routes.py"
+     "tests/unit/test_alleged_zombies_are_alive.py",
+     "tests/unit/test_alternative_web_research.py",
+     "tests/unit/test_minor_gate_api.py",
+     "tests/unit/test_stage2_routes.py",
+     "tests/unit/test_vault_egress_lock.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_stage2_routes.py tests/integration/test_unified_whole_scenarios.py"
+    "dogrula": "pytest -q tests/unit/test_stage2_routes.py tests/unit/test_minor_gate_api.py tests/integration/test_unified_whole_scenarios.py"
    }
   },
   {
@@ -16686,7 +16691,7 @@
   {
    "yontem": "POST",
    "yol": "/api/scraper/authorize-alternative",
-   "modul": "backend.api",
+   "modul": "backend.routes.preflight",
    "isleyici": "authorize_scraper_alternative"
   },
   {

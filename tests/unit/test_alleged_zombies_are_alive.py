@@ -42,10 +42,13 @@ def client(monkeypatch):
 
 # ------------------------------------------- 1) authorize-alternative
 def test_authorize_alternative_answers_and_records_a_decision(client):
+    from datetime import datetime, timezone
+
     test_client, rooms = client
     room = rooms.setdefault("c_alt", {})
     room["pending_alternative_authorization"] = {
         "url": "https://x.com/hedef",
+        "requested_at": datetime.now(timezone.utc).isoformat(),
         "alternatives": ["decline"],
     }
     response = test_client.post("/api/scraper/authorize-alternative", json={

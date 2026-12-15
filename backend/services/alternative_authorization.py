@@ -11,6 +11,45 @@ from typing import Any
 
 AUTHORIZATION_TTL_SECONDS = 300
 CROSS_PLATFORM_ALTERNATIVE = "cross_platform"
+ALTERNATIVE_AUTHORIZATION_OPTIONS: tuple[str, ...] = ("public_web_search", "cross_platform")
+
+
+def room_operator_id(room: dict[str, Any], principal_getter: Any = None) -> str:
+    """Resolve the room's operator identity (falls back to 'anonymous' only when auth is disabled)."""
+    principal = principal_getter() if callable(principal_getter) else None
+    return str(room.get("_owner") or principal or "anonymous")
+
+
+def offer_alternative_authorization(
+    room: dict[str, Any],
+    *,
+    url: str | None,
+    task_id: str | None,
+    reason: str,
+    principal_getter: Any = None,
+    broadcast_log: Any = None,
+    client_id: str | None = None,
+) -> bool:
+    """Attach a target- and operator-bound approval offer to the room without granting access."""
+    target = (url or "").strip()
+    if not target:
+        return False
+    room["pending_alternative_authorization"] = {
+        "url": target,
+        "task_id": task_id,
+        "operator_id": room_operator_id(room, principal_getter),
+        "reason": reason,
+        "requested_at": datetime.now(timezone.utc).isoformat(),
+        "alternatives": list(ALTERNATIVE_AUTHORIZATION_OPTIONS),
+    }
+    if callable(broadcast_log) and client_id:
+        broadcast_log(
+            client_id,
+            "INFO",
+            "ONAY TEKLİFİ: açık web araştırması veya çapraz platform taraması için "
+            "operatör onayı bekleniyor (POST /api/scraper/authorize-alternative).",
+        )
+    return True
 
 
 def _now(value: datetime | None = None) -> datetime:
