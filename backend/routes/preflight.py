@@ -164,12 +164,14 @@ def register_alternative_authorization_routes(
     run_public_web_research: Callable[..., Any],
 ) -> None:
     """``POST /api/scraper/authorize-alternative`` rotasını kaydeder."""
+    _require_minor_clearance = require_minor_clearance
+    _require_vault_open = require_vault_open
 
     @app.post("/api/scraper/authorize-alternative")
     async def authorize_scraper_alternative(req: AlternativeAuthorizationPayload):
-        if (blocked := require_minor_clearance(req.client_id)) is not None:
+        if (blocked := _require_minor_clearance(req.client_id)) is not None:
             return blocked
-        if (locked := require_vault_open(req.client_id)) is not None:
+        if (locked := _require_vault_open(req.client_id)) is not None:
             return locked
         room = get_room(req.client_id)
         pending = room.get("pending_alternative_authorization")
