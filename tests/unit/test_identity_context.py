@@ -110,3 +110,43 @@ async def test_dossier_searches_declared_category_with_name():
         log=lambda *a: None,
     )
     assert any(q.endswith(" Oyuncu") for q in queries), queries
+
+
+class _KeylessSearch:
+    """Anahtarsız arama motoru: yalnız SearXNG bayrağı ile ayrışır."""
+
+    tavily_key = None
+    serpapi_key = None
+    exa_key = None
+
+    def __init__(self, searxng: bool):
+        self._searx = searxng
+        self.queries: list[str] = []
+
+    def _searxng_enabled(self) -> bool:
+        return self._searx
+
+    async def search(self, q, num_results=5):
+        self.queries.append(q)
+        return SimpleNamespace(available=True, results=[])
+
+
+@pytest.mark.asyncio
+async def test_keyless_searxng_still_verifies_declared_occupation():
+    """[2026-12-01] Anahtarsız kurulumda SearXNG açıksa meslek beyanı ARANIR."""
+    engine = _KeylessSearch(searxng=True)
+    ctx = await enrich_public_identity_context(
+        {"username": "ayse_oyuncu", "name": "Ayşe Yılmaz", "bio": "Kategori: Oyuncu"}, engine
+    )
+    assert any("Oyuncu" in q for q in engine.queries), engine.queries
+    assert ctx["declared_category"] == "Oyuncu"
+
+
+@pytest.mark.asyncio
+async def test_without_any_configured_provider_identity_search_stays_off():
+    """Davranış korunur: ne anahtar ne SearXNG varsa kazıma yedeğiyle aranmaz."""
+    engine = _KeylessSearch(searxng=False)
+    ctx = await enrich_public_identity_context(
+        {"username": "ayse_oyuncu", "name": "Ayşe Yılmaz", "bio": "Kategori: Oyuncu"}, engine
+    )
+    assert ctx == {} and engine.queries == []

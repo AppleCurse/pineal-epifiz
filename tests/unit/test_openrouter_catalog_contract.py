@@ -838,3 +838,39 @@ def test_pr206_deepseek_v4_flash_flips_between_two_exact_states(monkeypatch):
         failures, _warnings, unverified = run(pair)
         assert unverified is None
         assert any("deepseek/deepseek-v4-flash" in f and "NOT a measured state" in f for f in failures), failures
+
+
+def test_pr208_new_deepseek_pro_quote_family_is_recorded_without_widening_regime(monkeypatch):
+    """PR #208: v4-pro iki koşuda $0.63389/$1.5792 ve $0.62375/$1.5086 okundu.
+
+    İkisi de tam eşleşmeyle geçer; aile içindeki yeni bir kotasyon (ör.
+    $0.628/$1.54, oran 0.4078) uyarıyla kabul edilir; rejim tavan/tabanı
+    değişmez ve aile dışı bir oran (0.30) yine `STRUCTURE changed` ile düşer.
+    """
+    def run(pro_pair):
+        monkeypatch.setattr(
+            oc.urllib.request,
+            "urlopen",
+            lambda *a, **k: _Response(
+                _payload({"deepseek/deepseek-v4-pro": pro_pair, "z-ai/glm-5.2": (0.007, 5.8)})
+            ),
+        )
+        return oc.verify_live_openrouter("key")
+
+    for measured in ((0.63389, 1.5792), (0.62375, 1.5086)):
+        failures, _warnings, unverified = run(measured)
+        assert unverified is None
+        assert failures == [], (measured, failures)
+
+    failures, warnings, _ = run((0.628, 1.54))
+    assert failures == [], failures
+    assert any("deepseek/deepseek-v4-pro" in w for w in warnings), warnings
+
+    failures, _warnings, _ = run((0.45, 1.5))
+    assert any("STRUCTURE changed" in f for f in failures), failures
+
+    exact_only = oc.EXACT_ONLY_OBSERVED_OPENROUTER_STATES["deepseek/deepseek-v4-pro"]
+    historical = tuple(
+        s for s in oc.OBSERVED_OPENROUTER_STATES["deepseek/deepseek-v4-pro"] if s not in exact_only
+    )
+    assert oc.observed_price_regime(historical) == (0.2088, 0.95526, 0.4176, 1.91052)

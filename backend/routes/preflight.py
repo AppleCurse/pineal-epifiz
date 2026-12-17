@@ -9,14 +9,32 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from agent_core.services.platform_registry import (
     classify_profile_url,
     effective_scraper_type,
 )
+from backend.services.alternative_authorization import (
+    grant_room_authorization,
+    has_room_authorization,
+    pending_authorization_is_fresh,
+    room_operator_id,
+)
 
-__all__ = ["PreflightPayload", "register_preflight_routes"]
+__all__ = [
+    "AlternativeAuthorizationPayload",
+    "PreflightPayload",
+    "register_alternative_authorization_routes",
+    "register_preflight_routes",
+]
+
+
+class AlternativeAuthorizationPayload(BaseModel):
+    client_id: str = Field(default="default", max_length=128)
+    alternative: str
+    approved: bool
 
 
 class PreflightPayload(BaseModel):
@@ -54,15 +72,16 @@ def register_preflight_routes(
         raw_url = (req.url or "").strip()
         room = get_room(req.client_id)
         vault = room.get("vault") or {}
-        authorized_alts = {
-            str(item.get("alternative"))
-            for item in (room.get("authorized_alternatives") or [])
-            if isinstance(item, dict)
-        }
+        operator_id = str(room.get("_owner") or "")
         cross_enabled = (
             bool(flag_reader("ENABLE_CROSS_PLATFORM"))
             or bool(vault.get("allow_cross_platform_fallback"))
-            or bool(authorized_alts & {"public_web_search", "cross_platform"})
+            or has_room_authorization(
+                room,
+                alternative="cross_platform",
+                url=raw_url,
+                operator_id=operator_id,
+            )
         )
         vault_unlocked = bool(check_vault_interlock(req.client_id))
 
@@ -130,3 +149,90 @@ def register_preflight_routes(
             "reasons": reasons,
             "channels": channels,
         }
+
+
+def register_alternative_authorization_routes(
+    app: Any,
+    *,
+    get_room: Callable[[str], dict],
+    require_minor_clearance: Callable[[str], Any],
+    require_vault_open: Callable[[str], Any],
+    get_executor: Callable[[str], Any],
+    check_vault_interlock: Callable[[str], bool],
+    principal_getter: Callable[[], str | None],
+    broadcast_log: Callable[[str, str, str], None],
+    run_public_web_research: Callable[..., Any],
+) -> None:
+    """``POST /api/scraper/authorize-alternative`` rotasını kaydeder."""
+    _require_minor_clearance = require_minor_clearance
+    _require_vault_open = require_vault_open
+
+    @app.post("/api/scraper/authorize-alternative")
+    async def authorize_scraper_alternative(req: AlternativeAuthorizationPayload):
+        if (blocked := _require_minor_clearance(req.client_id)) is not None:
+            return blocked
+        if (locked := _require_vault_open(req.client_id)) is not None:
+            return locked
+        room = get_room(req.client_id)
+        pending = room.get("pending_alternative_authorization")
+        if not pending:
+            return {"status": "no_pending_authorization"}
+        if (
+            not req.approved
+            or req.alternative == "decline"
+            or req.alternative not in pending["alternatives"]
+        ):
+            room.pop("pending_alternative_authorization", None)
+            return {"status": "declined"}
+        if not pending_authorization_is_fresh(pending):
+            room.pop("pending_alternative_authorization", None)
+            return {"status": "authorization_expired"}
+
+        operator_id = room_operator_id(room, principal_getter)
+        pending_operator = str(pending.get("operator_id") or operator_id)
+        if not operator_id or pending_operator != operator_id:
+            return JSONResponse(
+                {"status": "operator_mismatch", "error": {"code": "AUTHORIZATION_OPERATOR_MISMATCH"}},
+                status_code=403,
+            )
+
+        if req.alternative == "cross_platform":
+            granted = grant_room_authorization(
+                room,
+                alternative=req.alternative,
+                url=str(pending.get("url") or ""),
+                operator_id=operator_id,
+                source_task_id=pending.get("task_id"),
+            )
+            if not granted:
+                return {"status": "authorization_not_granted"}
+            return {
+                "status": "authorized",
+                "alternative": req.alternative,
+                "scope": "one_shot_exact_url_same_operator",
+                "expires_in_seconds": 300,
+            }
+
+        if req.alternative == "public_web_search":
+            executor = get_executor(req.client_id)
+            research = await run_public_web_research(
+                pending["url"],
+                executor.search_engine,
+                client_id=req.client_id,
+                vault_locked_fn=lambda cid: not check_vault_interlock(cid),
+            )
+            room["web_research"] = research
+            room.pop("pending_alternative_authorization", None)
+            broadcast_log(
+                req.client_id,
+                "INFO",
+                f"ALTERNATİF ARAŞTIRMA: {research['note']}",
+            )
+            return {
+                "status": "research_completed",
+                "alternative": req.alternative,
+                "research": research,
+            }
+
+        room.pop("pending_alternative_authorization", None)
+        return {"status": "authorized", "alternative": req.alternative}
