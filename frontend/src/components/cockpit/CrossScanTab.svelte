@@ -64,7 +64,7 @@
   // 4. Telefon Numarası & Sosyal Köprü (KVKK Rızalı)
   let phoneInput = '';
   let phoneConsent = false;
-  let phoneAutoBridge = true;
+  let phoneAutoBridge = false;
   let phoneBusy = false;
   let phoneResult: any = null;
   let phoneError = '';
@@ -78,7 +78,7 @@
   function prefillFromTarget() {
     const t = (targetUrl || '').trim();
     if (!t) return;
-    if (!maigretUsername && !t.includes('@') && !t.includes('://')) {
+    if (!maigretUsername && !t.replace(/^@/, '').includes('@') && !t.includes('://')) {
       maigretUsername = t.replace(/^@/, '');
     }
     if (!holeheEmail && t.includes('@') && t.includes('.')) {
@@ -325,16 +325,17 @@
       {#if maigretResult}
         <div class="result-box">
           <div class="res-head">
-            <strong>Sonuç: {maigretResult.available ? `${(maigretResult.hits || maigretResult.found || []).length} aday eşleşme (olasılıklı)` : 'Sonuç alınamadı'}</strong>
+            <span>Taranan: {maigretResult.scanned_count ?? '—'} · Hatalı: {maigretResult.error_count ?? '—'}</span>
+            <strong>Sonuç: {maigretResult.available ? `${(maigretResult.found_sites || []).length} aday eşleşme (olasılıklı)` : 'Sonuç alınamadı'}</strong>
             <span class="pill pill-warn" data-testid="probabilistic-match-badge">Aday Eşleşme (Olasılıklı)</span>
             {#if maigretResult.reason}<span class="pill pill-warn">{reasonLabel(maigretResult.reason)}</span>{/if}
           </div>
           <p class="section-intro" style="font-size: 11.5px; margin: 4px 0 6px 0;">
             Farklı sitelerde aynı kullanıcı adının bulunması kesin aynı kişi kanıtı değildir; bağımsız doğrulama gerektiren olasılıklı aday eşleşmedir.
           </p>
-          {#if (maigretResult.hits || maigretResult.found || []).length > 0}
+          {#if (maigretResult.found_sites || []).length > 0}
             <ul class="hit-list">
-              {#each (maigretResult.hits || maigretResult.found || []).slice(0, 30) as hit}
+              {#each (maigretResult.found_sites || []).slice(0, 30) as hit}
                 <li>
                   <strong>{hit.site || hit.name || 'Site'}</strong>
                   {#if hit.url || hit.url_user}
@@ -355,8 +356,8 @@
                   saveToActiveInvestigation(
                     'Kullanıcı Adı Çapraz Tarama',
                     'cross_username',
-                    `@${maigretUsername.trim()} için ${(maigretResult.hits || maigretResult.found || []).length} olasılıklı aday platform eşleşmesi bulundu.`,
-                    hitUrls(maigretResult.hits || maigretResult.found)
+                    `@${maigretUsername.trim()} için ${(maigretResult.found_sites || []).length} olasılıklı aday platform eşleşmesi bulundu.`,
+                    hitUrls(maigretResult.found_sites)
                   )}
               >
                 <Icon name="check" size={0.85} />
@@ -374,7 +375,7 @@
         <h3><Icon name="search" size={1} /> E-posta Kayıt Taraması (Holehe)</h3>
         <span class="pill">Platform hesabı</span>
       </div>
-      <p class="section-intro">Girilen e-posta adresinin hangi platformlarda üyeliği bulunduğunu kontrol eder.</p>
+      <p class="section-intro">Girilen e-posta için bağımsız doğrulama gerektiren aday platform eşleşmelerini arar.</p>
 
       <div class="form-row">
         <label class="field-label" style="flex: 2;">
@@ -398,17 +399,18 @@
       {#if holeheResult}
         <div class="result-box">
           <div class="res-head">
-            <strong>Kayıtlı Siteler: {(holeheResult.registered || holeheResult.hits || []).length}</strong>
+            <strong>{holeheResult.available ? `Aday Eşleşmeler: ${(holeheResult.found_sites || []).length}` : 'Sonuç doğrulanamadı'}</strong>
+            <span>Taranan: {holeheResult.scanned_count ?? '—'} · Hatalı: {holeheResult.error_count ?? '—'}</span>
             {#if holeheResult.reason}<span class="pill pill-warn">{reasonLabel(holeheResult.reason)}</span>{/if}
           </div>
-          {#if (holeheResult.registered || holeheResult.hits || []).length > 0}
+          {#if (holeheResult.found_sites || []).length > 0}
             <div class="tag-cloud">
-              {#each (holeheResult.registered || holeheResult.hits || []) as site}
+              {#each (holeheResult.found_sites || []) as site}
                 <span class="pill pill-ok">{typeof site === 'string' ? site : site.domain || site.name || JSON.stringify(site)}</span>
               {/each}
             </div>
           {/if}
-          {#if (holeheResult.registered || holeheResult.hits || []).length > 0}
+          {#if (holeheResult.found_sites || []).length > 0}
             <div style="margin-top: 8px;">
               <button
                 type="button"
@@ -418,8 +420,8 @@
                   saveToActiveInvestigation(
                     'E-posta Kayıt Taraması',
                     'cross_email',
-                    `${holeheEmail.trim()} için ${(holeheResult.registered || holeheResult.hits || []).length} platform üyeliği doğrulandı.`,
-                    hitUrls(holeheResult.registered || holeheResult.hits)
+                    `${holeheEmail.trim()} için ${(holeheResult.found_sites || []).length} aday platform eşleşmesi bulundu; bağımsız doğrulama gerekir.`,
+                    hitUrls(holeheResult.found_sites)
                   )}
               >
                 <Icon name="check" size={0.85} />
@@ -441,12 +443,12 @@
 
       <label class="field-label">
         <span>Telefon Numarası</span>
-        <input type="text" class="field-input" bind:value={phoneInput} placeholder="Örn: +90 555 123 45 67" />
+        <input type="text" class="field-input" bind:value={phoneInput} on:input={() => (phoneConsent = false)} placeholder="05XX XXX XX XX" />
       </label>
 
       <label class="check-row">
         <input type="checkbox" bind:checked={phoneConsent} />
-        <span>Hedef kişiden KVKK kapsamında açık rıza alındı</span>
+        <span>Hedef kişinin 18 yaşını doldurduğunu ve kendisinden KVKK kapsamında açık rıza alındığını beyan ederim</span>
       </label>
 
       <label class="check-row">

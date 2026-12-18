@@ -166,6 +166,7 @@
   let isProbingPhone = false;
   let phoneProbeResult: any = null;
   let launchNotice: { tone: 'err' | 'warn' | 'ok'; text: string } | null = null;
+  let stopNotice: { tone: 'err' | 'warn' | 'ok'; text: string } | null = null;
   let legalNotice: any = null;
 
   // --- SOHBET & DANIŞMAN ---
@@ -260,6 +261,8 @@
   let reportBuildError = '';
 
   let showDemoModal = false;
+  let demoError = '';
+  let legalError = '';
   let demoLoading = false;
   let demoData: any = null;
   let selectedDemoReport: any = null;
@@ -538,7 +541,7 @@
   // --- ANALİZ BAŞLATMA & ACİL DURDURMA & TELEFON YOKLAMA ---
   async function launchAnalysis() {
     const url = targetUrl.trim();
-    if (!url || !isAdultDeclared) return;
+    if (!url || !isAdultDeclared || isPhoneInput(url) || get(isProcessing)) return;
 
     if (!$armEngaged) armEngaged.set(true); playRunning();
     launchNotice = null;
@@ -551,19 +554,26 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ client_id: cid, url }),
       });
-      if (preRes.ok) {
-        const pre = await preRes.json().catch(() => null);
-        if (pre && pre.eligible === false) {
-          const reasonStr = Array.isArray(pre.reasons) ? pre.reasons.join(' · ') : pre.reason || 'Hedef uygun değil';
-          launchNotice = { tone: 'err', text: `Ön-kontrol engeli: ${reasonStr}` };
-          isProcessing.set(false);
-          return;
-        }
+      if (!preRes.ok) {
+        launchNotice = { tone: 'err', text: `Ön kontrol tamamlanamadı (${preRes.status}); işlem başlatılmadı.` };
+        isProcessing.set(false);
+        return;
+      }
+      const pre = await preRes.json().catch(() => null);
+      if (!pre || typeof pre.eligible !== 'boolean') {
+        launchNotice = { tone: 'err', text: 'Ön kontrol yanıtı doğrulanamadı; işlem başlatılmadı.' };
+        isProcessing.set(false);
+        return;
+      }
+      if (!pre.eligible) {
+        const reasonStr = Array.isArray(pre.reasons) ? pre.reasons.join(' · ') : pre.reason || 'Hedef uygun değil';
+        launchNotice = { tone: 'err', text: `Ön-kontrol engeli: ${reasonStr}` };
+        isProcessing.set(false);
+        return;
       }
 
-      const rituals = (contextRituals || userRituals).trim();
-      const playlist = (contextPlaylist || userPlaylist).trim();
-      const envies = (contextEnvies || userEnvies).trim();
+      const operatorContext = { rituals: userRituals, playlist: userPlaylist, envies: userEnvies };
+      const subjectContext = { rituals: contextRituals, playlist: contextPlaylist, envies: contextEnvies };
 
       const res = await apiFetch('/api/initiate', {
         method: 'POST',
@@ -571,9 +581,10 @@
         body: JSON.stringify({
           client_id: cid,
           url,
-          rituals,
-          playlist,
-          envies,
+          // Legacy fields continue to mean operator data for older servers.
+          ...operatorContext,
+          operator_context: operatorContext,
+          subject_context: subjectContext,
           scraper_type: 'cross',
           subject_consent: isAdultDeclared,
         }),
@@ -613,23 +624,43 @@
     const cur = get(taskStatus);
     const taskId = cur?.task_id;
     const cid = encodeURIComponent(get(clientId) || 'default');
+    if (!taskId) {
+      stopNotice = { tone: 'err', text: 'Durdurma doğrulanamadı: aktif görev kimliği yok.' };
+      return;
+    }
+    stopNotice = { tone: 'warn', text: 'Durdurma isteği gönderiliyor…' };
     try {
-      if (taskId) {
-        await apiFetch(`/api/tasks/${encodeURIComponent(taskId)}/halt?client_id=${cid}`, {
-          method: 'POST',
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      let res: Response;
+      try {
+        res = await apiFetch(`/api/tasks/${encodeURIComponent(taskId)}/halt?client_id=${cid}`, {
+          method: 'POST', signal: controller.signal,
         });
+      } finally {
+        clearTimeout(timeout);
       }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.task_id !== taskId || data.status !== 'halted_user') {
+        throw new Error('Durdurma yanıtı doğrulanamadı');
+      }
+      if (get(taskStatus)?.task_id === taskId) {
+        armEngaged.set(false);
+        isProcessing.set(false);
+      }
+      stopNotice = { tone: 'ok', text: 'Görev durduruldu.' };
     } catch {
-      /* yerel durdurmayı her koşulda uygula */
-    } finally {
-      armEngaged.set(false);
-      isProcessing.set(false);
+      stopNotice = { tone: 'err', text: 'Durdurma doğrulanamadı; işlem devam ediyor olabilir.' };
     }
   }
 
   async function probePhoneAction() {
     const phone = targetUrl.trim();
-    if (!phone || !phoneConsentGiven || isProbingPhone) return;
+    if (!phone || isProbingPhone) return;
+    if (!phoneConsentGiven) {
+      launchNotice = { tone: 'err', text: 'Telefon sorgusu için açık rıza beyanı gereklidir.' };
+      return;
+    }
     isProbingPhone = true;
     launchNotice = null;
     try {
@@ -639,7 +670,7 @@
         body: JSON.stringify({
           client_id: get(clientId) || 'default',
           phone,
-          auto_bridge_social: true,
+          auto_bridge_social: false,
           subject_consent: phoneConsentGiven,
         }),
       });
@@ -938,12 +969,15 @@
   // --- ÖRNEK VİTRİN & YASAL BİLDİRİM ---
   async function loadPublicShowcase() {
     demoLoading = true;
+    demoData = null;
+    demoError = '';
     selectedDemoReport = null;
     try {
       const res = await apiFetch('/api/public/demo-reports');
-      if (res.ok) demoData = await res.json();
-    } catch {
-      /* sessizce geç */
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      demoData = await res.json();
+    } catch (error) {
+      demoError = `Örnekler yüklenemedi (${error instanceof Error ? error.message : 'bağlantı hatası'}). Tekrar deneyin.`;
     } finally {
       demoLoading = false;
     }
@@ -951,20 +985,26 @@
 
   async function loadDemoReport(id: string) {
     if (!id) return;
+    demoError = '';
+    selectedDemoReport = null;
     try {
       const res = await apiFetch(`/api/public/demo-reports/${encodeURIComponent(id)}`);
-      if (res.ok) selectedDemoReport = await res.json();
-    } catch {
-      /* sessizce geç */
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      selectedDemoReport = await res.json();
+    } catch (error) {
+      demoError = `Örnek rapor yüklenemedi (${error instanceof Error ? error.message : 'bağlantı hatası'}). Tekrar deneyin.`;
     }
   }
 
   async function loadLegalNotice() {
+    legalError = '';
+    legalNotice = null;
     try {
       const res = await apiFetch('/api/public/notice');
-      if (res.ok) legalNotice = await res.json();
-    } catch {
-      /* sessizce geç */
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      legalNotice = await res.json();
+    } catch (error) {
+      legalError = `Yasal bildirim yüklenemedi (${error instanceof Error ? error.message : 'bağlantı hatası'}). Tekrar deneyin.`;
     }
   }
 
@@ -1017,6 +1057,10 @@
     onOpenDemo={openDemoModal}
   />
 
+  {#if stopNotice}
+    <div class="alert-banner {stopNotice.tone}" role="alert">{stopNotice.text}</div>
+  {/if}
+
   <div class="cockpit-workspace">
     <CockpitSidebar onOpenTerms={openTermsModal} />
 
@@ -1032,9 +1076,9 @@
           bind:contextRituals
           bind:contextPlaylist
           bind:contextEnvies
-          {userRituals}
-          {userPlaylist}
-          {userEnvies}
+          bind:userRituals
+          bind:userPlaylist
+          bind:userEnvies
           bind:phoneConsentGiven
           {isProbingPhone}
           {phoneProbeResult}
@@ -1179,6 +1223,10 @@
   <DemoAndTermsModal
     {showDemoModal}
     {demoLoading}
+    {demoError}
+    {legalError}
+    onRetryDemo={loadPublicShowcase}
+    onRetryLegal={loadLegalNotice}
     {demoData}
     {selectedDemoReport}
     {showTermsModal}

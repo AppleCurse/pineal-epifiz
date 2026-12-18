@@ -51,7 +51,7 @@ function installFetch(route: (path: string, init: RequestInit) => Response | und
     const method = String(init.method || 'GET').toUpperCase();
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
     calls.push({ path, method, body });
-    return route(path, init) ?? jsonResponse({});
+    return route(path, init) ?? (path === '/api/target/preflight' ? jsonResponse({ eligible: true }) : jsonResponse({}));
   }) as unknown as typeof fetch;
   return calls;
 }
@@ -648,7 +648,7 @@ describe('Modern modular cockpit', () => {
       if (path === '/api/experimental/maigret/scan' && init?.method === 'POST') {
         return jsonResponse({
           available: true,
-          hits: [{ site: 'GitHub', url: 'https://github.com/ada_ornek' }],
+          found_sites: [{ site: 'GitHub', url: 'https://github.com/ada_ornek' }],
         });
       }
       if (path === '/api/lilith/strategy' && init?.method === 'POST') {
@@ -827,7 +827,7 @@ describe('Modern modular cockpit', () => {
     // Medya ekranı: kesin teknik ölçüm ile görsel yorum kutusu ayrıdır
     const mediaTab = container.querySelector<HTMLButtonElement>('button[data-tab="media"]');
     await fireEvent.click(mediaTab!);
-    const mediaInput = await screen.findByPlaceholderText(/video\.mp4/i);
+    const mediaInput = await screen.findByPlaceholderText(/sunucunun erişebildiği adres/i);
     await fireEvent.input(mediaInput, { target: { value: '/tmp/sample.mp4' } });
     await fireEvent.click(screen.getByRole('button', { name: /Medyayı İncele/i }));
     expect((await screen.findByTestId('media-technical-measurements')).textContent).toContain('Kare parlaklık ortalaması');
