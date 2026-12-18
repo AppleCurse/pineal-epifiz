@@ -267,4 +267,45 @@ describe('Phase 0 regression: real API contracts', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/api/commander/phone-probe'))).toBe(false);
   });
 
+
+  it('retries the failed selected demo report rather than the showcase list', async () => {
+    let reportCalls = 0;
+    let listCalls = 0;
+    globalThis.fetch = vi.fn(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/api/public/demo-reports')) {
+        listCalls++;
+        return json({ reports: [{ id: 'demo', title: 'Örnek test raporu' }] });
+      }
+      if (url.endsWith('/api/public/demo-reports/demo')) {
+        reportCalls++;
+        return reportCalls === 1 ? json({}, 503) : json({ id: 'demo', title: 'Yüklenen rapor' });
+      }
+      return json({});
+    }) as typeof fetch;
+    render(UnifiedPinealCockpit);
+    await fireEvent.click(screen.getByTestId('open-demo-btn'));
+    await fireEvent.click(await screen.findByText('Örnek test raporu'));
+    await screen.findByText(/Örnek rapor yüklenemedi.*503/);
+    await fireEvent.click(screen.getByRole('button', { name: 'Tekrar Dene' }));
+    expect((await screen.findByTestId('demo-report-card')).textContent).toContain('Yüklenen rapor');
+    expect(reportCalls).toBe(2);
+    expect(listCalls).toBe(1);
+  });
+
+  it('reports legal notice failure and retries successfully', async () => {
+    let fail = true;
+    globalThis.fetch = vi.fn(async (input) => {
+      if (String(input).endsWith('/api/public/notice')) return fail ? json({}, 503) : json({ headline: 'Güncel yasal bildirim' });
+      return json({});
+    }) as typeof fetch;
+    render(UnifiedPinealCockpit);
+    await fireEvent.click(screen.getByTestId('open-terms-btn'));
+    await screen.findByText(/Yasal bildirim yüklenemedi.*503/);
+    fail = false;
+    await fireEvent.click(screen.getByRole('button', { name: 'Tekrar Dene' }));
+    await screen.findAllByText('Güncel yasal bildirim');
+    expect(screen.queryByText(/Yasal bildirim yüklenemedi/)).toBeNull();
+  });
+
 });

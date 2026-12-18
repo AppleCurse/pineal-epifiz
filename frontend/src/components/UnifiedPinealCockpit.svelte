@@ -262,6 +262,7 @@
 
   let showDemoModal = false;
   let demoError = '';
+  let failedDemoReportId = '';
   let legalError = '';
   let demoLoading = false;
   let demoData: any = null;
@@ -970,6 +971,7 @@
   async function loadPublicShowcase() {
     demoLoading = true;
     demoData = null;
+    failedDemoReportId = '';
     demoError = '';
     selectedDemoReport = null;
     try {
@@ -985,12 +987,14 @@
 
   async function loadDemoReport(id: string) {
     if (!id) return;
+    failedDemoReportId = id;
     demoError = '';
     selectedDemoReport = null;
     try {
       const res = await apiFetch(`/api/public/demo-reports/${encodeURIComponent(id)}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       selectedDemoReport = await res.json();
+      failedDemoReportId = '';
     } catch (error) {
       demoError = `Örnek rapor yüklenemedi (${error instanceof Error ? error.message : 'bağlantı hatası'}). Tekrar deneyin.`;
     }
@@ -1225,7 +1229,7 @@
     {demoLoading}
     {demoError}
     {legalError}
-    onRetryDemo={loadPublicShowcase}
+    onRetryDemo={() => failedDemoReportId ? loadDemoReport(failedDemoReportId) : loadPublicShowcase()}
     onRetryLegal={loadLegalNotice}
     {demoData}
     {selectedDemoReport}
