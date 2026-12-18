@@ -225,4 +225,46 @@ describe('Phase 0 regression: real API contracts', () => {
     expect(get(isProcessing)).toBe(false);
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/api/initiate'))).toBe(false);
   });
+
+  it('blocks initiation on preflight network failure', async () => {
+    const calls: string[] = [];
+    globalThis.fetch = vi.fn(async (input) => {
+      const url = String(input); calls.push(url);
+      if (url.endsWith('/api/target/preflight')) throw new TypeError('network');
+      return json({});
+    }) as typeof fetch;
+    render(UnifiedPinealCockpit);
+    await fireEvent.input(screen.getByPlaceholderText(/Hedef Profil URL/i), { target: { value: '@example' } });
+    await fireEvent.click(screen.getByLabelText(/18\+ Reşit & KVKK Açık Rıza Beyanı/i));
+    await fireEvent.click(screen.getByRole('button', { name: /ANALİZİ BAŞLAT/i }));
+    await screen.findByText(/Sunucuyla bağlantı kurulamadı/);
+    expect(calls.some((url) => url.endsWith('/api/initiate'))).toBe(false);
+    expect(get(isProcessing)).toBe(false);
+  });
+
+  it('shows a failed halt outside the home tab', async () => {
+    globalThis.fetch = vi.fn(async (input) => String(input).includes('/halt?') ? json({}, 503) : json({})) as typeof fetch;
+    taskStatus.set({ task_id: 'test-task', status: 'processing' });
+    isProcessing.set(true);
+    activeTab.set('cross');
+    render(UnifiedPinealCockpit);
+    await fireEvent.click(screen.getByRole('button', { name: /ACİL DUR/i }));
+    await screen.findByText(/Durdurma doğrulanamadı; işlem devam ediyor olabilir/);
+    expect(get(isProcessing)).toBe(true);
+  });
+
+  it('clears phone consent when the target changes', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL) => json({}));
+    globalThis.fetch = fetchMock as typeof fetch;
+    render(UnifiedPinealCockpit);
+    const input = screen.getByPlaceholderText(/Hedef Profil URL/i);
+    await fireEvent.input(input, { target: { value: '+905551112233' } });
+    await fireEvent.click(screen.getByLabelText(/Bu telefon numarasının sahibinin 18 yaşını/));
+    await fireEvent.input(input, { target: { value: '+905551112234' } });
+    expect((screen.getByLabelText(/Bu telefon numarasının sahibinin 18 yaşını/) as HTMLInputElement).checked).toBe(false);
+    await fireEvent.keyDown(input, { key: 'Enter' });
+    await screen.findByText(/Telefon sorgusu için açık rıza beyanı gereklidir/);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/api/commander/phone-probe'))).toBe(false);
+  });
+
 });
