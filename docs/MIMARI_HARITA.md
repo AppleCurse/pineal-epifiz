@@ -32,7 +32,7 @@ Kartını görmek için: `python scripts/mimari_harita.py nerede <ad>`.
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
-| Tetikleme kenarı | 933 | — | — | — |
+| Tetikleme kenarı | 934 | — | — | — |
 
 Bağlantı kanıtı: ölçülebilen **736** kenarın **701** tanesinin iki ucu aynı testte birlikte yürüdü.
 
@@ -607,9 +607,9 @@ _Alan servisleri (kanıt, kimlik, medya, rapor…)._
 | `upstream_findings`<br>`agent_core/services/upstream_findings.py` | Type-gated upstream findings & verified identity context for agent prompts. | `authenticity_auditor`, `depth_analyst`, `human_behavior`, `mirror_truth`, +4 | `claim_aggregator`, `identity_context` | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_claim_aggregator.py tests/unit/test_upstream_verification_channel.py tests/unit/test_p0_repairs.py` |
 | `verdict_synthesizer`<br>`agent_core/services/verdict_synthesizer.py` | Deterministik Kanıt Özeti ve Kalibre Sentez Belgesi (verdict digest) — [FIX #4 + P0/P2] | `aspasia_chief`, `task_executor` | — | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_verdict_synthesizer_epistemic.py tests/unit/test_goose_faz1_5_deep_hardening.py tests/unit/test_p0_repairs.py` |
 | `vision_analyzer`<br>`agent_core/services/vision_analyzer.py` | Görsel kanıt analizcisi — çoklu modlu (vision) inceleme, doğrulamalı indirme. | `task_executor` | `egress`, `llm_gateway`, `security` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_vision_analyzer.py tests/unit/test_vision_analyzer_gate.py tests/e2e/test_smoke.py` |
-| `operator_scope`<br>`agent_core/utils/operator_scope.py` | Operatör kapsam yardımcısı — paylaşımlı hafıza ve önbelleği operatöre göre ayırır. | `change_tracker`, `hindsight_memory`, `memory_crystal`, `memory_injector`, +2 | `principal` | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py` |
+| `operator_scope`<br>`agent_core/utils/operator_scope.py` | Operatör kapsam yardımcısı — paylaşımlı hafıza ve önbelleği operatöre göre ayırır. | `change_tracker`, `hindsight_memory`, `memory_crystal`, `memory_injector`, +3 | `principal` | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py` |
 | `optional_deps`<br>`agent_core/utils/optional_deps.py` | İsteğe bağlı bağımlılık yoklaması — TEK KAYNAK. | `adapters_osint`, `crawl_enricher`, `report_factory`, `stealth_provider` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_optional_deps_probe.py tests/unit/test_uyandir.py tests/e2e/test_smoke.py` |
-| `security`<br>`agent_core/utils/security.py` | Shared production security primitives. | `human_behavior`, `aspasia_chief`, `adapters_sensors`, `adapters_web`, +17 | `egress` | S1:11 S2:✅ S3:✅ | `pytest -q tests/unit/test_security_hardening.py tests/unit/test_security_isolation.py tests/e2e/test_smoke.py` |
+| `security`<br>`agent_core/utils/security.py` | Shared production security primitives. | `human_behavior`, `aspasia_chief`, `adapters_sensors`, `adapters_web`, +17 | `egress`, `operator_scope` | S1:11 S2:✅ S3:✅ | `pytest -q tests/unit/test_security_hardening.py tests/unit/test_security_isolation.py tests/e2e/test_smoke.py` |
 | `vault_path`<br>`agent_core/utils/vault_path.py` | Kasa dosyası yolunun TEK çözüm kuralı (P1-33). | `vault_gate`, `api` | — | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/unit/test_retina_faz_a.py tests/e2e/test_capability_reachability_e2e.py` |
 | `version`<br>`agent_core/version.py` | Depo sürümünün TEK KAYNAĞI: kök dizindeki ``VERSION`` dosyası. | `server`, `api` | — | S1:1 S2:✅ S3:— | `pytest -q tests/unit/test_version_identity.py tests/unit/test_mcp_server.py tests/integration/test_mcp_api_status_faz_d.py` |
 | `agent_worker`<br>`agent_core/workers/agent_worker.py` | PINEAL-HERETIC — Ajan Yuvası CANLILIK İŞARETÇİSİ (liveness beacon). | `agent_rack` | `egress`, `redis_bus` | S1:3 S2:✅ S3:— | `pytest -q tests/unit/test_agent_worker.py tests/unit/test_task_lifecycle.py` |
