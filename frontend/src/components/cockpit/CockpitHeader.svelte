@@ -21,19 +21,16 @@
   export let onOpenHistory: () => void = () => {};
   export let onOpenDemo: () => void = () => {};
 
-  $: systemTone =
-    $uplinkState !== 'ONLINE' || $health?.status === 'unreachable'
-      ? 'danger'
-      : $health?.status === 'ready'
-        ? 'ok'
-        : 'warn';
+  $: systemTone = $health?.status === 'ready' ? 'ok'
+    : $health?.status === 'unreachable' ? 'danger' : 'warn';
 
-  $: systemLabel =
-    $uplinkState !== 'ONLINE' || $health?.status === 'unreachable'
-      ? 'Bağlantı Yok'
-      : $health?.status === 'ready'
-        ? 'Sistem Hazır'
-        : 'Eksik Parça Var';
+  $: systemLabel = $health?.status === 'auth_required' ? 'Erişim Anahtarı Gerekli'
+    : $health?.status === 'forbidden' ? 'Erişim Yetkisi Yok'
+    : $health?.status === 'server_error' ? 'Sunucu Hatası'
+    : $health?.status === 'unreachable' ? 'Bağlantı Yok'
+    : $health?.status === 'ready' && $uplinkState === 'ONLINE' ? 'Sistem Hazır'
+    : $health?.status === 'ready' ? 'Canlı Akış Bağlı Değil'
+    : 'Durum Kontrol Ediliyor';
 
   $: vaultButtonText = $apiAuthRequired
     ? 'Erişim Anahtarı Gir'
@@ -152,7 +149,7 @@
       class="btn btn-sm vault-btn"
       class:btn-primary={vaultKnown && !$vaultLocked && !$apiAuthRequired}
       class:btn-secondary={$apiAuthRequired || !vaultKnown || $vaultLocked}
-      on:click={onToggleVault}
+      on:click={() => $apiAuthRequired ? onOpenSettings() : onToggleVault()}
       disabled={vaultBusy}
       title={$apiAuthRequired
         ? 'Önce erişim anahtarı girmek için Ayarları açar'

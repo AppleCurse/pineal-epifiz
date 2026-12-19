@@ -285,7 +285,7 @@
           type="text"
           class="field-input"
           bind:value={mediaSource}
-          placeholder="Örn: https://... veya C:\video.mp4"
+          placeholder="Örn: https://... (sunucunun erişebildiği adres)"
         />
       </label>
 

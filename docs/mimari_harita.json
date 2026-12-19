@@ -6410,6 +6410,7 @@
      "tests/unit/test_mobile_coach_bridge.py",
      "tests/unit/test_no_placeholder_user_and_verifier_contract.py",
      "tests/unit/test_no_secret_leak.py",
+     "tests/unit/test_phase_zero_context_contract.py",
      "tests/unit/test_pillar_transport_contract.py",
      "tests/unit/test_public_showcase.py",
      "tests/unit/test_readme_claims.py",
@@ -7522,6 +7523,7 @@
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
      "frontend/src/__tests__/neural-telemetry-board.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -7651,6 +7653,7 @@
    "kanit": {
     "S1_statik": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -7659,7 +7662,7 @@
     ],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -7671,6 +7674,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -7691,7 +7695,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -7703,6 +7707,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -7722,7 +7727,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -7731,16 +7736,7 @@
    "katman": "ui",
    "dosya": "frontend/src/components/cockpit/CockpitHeader.svelte",
    "amac": "",
-   "ek": {
-    "dolayli_kanit": [
-     "frontend/src/__tests__/modern-cockpit.test.ts",
-     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
-     "tests/e2e/test_cross_stack_runtime.py",
-     "tests/unit/test_frontend_agent_model_contract.py",
-     "tests/unit/test_status_source_honesty.py",
-     "tests/unit/test_wiring_guard.py"
-    ]
-   },
+   "ek": {},
    "tetikleyenler": [
     "frontend/src/components/UnifiedPinealCockpit.svelte"
    ],
@@ -7752,10 +7748,12 @@
     "frontend/src/store.ts"
    ],
    "kanit": {
-    "S1_statik": [],
+    "S1_statik": [
+     "frontend/src/__tests__/phase-zero-regression.test.ts"
+    ],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run phase-zero-regression.test.ts"
    }
   },
   {
@@ -7767,6 +7765,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -7786,7 +7785,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -7798,6 +7797,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -7818,7 +7818,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -7827,16 +7827,7 @@
    "katman": "ui",
    "dosya": "frontend/src/components/cockpit/CrossScanTab.svelte",
    "amac": "Durum Şeridi",
-   "ek": {
-    "dolayli_kanit": [
-     "frontend/src/__tests__/modern-cockpit.test.ts",
-     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
-     "tests/e2e/test_cross_stack_runtime.py",
-     "tests/unit/test_frontend_agent_model_contract.py",
-     "tests/unit/test_status_source_honesty.py",
-     "tests/unit/test_wiring_guard.py"
-    ]
-   },
+   "ek": {},
    "tetikleyenler": [
     "frontend/src/components/UnifiedPinealCockpit.svelte"
    ],
@@ -7850,10 +7841,12 @@
     "frontend/src/store.ts"
    ],
    "kanit": {
-    "S1_statik": [],
+    "S1_statik": [
+     "frontend/src/__tests__/phase-zero-regression.test.ts"
+    ],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run phase-zero-regression.test.ts"
    }
   },
   {
@@ -7865,6 +7858,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -7882,7 +7876,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -7894,6 +7888,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -7914,7 +7909,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -7926,6 +7921,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -7948,7 +7944,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -7960,6 +7956,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -7979,7 +7976,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -7991,6 +7988,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -8011,7 +8009,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8023,6 +8021,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -8044,7 +8043,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8056,6 +8055,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -8079,7 +8079,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8091,6 +8091,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -8108,7 +8109,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8120,6 +8121,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -8144,7 +8146,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8179,6 +8181,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/support-resolution.test.ts",
      "frontend/src/__tests__/task-evidence.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
@@ -8197,7 +8200,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts support-resolution.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8209,6 +8212,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -8229,7 +8233,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8242,6 +8246,7 @@
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
      "frontend/src/__tests__/neural-telemetry-board.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -8274,6 +8279,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -8290,7 +8296,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8322,6 +8328,7 @@
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",
      "tests/e2e/test_cross_stack_runtime.py",
      "tests/unit/test_frontend_agent_model_contract.py",
@@ -8338,7 +8345,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8370,16 +8377,7 @@
    "katman": "ui",
    "dosya": "frontend/src/lib/telemetry.ts",
    "amac": "============================================================",
-   "ek": {
-    "dolayli_kanit": [
-     "frontend/src/__tests__/modern-cockpit.test.ts",
-     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
-     "tests/e2e/test_cross_stack_runtime.py",
-     "tests/unit/test_frontend_agent_model_contract.py",
-     "tests/unit/test_status_source_honesty.py",
-     "tests/unit/test_wiring_guard.py"
-    ]
-   },
+   "ek": {},
    "tetikleyenler": [
     "frontend/src/App.svelte",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
@@ -8391,10 +8389,12 @@
     "frontend/src/store.ts"
    ],
    "kanit": {
-    "S1_statik": [],
+    "S1_statik": [
+     "frontend/src/__tests__/phase-zero-regression.test.ts"
+    ],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts unified-cockpit.contract.test.ts"
+    "dogrula": "cd frontend && npx vitest run phase-zero-regression.test.ts"
    }
   },
   {
@@ -8414,11 +8414,12 @@
    "tetikledikleri": [],
    "kanit": {
     "S1_statik": [
-     "frontend/src/__tests__/modern-cockpit.test.ts"
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts"
     ],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts"
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8500,6 +8501,7 @@
    "kanit": {
     "S1_statik": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/support-resolution.test.ts",
      "frontend/src/__tests__/task-evidence.test.ts",
      "frontend/src/__tests__/unified-cockpit.contract.test.ts",

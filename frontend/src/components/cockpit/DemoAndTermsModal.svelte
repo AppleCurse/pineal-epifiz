@@ -3,6 +3,10 @@
 
   export let showDemoModal: boolean = false;
   export let demoLoading: boolean = false;
+  export let demoError: string = '';
+  export let legalError: string = '';
+  export let onRetryDemo: () => void = () => {};
+  export let onRetryLegal: () => void = () => {};
   export let demoData: any = null;
   export let selectedDemoReport: any = null;
   export let showTermsModal: boolean = false;
@@ -59,6 +63,7 @@
       </header>
 
       <div class="modal-body">
+        {#if demoError}<div role="alert">{demoError} <button type="button" on:click={onRetryDemo}>Tekrar Dene</button></div>{/if}
         {#if demoLoading}
           <div class="empty-state">Örnek vitrin yükleniyor...</div>
         {:else if demoData}
@@ -169,7 +174,7 @@
               {/if}
             </div>
           {/if}
-        {:else}
+        {:else if !demoError}
           <div class="empty-state">Gösterilecek örnek kayıt bulunamadı.</div>
         {/if}
       </div>
@@ -195,6 +200,7 @@
       </header>
 
       <div class="modal-body">
+        {#if legalError}<div role="alert">{legalError} <button type="button" on:click={onRetryLegal}>Tekrar Dene</button></div>{/if}
         {#if legalNotice}
           <div class="terms-stack">
             {#if legalNotice.headline}
@@ -225,7 +231,7 @@
               </div>
             {/if}
           </div>
-        {:else}
+        {:else if !legalError}
           <div class="empty-state">Yasal bildirim metni sunucudan alınamadı; yine de analiz için açık rıza ve 18+ beyanı gereklidir.</div>
         {/if}
       </div>

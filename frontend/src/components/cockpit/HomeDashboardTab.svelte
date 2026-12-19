@@ -608,8 +608,9 @@
           type="text"
           class="target-main-input"
           bind:value={targetUrl}
-          placeholder="Hedef Profil URL, @kullanıcı veya Telefon (örn: (552) 956-87-63)..."
+          placeholder="Hedef Profil URL, @kullanıcı veya Telefon (05XX XXX XX XX)..."
           disabled={$isProcessing || isProbingPhone}
+          on:input={() => { isAdultDeclared = false; phoneConsentGiven = false; }}
           on:keydown={(e) => {
             if (e.key === 'Enter') {
               if (isPhoneInput(targetUrl)) probePhoneAction();
@@ -621,6 +622,7 @@
     </div>
 
     <div class="launch-controls-row">
+      {#if !isPhoneInput(targetUrl)}
       <label class="adult-consent-badge" title="Hedef kişinin 18 yaşından büyük (reşit) ve KVKK kapsamında işlenebilir olduğu beyanı">
         <input type="checkbox" bind:checked={isAdultDeclared} />
         <span>18+ Reşit &amp; KVKK Açık Rıza Beyanı</span>
@@ -636,6 +638,7 @@
         <span>{$isProcessing ? 'ANALİZ EDİLİYOR...' : 'ANALİZİ BAŞLAT'}</span>
       </button>
 
+      {/if}
       <button
         type="button"
         class="btn btn-secondary"
@@ -699,7 +702,7 @@
       <div class="phone-action-strip">
         <label class="consent-check-label">
           <input type="checkbox" bind:checked={phoneConsentGiven} />
-          <span>AÇIK RIZA ALINDI — Bu telefon numarasının sahibinden KVKK kapsamında açık rıza alındığını beyan ederim</span>
+          <span>AÇIK RIZA ALINDI — Bu telefon numarasının sahibinin 18 yaşını doldurduğunu ve kendisinden KVKK kapsamında açık rıza alındığını beyan ederim</span>
         </label>
         <button
           type="button"
@@ -841,7 +844,7 @@
                 ? 'Dinliyor'
                 : $speechState === 'denied'
                   ? 'Ses Motoru Yok'
-                  : 'Sohbet Hazır'}
+                  : 'Sohbet durumu bilinmiyor'}
           </span>
         </div>
 

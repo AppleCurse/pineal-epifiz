@@ -2382,6 +2382,15 @@ async def websocket_endpoint(websocket: WebSocket, client_id: str):
     )
 
 
+class InvestigationContext(BaseModel):
+    """Operator-supplied context, not a verified observation about the subject."""
+
+    rituals: str = Field(default="", max_length=32_000)
+    playlist: str = Field(default="", max_length=32_000)
+    envies: str = Field(default="", max_length=32_000)
+    model_config = ConfigDict(extra="forbid")
+
+
 class InitiatePayload(BaseModel):
     # [AUDIT 2026-09-11 P2] Public /api/initiate gövdesi sınırsız string
     # kabul ediyordu (OpenAI ucu 1 MiB + alan limitliyken burası değildi).
@@ -2393,6 +2402,10 @@ class InitiatePayload(BaseModel):
     rituals: str = Field(default="", max_length=32_000)
     playlist: str = Field(default="", max_length=32_000)
     envies: str = Field(default="", max_length=32_000)
+    # New clients separate the operator's own data from unverified subject notes.
+    # None preserves the legacy top-level operator fields for older clients.
+    operator_context: Optional[InvestigationContext] = None
+    subject_context: Optional[InvestigationContext] = None
     scraper_type: str = Field(default="instagram", max_length=64)
     # ASPASIA TRUE CHIEF LAYER: kullanicinin AMACI (goal id'leri) görev
     # verisiyle birlikte tasinir — ama AJAN SECIMI degil; sozlesme tek
@@ -2467,9 +2480,12 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
         # [009] Kullanıcı göndermediyse ASLA örnek/placeholder ritüel ÜRETME.
         # Boş kullanıcı verisi -> boş listeler; MirrorOfTruth "user_data_missing"
         # fallback'iyle çalışır. Sahte ritüel ile kullanıcı frekansı kirletilmez.
-        user_rituals = [r.strip() for r in req.rituals.split(",") if r.strip()] if req.rituals else []
-        user_playlist = [req.playlist.strip()] if req.playlist and req.playlist.strip() else []
-        user_envies = [e.strip() for e in req.envies.split(",") if e.strip()] if req.envies else []
+        operator = req.operator_context or InvestigationContext(
+            rituals=req.rituals, playlist=req.playlist, envies=req.envies
+        )
+        user_rituals = [r.strip() for r in operator.rituals.split(",") if r.strip()]
+        user_playlist = [operator.playlist.strip()] if operator.playlist.strip() else []
+        user_envies = [e.strip() for e in operator.envies.split(",") if e.strip()]
 
         # [BOSS-3] Kullanıcı bölümleri TEK kaynaktan kurulur: aynı yardımcı
         # scripts/run_task.py (Rust/Tauri yolu) tarafından da kullanılır. Satır
@@ -2477,6 +2493,10 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
         # (resonance_synthesizer bio/posts bekliyordu → her görevde erken dönüş).
         payload = {
             **build_user_context(user_rituals, user_playlist, user_envies),
+            # Preserve the original strings independently; subject notes are
+            # operator assertions, never inserted into collected evidence.
+            "operator_context": operator.model_dump(),
+            "subject_context": req.subject_context.model_dump() if req.subject_context else None,
             "target_profile": {"bio": "", "posts": [], "post_times": [], "images": []},
             # Amaç kaybi fix: Aspasia goal'leri payload'da yasar; router yoksa
             # eski plani aynen kurar. Gecerlilik/uydurma filtresi router'da.

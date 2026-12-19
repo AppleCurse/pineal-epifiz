@@ -1,5 +1,5 @@
 import { writable, get } from 'svelte/store';
-import { apiFetch, clientId, vaultLocked, isAuthFailure } from '../store';
+import { apiFetch, clientId, vaultLocked } from '../store';
 
 // ============================================================
 // CANLI SİSTEM TELEMETRİSİ — göstergelerin DÜRÜST veri kaynağı.
@@ -90,23 +90,30 @@ async function pollOnce() {
     //    (2026-11-21: herkese açık /health artık yalnız status taşır;
     //    ayrıntı kimlikli uçtadır, apiFetch token'ı zaten ekler.)
     const t0 = performance.now();
+    let healthAuthRequired = false;
     try {
       const res = await apiFetch('/api/health/detail');
       const ms = Math.round(performance.now() - t0);
-      if (!res.ok) throw new Error('http ' + res.status);
-      const data = await res.json();
-      const deps: Array<{ status?: string }> = Array.isArray(data.dependencies) ? data.dependencies : [];
-      const ready = deps.filter((d) => d && d.status === 'ready').length;
-      const total = deps.length;
-      health.set({
-        ok: true,
-        status: String(data.status || 'unknown'),
-        ready,
-        total,
-        integrityPct: total > 0 ? Math.round((ready / total) * 100) : 0,
-        latencyMs: ms,
-        updatedAt: Date.now(),
-      });
+      if (!res.ok) {
+        healthAuthRequired = res.status === 401;
+        if (healthAuthRequired) apiAuthRequired.set(true);
+        const status = res.status === 401 ? 'auth_required' : res.status === 403 ? 'forbidden' : 'server_error';
+        health.update((h) => ({ ...h, ok: false, status, latencyMs: ms, updatedAt: Date.now() }));
+      } else {
+        const data = await res.json();
+        const deps: Array<{ status?: string }> = Array.isArray(data.dependencies) ? data.dependencies : [];
+        const ready = deps.filter((d) => d && d.status === 'ready').length;
+        const total = deps.length;
+        health.set({
+          ok: true,
+          status: String(data.status || 'unknown'),
+          ready,
+          total,
+          integrityPct: total > 0 ? Math.round((ready / total) * 100) : 0,
+          latencyMs: ms,
+          updatedAt: Date.now(),
+        });
+      }
     } catch {
       // Başarısız ping: son iyi değerler korunur ama ok=false → ibreler park eder.
       health.update((h) => ({ ...h, ok: false, status: 'unreachable', latencyMs: null }));
@@ -115,14 +122,18 @@ async function pollOnce() {
     // 2) /api/telemetry — geçit/kazıyıcı/harcama bayrakları
     try {
       const res = await apiFetch(`/api/telemetry?client_id=${get(clientId)}`);
-      if (isAuthFailure(res)) {
-        // 401/403 = kimlik doğrulama sorunu, AĞ hatası değil.
+      if (res.status === 401) {
+        // 401 = kimlik doğrulaması gerekli; ağ hatası değildir.
         apiAuthRequired.set(true);
         sysTelemetry.update((s) => ({ ...s, ok: false }));
         return;
       }
-      if (!res.ok) throw new Error('http ' + res.status);
-      apiAuthRequired.set(false);
+      if (!res.ok) {
+        apiAuthRequired.set(healthAuthRequired);
+        sysTelemetry.update((s) => ({ ...s, ok: false }));
+        return;
+      }
+      apiAuthRequired.set(healthAuthRequired);
       const t = await res.json();
       sysTelemetry.set({
         ok: true,

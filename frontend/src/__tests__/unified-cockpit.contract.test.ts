@@ -23,7 +23,7 @@ function installFetch(route: (path: string, init: RequestInit) => Response | und
     const method = String(init.method || 'GET').toUpperCase();
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
     calls.push({ path, method, body });
-    return route(path, init) ?? jsonResponse({});
+    return route(path, init) ?? (path === '/api/target/preflight' ? jsonResponse({ eligible: true }) : jsonResponse({}));
   }) as unknown as typeof fetch;
   return calls;
 }
@@ -81,7 +81,7 @@ describe('UnifiedPinealCockpit controls and honesty', () => {
   it('ACİL DUR calls /api/tasks/{id}/halt with client_id and disarms HAZIR', async () => {
     const calls = installFetch((path) => {
       if (path.startsWith('/api/vault/status')) return jsonResponse({ locked: true });
-      if (path.startsWith('/api/tasks/op_test_123/halt')) return jsonResponse({ status: 'halted' });
+      if (path.startsWith('/api/tasks/op_test_123/halt')) return jsonResponse({ status: 'halted_user', task_id: 'op_test_123' });
       return undefined;
     });
 
@@ -138,8 +138,8 @@ describe('UnifiedPinealCockpit controls and honesty', () => {
     armEngaged.set(true);
     taskStatus.set({ task_id: 'old-task', follower_audit: { bot_risk: 75 }, evidence_chain: [{ old: true }], channel_status: [{ channel: 'old', status: 'failed' }] });
     const { container } = render(UnifiedPinealCockpit);
-    await declareAdult(container);
     await fireEvent.input(screen.getByPlaceholderText(/Hedef Profil URL/i), { target: { value: '@example' } });
+    await declareAdult(container);
     await fireEvent.click(screen.getByRole('button', { name: /ANALİZİ BAŞLAT/i }));
     await waitFor(() => expect(get(taskStatus)?.task_id).toBe('new-task'));
     expect(get(taskStatus).follower_audit).toBeUndefined();
@@ -157,8 +157,8 @@ describe('UnifiedPinealCockpit controls and honesty', () => {
     });
     armEngaged.set(true);
     const { container } = render(UnifiedPinealCockpit);
-    await declareAdult(container);
     await fireEvent.input(screen.getByPlaceholderText(/Hedef Profil URL/i), { target: { value: '@example' } });
+    await declareAdult(container);
     await fireEvent.click(screen.getByRole('button', { name: /ANALİZİ BAŞLAT/i }));
     await waitFor(() => expect(get(taskStatus)?.status).toBe('completed'));
     expect(get(taskStatus).evidence_chain[0].agent).toBe('early-result');
