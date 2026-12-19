@@ -142,7 +142,7 @@
                     <span class="pill pill-ok">Girili</span>
                   {/if}
                 </div>
-                <small class="key-hint">Sunucu erişim kilidi aktifse burada saklanır.</small>
+                <small class="key-hint">Anahtar yalnızca bu sekmenin belleğinde tutulur; sayfayı yenileyince yeniden girilmelidir.</small>
                 <input
                   type="password"
                   class="field-input"
