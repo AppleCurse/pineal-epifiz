@@ -99,11 +99,16 @@ def test_malformed_operator_entries_do_not_break_the_others(monkeypatch):
     assert sec.resolve_principal("abc") is None
 
 
-def test_bare_operator_token_gets_a_stable_positional_principal(monkeypatch):
-    """`etiket:token` yerine çıplak token yazılırsa kimlik yine kararlı olur."""
-    monkeypatch.setenv("PINEAL_TOKEN", ROOT_TOKEN)
-    monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", "bare-token-value-123")
-    assert sec.resolve_principal("bare-token-value-123") == "op0"
+def test_bare_operator_tokens_are_rejected_even_after_reordering(monkeypatch):
+    """Sıra değişimi sahipliği başka bir tokena aktaramaz."""
+    first, second = "bare-token-value-123", "bare-token-value-456"
+    for config in (f"{first},{second}", f"{second},{first}"):
+        monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", config)
+        assert sec.resolve_principal(first) is None
+        assert sec.resolve_principal(second) is None
+    monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", f"op0:{first},op1:{second}")
+    assert sec.resolve_principal(first) == "op0"
+    assert sec.resolve_principal(second) == "op1"
 
 
 def test_duplicate_operator_principals_fail_closed_without_disabling_valid_operators(monkeypatch):
@@ -279,3 +284,14 @@ def test_room_forbidden_error_does_not_leak_the_room_name():
     body = api.forbidden_body(openai_style=False, error_factory=api._openai_error)
     assert "alice-secret-room-name" not in str(body)
     assert body["error"]["code"] == "ROOM_FORBIDDEN"
+
+
+def test_bare_operator_reordering_cannot_authenticate_as_another_user(client, prod_posture, monkeypatch):
+    for config in (f"{ALICE_TOKEN},{BOB_TOKEN}", f"{BOB_TOKEN},{ALICE_TOKEN}"):
+        monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", config)
+        for token in (ALICE_TOKEN, BOB_TOKEN):
+            response = client.get("/api/tasks?client_id=legacy-room", headers={"X-API-Key": token})
+            assert response.status_code == 401
+    monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", f"op0:{ALICE_TOKEN},op1:{BOB_TOKEN}")
+    assert client.get("/api/tasks?client_id=legacy-room", headers={"X-API-Key": ALICE_TOKEN}).status_code == 200
+    assert client.get("/api/tasks?client_id=legacy-room", headers={"X-API-Key": BOB_TOKEN}).status_code == 403
