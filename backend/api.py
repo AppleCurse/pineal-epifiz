@@ -3053,7 +3053,11 @@ async def api_initiate(req: InitiatePayload, request: Request):
             {"error": {"code": "CONSENT_LEDGER_UNAVAILABLE", "message": "Rıza kaydı yazılamadı; görev başlatılmadı."}},
             status_code=503,
         )
-    _record_task_owner(task_id, room.get("_owner") or _get_principal())
+    if not _record_task_owner(task_id, room.get("_owner") or _get_principal()):
+        return JSONResponse(
+            {"error": {"code": "TASK_OWNERSHIP_UNAVAILABLE", "message": "Görev sahipliği kaydedilemedi; görev başlatılmadı."}},
+            status_code=503,
+        )
     _lifecycle(room).transition(task_id, "processing")
     # Agent Rack: görev başladı — tüm slotlar BEKLEMEDE (Wait).
     # [RÖNTGEN 2026-09-23] Eskiden burada "tahmini plan" bahanesiyle
@@ -4509,7 +4513,8 @@ def _aspasia_command_dispatch(spec: dict) -> "str | None":
     except Exception:
         logger.warning("Aspasia komutu rıza defteri kaydı yazılamadı", exc_info=True)
         return None
-    _record_task_owner(task_id, room.get("_owner") or _get_principal())
+    if not _record_task_owner(task_id, room.get("_owner") or _get_principal()):
+        return None
     _lifecycle(room).transition(task_id, "processing")
     mission = asyncio.create_task(run_mission(req, task_id))
     room["mission_tasks"][task_id] = mission

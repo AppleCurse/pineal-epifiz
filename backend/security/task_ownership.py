@@ -74,14 +74,7 @@ _lock = threading.Lock()
 
 
 def _connect() -> Optional[sqlite3.Connection]:
-    """Bağlantı açar; açılamıyorsa ``None`` (çağıran fail-OPEN davranır).
-
-    Fail-open bilinçli ve DARdır: sahiplik kaydı OKUNAMADIĞINDA görev
-    erişilebilir kalır (bugünkü davranış), çünkü kaydın kendisi kanıt DEĞİLDİR.
-    Yazılamadığında ise sahiplik kaydedilemez ve görev sahipsiz kalır — bu
-    durumda bir sonraki erişen sahiplenir; yanlışlıkla başka operatöre
-    KİLİTLENMEZ.
-    """
+    """Bağlantıyı aç; çağıranlar None sonucunu güvenli ret olarak ele alır."""
     path = db_path()
     try:
         directory = os.path.dirname(path)
@@ -120,17 +113,18 @@ def owner_of(task_id: str) -> Optional[str]:
         connection.close()
 
 
-def record_owner(task_id: str, principal: Optional[str]) -> None:
-    """Görevi bir operatöre kaydeder (INSERT OR IGNORE: ilk sahip kazanır).
+def record_owner(task_id: str, principal: Optional[str]) -> bool:
+    """Sahipliği kaydet; doğrulanamayan yazmayı başarısız say.
 
-    ``principal is None`` -> hiçbir şey yazılmaz (development; kimlik yoksa
-    sahiplik de yoktur). Sessizdir: görev oluşturmayı ASLA engellemez.
+    Kimlik doğrulaması kapalı geliştirme ortamında sahiplik kaydı gerekmez.
     """
-    if not task_id or not principal:
-        return
+    if not principal:
+        return True
+    if not task_id:
+        return False
     connection = _connect()
     if connection is None:
-        return
+        return False
     try:
         with _lock:
             connection.execute(
@@ -138,8 +132,13 @@ def record_owner(task_id: str, principal: Optional[str]) -> None:
                 (task_id, principal),
             )
             connection.commit()
+            row = connection.execute(
+                "SELECT principal FROM task_owners WHERE task_id = ?", (task_id,)
+            ).fetchone()
+            return bool(row and row[0] == principal)
     except sqlite3.Error as exc:  # pragma: no cover - bozuk DB
         logger.warning("TASK_OWNER_WRITE_FAILED: %s", str(exc)[:160])
+        return False
     finally:
         connection.close()
 
@@ -198,6 +197,14 @@ def task_access(task_id: str, principal: Optional[str]) -> Optional[str]:
                         (task_id, principal),
                     )
                     connection.commit()
+                    # Another process may have inserted a different owner after
+                    # our SELECT; INSERT OR IGNORE alone is not proof of ownership.
+                    row = connection.execute(
+                        "SELECT principal FROM task_owners WHERE task_id = ?", (task_id,)
+                    ).fetchone()
+                    existing = row[0] if row else None
+                if existing != principal:
+                    return FORBIDDEN
                 return None
     except sqlite3.Error as exc:  # pragma: no cover - bozuk DB
         logger.warning("TASK_ACCESS_DB_ERROR: %s", str(exc)[:160])

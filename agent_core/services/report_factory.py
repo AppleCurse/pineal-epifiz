@@ -29,6 +29,7 @@ import os
 import re
 import shutil
 import subprocess
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -61,10 +62,13 @@ _TYPE_COLORS = {
 
 
 def report_dir() -> Path:
-    """Rapor dizini: ``PINEAL_REPORT_DIR`` ya da ``memory/reports``."""
+    """Raporları kimliği doğrulanmış operatörün kendi dizininde saklar."""
+    from agent_core.utils.operator_scope import active_operator_namespace
+
     raw = os.getenv("PINEAL_REPORT_DIR", "").strip()
     base = Path(raw).expanduser() if raw else Path("memory") / "reports"
-    return base
+    namespace = active_operator_namespace()
+    return base / "ops" / namespace if namespace else base
 
 
 def slugify(value: str, *, limit: int = 48) -> str:
@@ -503,7 +507,8 @@ def build_report(
     stamp = moment.strftime("%Y%m%d-%H%M%S")
 
     target_dir = Path(out_dir) if out_dir is not None else report_dir()
-    stem = f"{stamp}-{slugify(clean_title)}"
+    # Identical title and second must not overwrite another report package.
+    stem = f"{stamp}-{slugify(clean_title)}-{uuid.uuid4().hex}"
     try:
         target_dir.mkdir(parents=True, exist_ok=True)
     except Exception as exc:

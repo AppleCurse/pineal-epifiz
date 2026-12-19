@@ -157,3 +157,21 @@ class TestAvailability:
         assert caps["markdown"] == (True, "")
         assert caps["video"][1] == "dependency_missing:ffmpeg"
         assert caps["pdf"][0] is True or caps["pdf"][1] == "dependency_missing:reportlab"
+
+
+def test_reports_with_same_title_and_timestamp_preserve_both_packages(tmp_path):
+    from datetime import datetime, timezone
+
+    moment = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    first = rf.build_report(EVIDENCE, title="Aynı başlık", subject="first", formats=("markdown",), out_dir=tmp_path, created_at=moment)
+    first_md = Path(first.artifact("markdown").path)
+    first_contents = first_md.read_bytes()
+    first_manifest = Path(first.manifest_path).read_bytes()
+    second = rf.build_report(EVIDENCE, title="Aynı başlık", subject="second", formats=("markdown",), out_dir=tmp_path, created_at=moment)
+    assert first.available and second.available
+    assert first.manifest_path != second.manifest_path
+    assert first_md != Path(second.artifact("markdown").path)
+    assert first_md.read_bytes() == first_contents
+    assert Path(first.manifest_path).read_bytes() == first_manifest
+    assert b"first" in first_contents
+    assert b"second" in Path(second.artifact("markdown").path).read_bytes()

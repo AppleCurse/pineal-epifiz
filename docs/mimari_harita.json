@@ -4659,6 +4659,7 @@
    ],
    "tetikledikleri": [
     "agent_core.services.evidence_timeline",
+    "agent_core.utils.operator_scope",
     "agent_core.utils.optional_deps",
     "yetenek:analyzer.media.frames",
     "yetenek:analyzer.media.similarity"
@@ -4670,6 +4671,7 @@
      "tests/integration/test_unified_whole_scenarios.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
      "tests/unit/test_report_factory.py",
+     "tests/unit/test_report_operator_isolation.py",
      "tests/unit/test_stage2_routes.py"
     ],
     "S2_calisma_zamani": true,
@@ -5522,6 +5524,7 @@
     "agent_core.services.hindsight_memory",
     "agent_core.services.memory_crystal",
     "agent_core.services.memory_injector",
+    "agent_core.services.report_factory",
     "agent_core.services.response_cache",
     "agent_core.utils.security",
     "backend.routes.commander"
@@ -6425,6 +6428,7 @@
      "tests/unit/test_pillar_transport_contract.py",
      "tests/unit/test_public_showcase.py",
      "tests/unit/test_readme_claims.py",
+     "tests/unit/test_report_operator_isolation.py",
      "tests/unit/test_retina_faz_a_wiring.py",
      "tests/unit/test_room_ownership_idor.py",
      "tests/unit/test_run_display_contract.py",
@@ -6894,6 +6898,7 @@
      "tests/integration/test_report_capabilities.py",
      "tests/unit/test_live_gate_repairs.py",
      "tests/unit/test_public_showcase.py",
+     "tests/unit/test_report_operator_isolation.py",
      "tests/unit/test_stage2_routes.py"
     ],
     "S2_calisma_zamani": true,
@@ -7156,6 +7161,7 @@
     "S1_statik": [
      "tests/unit/test_brain_hub_gates.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
+     "tests/unit/test_report_operator_isolation.py",
      "tests/unit/test_room_ownership_idor.py"
     ],
     "S2_calisma_zamani": true,
@@ -7213,11 +7219,12 @@
     "S1_statik": [
      "tests/integration/test_unified_whole_scenarios.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
+     "tests/unit/test_report_operator_isolation.py",
      "tests/unit/test_task_ownership.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_task_ownership.py tests/unit/test_m2_deletion_and_operator_isolation.py tests/unit/test_wiring_api.py"
+    "dogrula": "pytest -q tests/unit/test_task_ownership.py tests/unit/test_report_operator_isolation.py tests/unit/test_wiring_api.py"
    }
   },
   {
@@ -12596,6 +12603,12 @@
    "hedef": "agent_core.services.evidence_timeline",
    "tur": "cagirir",
    "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.services.report_factory",
+   "hedef": "agent_core.utils.operator_scope",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
   },
   {
    "kaynak": "agent_core.services.report_factory",

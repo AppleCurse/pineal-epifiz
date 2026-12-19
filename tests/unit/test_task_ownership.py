@@ -443,3 +443,58 @@ def test_owner_can_read_graph_from_real_task_file(client, prod_posture):
     assert response.status_code == 200, response.text
     assert response.json()["available"] is True
     assert response.json()["node_count"] > 0
+
+
+def test_adoption_race_does_not_authorize_losing_process(monkeypatch, tmp_path):
+    """Simulate another process claiming between this connection's SELECT and INSERT."""
+    import sqlite3
+    from backend.security import task_ownership as ownership
+
+    db = tmp_path / "owners.db"
+    monkeypatch.setenv("PINEAL_TASK_OWNERS_DB", str(db))
+    original_connect = ownership._connect
+    initialization = original_connect()
+    initialization.close()
+
+    class RacingConnection:
+        def __init__(self, connection):
+            self.connection = connection
+            self.injected = False
+
+        def execute(self, statement, params=()):
+            if statement.startswith("SELECT principal") and not self.injected:
+                self.injected = True
+                cursor = self.connection.execute(statement, params)
+                # SELECT is stepped before the other process obtains the write lock.
+                assert cursor.fetchone() is None
+                with sqlite3.connect(db) as other:
+                    other.execute("INSERT INTO task_owners (task_id, principal) VALUES (?, ?)", (params[0], "alice"))
+                class EmptyResult:
+                    def fetchone(self):
+                        return None
+                return EmptyResult()
+            return self.connection.execute(statement, params)
+
+        def commit(self):
+            return self.connection.commit()
+
+        def close(self):
+            return self.connection.close()
+
+    monkeypatch.setattr(ownership, "_connect", lambda: RacingConnection(original_connect()))
+    assert ownership.task_access("op-race", "bob") == ownership.FORBIDDEN
+    monkeypatch.setattr(ownership, "_connect", original_connect)
+    assert ownership.owner_of("op-race") == "alice"
+    assert ownership.task_access("op-race", "alice") is None
+
+
+def test_owner_record_reports_storage_failure_and_conflict(monkeypatch, tmp_path):
+    blocked = tmp_path / "file"
+    blocked.write_text("x", encoding="utf-8")
+    monkeypatch.setenv("PINEAL_TASK_OWNERS_DB", str(blocked / "owners.db"))
+    assert record_owner("task", "alice") is False
+    assert record_owner("task", None) is True
+    monkeypatch.setenv("PINEAL_TASK_OWNERS_DB", str(tmp_path / "valid.db"))
+    assert record_owner("task", "alice") is True
+    assert record_owner("task", "bob") is False
+    assert owner_of("task") == "alice"
