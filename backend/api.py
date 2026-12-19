@@ -4227,28 +4227,6 @@ def _engine_unavailable_response(result) -> Optional[JSONResponse]:
     return JSONResponse(body, status_code=400)
 
 
-def _record_scanner_consent(client_id: str, subject: str, channel: str) -> Optional[JSONResponse]:
-    """Bir dış tarama başlamadan önce rıza beyanını kalıcı deftere yaz."""
-    try:
-        from agent_core.services.consent_ledger import record_consent_entry
-
-        room = get_room(client_id)
-        record_consent_entry(
-            task_id=_new_task_id(), subject=subject, client_id=client_id,
-            operator_id=str(room.get("_owner") or _get_principal() or "anonymous"),
-            consent_declared=True, purpose="personal_data_scanner",
-            retention_days=room.get("vault", {}).get("retention_days"),
-            channel=channel,
-        )
-    except Exception:
-        logger.warning("Tarama rıza defterine yazılamadı", exc_info=True)
-        return JSONResponse(
-            {"error": {"code": "CONSENT_LEDGER_UNAVAILABLE", "message": "Rıza kaydı yazılamadı; tarama başlatılmadı."}},
-            status_code=503,
-        )
-    return None
-
-
 @app.post("/api/experimental/maigret/scan")
 async def maigret_scan(payload: MaigretScanPayload):
     """Kullanıcı adını maigret DB'sinde tarar (FAZ 2).
@@ -4265,7 +4243,8 @@ async def maigret_scan(payload: MaigretScanPayload):
         return locked
     if (denied := _require_subject_consent(payload.subject_consent, "kullanıcı adı kişisel veridir")) is not None:
         return denied
-    if (failed := _record_scanner_consent(payload.client_id, payload.username, "maigret_scan")) is not None:
+    from backend.security.scanner_consent import record_scanner_consent
+    if (failed := record_scanner_consent(payload.client_id, payload.username, "maigret_scan", get_room, _get_principal, _new_task_id)) is not None:
         return failed
     from agent_core.services.maigret_scanner import scan_username
     result = await scan_username(
@@ -4303,7 +4282,8 @@ async def holehe_scan(payload: HoleheScanPayload):
         return locked
     if (denied := _require_subject_consent(payload.subject_consent, "e-posta adresi kişisel veridir")) is not None:
         return denied
-    if (failed := _record_scanner_consent(payload.client_id, payload.email, "holehe_scan")) is not None:
+    from backend.security.scanner_consent import record_scanner_consent
+    if (failed := record_scanner_consent(payload.client_id, payload.email, "holehe_scan", get_room, _get_principal, _new_task_id)) is not None:
         return failed
     from agent_core.services.holehe_scanner import scan_email
     result = await scan_email(

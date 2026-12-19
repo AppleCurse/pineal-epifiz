@@ -57,3 +57,13 @@ def test_scanner_does_not_run_when_ledger_unavailable(monkeypatch, tmp_path, pat
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "CONSENT_LEDGER_UNAVAILABLE"
     scanner.assert_not_awaited()
+
+
+def test_scanner_consent_helper_fails_closed_if_room_unavailable():
+    from backend.security.scanner_consent import record_scanner_consent
+
+    def unavailable(_client_id):
+        raise OSError("room unavailable")
+
+    result = record_scanner_consent("room", "target", "maigret_scan", unavailable, lambda: None, lambda: "task")
+    assert result is not None and result.status_code == 503
