@@ -271,7 +271,7 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
-| Tetikleme kenarı | 934 | — | — | — |
+| Tetikleme kenarı | 935 | — | — | — |
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
@@ -328,7 +328,7 @@ flowchart LR
   omurga -->|12| yetenek
   yetenek -->|7| kapi
   yetenek -->|12| omurga
-  yetenek -->|16| servis
+  yetenek -->|17| servis
   kapi -->|3| llm
   hafiza -->|6| servis
   llm -->|3| kapi
@@ -394,7 +394,7 @@ Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle ye
 | `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-866 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+867 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
 **İlgili Belgeler:** [docs/MIMARI_HARITA.md](docs/MIMARI_HARITA.md) (koddan üretilen kanıt haritası: nerede · kim tetikler · nasıl kanıtlı) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)

@@ -516,3 +516,22 @@ def test_report_status_exposes_the_report_capability(client):
     payload = client.get("/api/speech/status").json()
     assert payload["report"]["capability_id"] == "voice.report.script"
     assert payload["report"]["available"] is True
+
+
+def test_generated_audio_isolated_between_real_operator_requests(client, local_tts, monkeypatch, tmp_path):
+    """The same produced URL cannot expose Alice's generated audio to Bob."""
+    monkeypatch.setenv("PINEAL_ENV", "production")
+    monkeypatch.setenv("PINEAL_TOKEN", "root-token-value")
+    monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", "alice:alice-token-value,bob:bob-token-value")
+    monkeypatch.setenv("OPENROUTER_MAX_SPEND_USD", "50")
+    monkeypatch.setenv("PINEAL_MAX_SPEND_USD", "50")
+    alice = {"X-API-Key": "alice-token-value"}
+    bob = {"X-API-Key": "bob-token-value"}
+    response = client.post("/api/speech/say", headers=alice, json={"text": "Özel içerik", "client_id": "spx"})
+    assert response.status_code == 200
+    result = response.json()
+    assert result["available"] is True, result
+    name = result["url"].rsplit("/", 1)[-1]
+    assert (tmp_path / "speech" / "ops" / "alice" / name).is_file()
+    assert client.get(result["url"], headers=alice).content.startswith(b"RIFF")
+    assert client.get(result["url"], headers=bob).status_code == 404
