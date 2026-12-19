@@ -5519,6 +5519,7 @@
     "agent_core.services.memory_crystal",
     "agent_core.services.memory_injector",
     "agent_core.services.response_cache",
+    "agent_core.utils.security",
     "backend.routes.commander"
    ],
    "tetikledikleri": [
@@ -5589,7 +5590,8 @@
     "backend.services.run_entries"
    ],
    "tetikledikleri": [
-    "agent_core.capabilities.egress"
+    "agent_core.capabilities.egress",
+    "agent_core.utils.operator_scope"
    ],
    "kanit": {
     "S1_statik": [
@@ -13417,6 +13419,12 @@
    "hedef": "agent_core.capabilities.egress",
    "tur": "cagirir",
    "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.utils.security",
+   "hedef": "agent_core.utils.operator_scope",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
   },
   {
    "kaynak": "agent_core.workers.agent_worker",

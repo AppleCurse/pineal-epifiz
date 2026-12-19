@@ -133,6 +133,24 @@ def test_colliding_credentials_cannot_authenticate_over_http(client, monkeypatch
     assert owner.status_code == 200
 
 
+@pytest.mark.parametrize("left,right", [("Alice", "alice"), ("_alice", "alice_"), ("..", ".")])
+def test_unsafe_or_colliding_storage_namespaces_cannot_authenticate(client, monkeypatch, left, right):
+    monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", f"{left}:{ALICE_TOKEN},{right}:{BOB_TOKEN},carol:carol-token-123")
+    for token in (ALICE_TOKEN, BOB_TOKEN):
+        assert sec.resolve_principal(token) is None
+        denied = client.get("/api/tasks", params={"client_id": "namespace-room"}, headers={"X-API-Key": token})
+        assert denied.status_code == 401
+    assert sec.resolve_principal("carol-token-123") == "carol"
+
+
+@pytest.mark.parametrize("label", ["_", "__", ".", "..", "root", "ROOT"])
+def test_reserved_or_empty_storage_namespace_rejected(monkeypatch, label):
+    monkeypatch.setenv("PINEAL_TOKEN", ROOT_TOKEN)
+    monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", f"{label}:{ALICE_TOKEN}")
+    assert sec.resolve_principal(ALICE_TOKEN) is None
+    assert sec.resolve_principal(ROOT_TOKEN) == "root"
+
+
 # --- 2. Oda sahipliği mühürü (birim) ---------------------------------------
 
 

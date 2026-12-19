@@ -201,8 +201,11 @@ def _operator_tokens() -> tuple[tuple[str, str], ...]:
     ``token`` (etiket otomatik ``op<N>`` olur). Etiket ``[A-Za-z0-9_.-]+``.
     Hatalı girdiler atlanır ve loglanır. Çakışan kimlik veya token içeren
     girdilerin TÜMÜ reddedilir; iki farklı anahtar aynı odayı paylaşamaz.
-    `root` etiketi ayrılmıştır ve yalnız kök anahtara aittir.
+    `root` etiketi ayrılmıştır ve yalnız kök anahtara aittir. Hafıza
+    ad alanları normalleştirildikten sonra da tekil ve güvenli olmalıdır.
     """
+    from agent_core.utils.operator_scope import normalize_operator_namespace
+
     raw = os.getenv(_OPERATOR_TOKEN_ENV, "")
     if not raw or not raw.strip():
         return ()
@@ -230,12 +233,13 @@ def _operator_tokens() -> tuple[tuple[str, str], ...]:
             )
             continue
         out.append((principal, token))
-    principal_counts = Counter(principal for principal, _ in out)
+    namespace_counts = Counter(normalize_operator_namespace(principal) for principal, _ in out)
     token_counts = Counter(token for _, token in out)
     root_token = os.getenv("PINEAL_TOKEN", "")
     accepted = []
     for principal, token in out:
-        if (principal == _ROOT_PRINCIPAL or principal_counts[principal] != 1
+        namespace = normalize_operator_namespace(principal)
+        if (not namespace or namespace in {".", "..", "root"} or namespace_counts[namespace] != 1
                 or token_counts[token] != 1 or (root_token and token == root_token)):
             logger.warning("OPERATOR_TOKEN_REJECTED: ayrılmış veya çakışan kimlik/anahtar")
             continue
