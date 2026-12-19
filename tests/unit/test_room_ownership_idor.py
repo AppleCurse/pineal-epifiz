@@ -106,6 +106,33 @@ def test_bare_operator_token_gets_a_stable_positional_principal(monkeypatch):
     assert sec.resolve_principal("bare-token-value-123") == "op0"
 
 
+def test_duplicate_operator_principals_fail_closed_without_disabling_valid_operators(monkeypatch):
+    monkeypatch.setenv("PINEAL_TOKEN", ROOT_TOKEN)
+    monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", f"alice:{ALICE_TOKEN},alice:{BOB_TOKEN},carol:carol-token-123")
+    assert sec.resolve_principal(ALICE_TOKEN) is None
+    assert sec.resolve_principal(BOB_TOKEN) is None
+    assert not sec.token_matches(ALICE_TOKEN)
+    assert sec.resolve_principal("carol-token-123") == "carol"
+    assert sec.resolve_principal(ROOT_TOKEN) == "root"
+
+
+def test_reserved_root_label_and_repeated_token_are_rejected(monkeypatch):
+    monkeypatch.setenv("PINEAL_TOKEN", ROOT_TOKEN)
+    monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", f"root:{ALICE_TOKEN},alice:{BOB_TOKEN},bob:{BOB_TOKEN},carol:{ROOT_TOKEN}")
+    assert sec.resolve_principal(ALICE_TOKEN) is None
+    assert sec.resolve_principal(BOB_TOKEN) is None
+    assert sec.resolve_principal(ROOT_TOKEN) == "root"
+
+
+def test_colliding_credentials_cannot_authenticate_over_http(client, monkeypatch):
+    monkeypatch.setenv("PINEAL_OPERATOR_TOKENS", f"same:{ALICE_TOKEN},same:{BOB_TOKEN},carol:carol-token-123")
+    for token in (ALICE_TOKEN, BOB_TOKEN):
+        response = client.get("/api/tasks", params={"client_id": "isolated-room"}, headers={"X-API-Key": token})
+        assert response.status_code == 401
+    owner = client.get("/api/tasks", params={"client_id": "isolated-room"}, headers={"X-API-Key": "carol-token-123"})
+    assert owner.status_code == 200
+
+
 # --- 2. Oda sahipliği mühürü (birim) ---------------------------------------
 
 

@@ -10,6 +10,7 @@ import re
 import secrets
 import socket
 import urllib.parse
+from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -198,9 +199,9 @@ def _operator_tokens() -> tuple[tuple[str, str], ...]:
 
     Biçim: virgülle ayrılmış girdiler; her girdi ``etiket:token`` ya da çıplak
     ``token`` (etiket otomatik ``op<N>`` olur). Etiket ``[A-Za-z0-9_.-]+``.
-    Boş/bozuk girdiler SESSİZCE KABUL EDİLMEZ ama diğerlerini de düşürmez:
-    hatalı girdi atlanır ve loglanır (fail-safe: yanlış yazılmış bir satır
-    bütün operatör listesini kullanılamaz hale getirmemeli).
+    Hatalı girdiler atlanır ve loglanır. Çakışan kimlik veya token içeren
+    girdilerin TÜMÜ reddedilir; iki farklı anahtar aynı odayı paylaşamaz.
+    `root` etiketi ayrılmıştır ve yalnız kök anahtara aittir.
     """
     raw = os.getenv(_OPERATOR_TOKEN_ENV, "")
     if not raw or not raw.strip():
@@ -229,7 +230,17 @@ def _operator_tokens() -> tuple[tuple[str, str], ...]:
             )
             continue
         out.append((principal, token))
-    return tuple(out)
+    principal_counts = Counter(principal for principal, _ in out)
+    token_counts = Counter(token for _, token in out)
+    root_token = os.getenv("PINEAL_TOKEN", "")
+    accepted = []
+    for principal, token in out:
+        if (principal == _ROOT_PRINCIPAL or principal_counts[principal] != 1
+                or token_counts[token] != 1 or (root_token and token == root_token)):
+            logger.warning("OPERATOR_TOKEN_REJECTED: ayrılmış veya çakışan kimlik/anahtar")
+            continue
+        accepted.append((principal, token))
+    return tuple(accepted)
 
 
 def resolve_principal(candidate: Optional[str]) -> Optional[str]:
