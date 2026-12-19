@@ -394,7 +394,7 @@ Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle ye
 | `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-862 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+863 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
 **İlgili Belgeler:** [docs/MIMARI_HARITA.md](docs/MIMARI_HARITA.md) (koddan üretilen kanıt haritası: nerede · kim tetikler · nasıl kanıtlı) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)

@@ -331,7 +331,7 @@ class TestEndpoint:
         monkeypatch.delenv("ENABLE_HOLEHE", raising=False)
         with TestClient(app) as client:
             r = client.post("/api/experimental/holehe/scan",
-                            json={"email": "a@b.com"})
+                            json={"email": "a@b.com", "subject_consent": True})
         assert r.status_code == 400
         body = r.json()
         assert body["error"]["code"] == "MOTOR_UNAVAILABLE"
@@ -349,7 +349,7 @@ class TestEndpoint:
                    AsyncMock(return_value=scan)):
             with TestClient(app) as client:
                 r = client.post("/api/experimental/holehe/scan",
-                                json={"email": "a@b.com", "limit": 5})
+                                json={"email": "a@b.com", "limit": 5, "subject_consent": True})
         assert r.status_code == 200
         body = r.json()
         assert body["provider"] == "holehe"

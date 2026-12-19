@@ -4121,6 +4121,7 @@ class SocidExtractPayload(BaseModel):
 
 class MaigretScanPayload(BaseModel):
     username: str
+    subject_consent: bool = Field(default=False, strict=True)
     limit: Optional[int] = None
     timeout: Optional[int] = None
     # [KASA MANDALI] Kasa ODA bazlıdır; uç artık hangi odanın mandalına
@@ -4219,6 +4220,8 @@ async def maigret_scan(payload: MaigretScanPayload):
     # HİÇ ÇAĞRILMAZ, kapıda 423 Locked döner (Tüzük Md.4).
     if (locked := _require_vault_open(payload.client_id)) is not None:
         return locked
+    if (denied := _require_subject_consent(payload.subject_consent, "kullanıcı adı kişisel veridir")) is not None:
+        return denied
     from agent_core.services.maigret_scanner import scan_username
     result = await scan_username(
         payload.username, limit=payload.limit, site_timeout=payload.timeout
@@ -4230,6 +4233,7 @@ async def maigret_scan(payload: MaigretScanPayload):
 
 class HoleheScanPayload(BaseModel):
     email: str
+    subject_consent: bool = Field(default=False, strict=True)
     limit: Optional[int] = None
     timeout: Optional[int] = None
     # [KASA MANDALI] Kasa ODA bazlıdır; uç artık hangi odanın mandalına
@@ -4252,6 +4256,8 @@ async def holehe_scan(payload: HoleheScanPayload):
     # [KASA MANDALI] Dış site taraması: kasa kilitliyse kapıda 423 Locked.
     if (locked := _require_vault_open(payload.client_id)) is not None:
         return locked
+    if (denied := _require_subject_consent(payload.subject_consent, "e-posta adresi kişisel veridir")) is not None:
+        return denied
     from agent_core.services.holehe_scanner import scan_email
     result = await scan_email(
         payload.email, limit=payload.limit, site_timeout=payload.timeout,

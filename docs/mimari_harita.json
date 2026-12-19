@@ -3846,6 +3846,7 @@
      "tests/unit/test_honest_pipeline_integration.py",
      "tests/unit/test_minor_gate_api.py",
      "tests/unit/test_p1_p2_deep_profiling.py",
+     "tests/unit/test_scanner_consent_phase_one.py",
      "tests/unit/test_vault_egress_lock.py"
     ],
     "S2_calisma_zamani": true,
@@ -4124,6 +4125,7 @@
      "tests/unit/test_maigret_scanner.py",
      "tests/unit/test_minor_gate_api.py",
      "tests/unit/test_retina_faz_a.py",
+     "tests/unit/test_scanner_consent_phase_one.py",
      "tests/unit/test_vault_egress_lock.py"
     ],
     "S2_calisma_zamani": true,
@@ -6420,6 +6422,7 @@
      "tests/unit/test_room_ownership_idor.py",
      "tests/unit/test_run_display_contract.py",
      "tests/unit/test_rust_runtime_status.py",
+     "tests/unit/test_scanner_consent_phase_one.py",
      "tests/unit/test_search_engine_contract.py",
      "tests/unit/test_security_hardening.py",
      "tests/unit/test_security_isolation.py",

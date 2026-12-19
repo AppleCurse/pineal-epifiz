@@ -164,10 +164,12 @@ describe('Modern modular cockpit', () => {
 
     const userInput = await screen.findByPlaceholderText(/Örn: ornek_kullanici/i);
     await fireEvent.input(userInput, { target: { value: 'ornekuser' } });
+    await fireEvent.click(screen.getByLabelText(/Kullanıcı adı sahibinin 18 yaşını/i));
     await fireEvent.click(screen.getByRole('button', { name: /Kullanıcı Adını Tara/i }));
 
     const emailInput = screen.getByPlaceholderText(/ornek@alanadi\.com/i);
     await fireEvent.input(emailInput, { target: { value: 'deneme@alan.com' } });
+    await fireEvent.click(screen.getByLabelText(/E-posta sahibinin 18 yaşını/i));
     await fireEvent.click(screen.getByRole('button', { name: /E-postayı Tara/i }));
 
     await waitFor(() => {
@@ -686,6 +688,7 @@ describe('Modern modular cockpit', () => {
     await fireEvent.click(crossTab!);
     const usernameInput = await screen.findByPlaceholderText(/ornek_kullanici/i);
     await fireEvent.input(usernameInput, { target: { value: 'ada_ornek' } });
+    await fireEvent.click(screen.getByLabelText(/Kullanıcı adı sahibinin 18 yaşını/i));
     await fireEvent.click(screen.getByRole('button', { name: /Kullanıcı Adını Tara/i }));
 
     const attachBtn = await screen.findByTestId('attach-maigret-btn');

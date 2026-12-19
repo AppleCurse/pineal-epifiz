@@ -246,7 +246,7 @@
       "status": "closed",
       "evidence": [
         "backend/api.py:3745: def _require_vault_open(client_id: str) -> Optional[JSONResponse]:",
-        "backend/api.py:4656: @app.post(\"/api/browser/open\")",
+        "backend/api.py:4662: @app.post(\"/api/browser/open\")",
         "route gövdesi: 15 satır ölçüldü (tanım satırı atlandı: True)",
         "tests/unit/test_vault_egress_lock.py: kilit işaretleri 4/4 → 423, VAULT_LOCKED, YAPI DENETİMİ, muafiyet",
         "browser ucu kapıyı ÇAĞIRIYOR: `_require_vault_open` route'un kendi fonksiyon gövdesinde (komşu fonksiyondan sızma değil)",
@@ -283,7 +283,7 @@
       "check_kind": "test_gated",
       "status": "closed",
       "evidence": [
-        "backend/api.py:4197: \"code\": \"MOTOR_UNAVAILABLE\",",
+        "backend/api.py:4198: \"code\": \"MOTOR_UNAVAILABLE\",",
         "backend/api.py:1291: raise HTTPException(status_code=400, detail=\"INVALID_CLIENT_ID\")",
         "backend/api.py:1295: raise HTTPException(status_code=400, detail=\"INVALID_CLIENT_ID\") from None",
         "backend/api.py:1689: status_code=400,",
@@ -292,7 +292,7 @@
         "backend/api.py:1722: status_code=400,",
         "backend/api.py:1822: status_code=400,",
         "backend/api.py:3092: status_code=400,",
-        "backend/api.py:4145: \"library_missing\",   # motor kütüphanesi kurulu değil",
+        "backend/api.py:4146: \"library_missing\",   # motor kütüphanesi kurulu değil",
         "tests/unit/test_experimental_engine_contract.py: kilit işaretleri 4/4 → MOTOR_UNAVAILABLE, MODULE_UNAVAILABLE, disabled, library_missing",
         "4 uç bağlı: maigret · holehe · crawl · socid → motor yoksa 400 MOTOR_UNAVAILABLE; dürüst gövde KORUNUR, üzerine makine-okunur error biner",
         "SINIR: motor çalışıp dürüstçe 'sonuç yok' derse (timeout · scan_error · no_record) sözleşme 200 + available:false kalır — iki yön de test edilir"
@@ -315,8 +315,8 @@
         "backend/api.py:3625: register_brain_hub_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, get_room=get_room, get_executor=get_executor, gateway_provider=lambda: getattr(aspasia_chief, \"llm\", None), aspasia_provider=lambda: aspasia_chief, check_vault_interlock=_check_vault_interlock, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))",
         "backend/api.py:3924: def _require_minor_clearance(",
         "backend/api.py:3932: if (blocked := _require_minor_clearance(req.client_id)) is not None:",
-        "backend/api.py:4216: if (blocked := _require_minor_clearance(payload.client_id, subject=payload.username)) is not None:",
-        "backend/api.py:4250: if (blocked := _require_minor_clearance(payload.client_id, subject=payload.email)) is not None:",
+        "backend/api.py:4217: if (blocked := _require_minor_clearance(payload.client_id, subject=payload.username)) is not None:",
+        "backend/api.py:4254: if (blocked := _require_minor_clearance(payload.client_id, subject=payload.email)) is not None:",
         "backend/api.py:3805: class MinorCasePayload(BaseModel):",
         "backend/api.py:872: app.state.minor_cases = {}  # client_id -> MinorCaseContext (yalnız beyan edilmişse)",
         "backend/api.py:3846: `app.state.minor_cases` içinde tutulur — oda tahliyesi (30 dk boşta)",
@@ -440,7 +440,7 @@
       "evidence": [
         "E-GÖZ2-5 ölçümü: closed",
         "backend/api.py:3745: def _require_vault_open(client_id: str) -> Optional[JSONResponse]:",
-        "backend/api.py:4656: @app.post(\"/api/browser/open\")",
+        "backend/api.py:4662: @app.post(\"/api/browser/open\")",
         "route gövdesi: 15 satır ölçüldü (tanım satırı atlandı: True)",
         "tests/unit/test_vault_egress_lock.py: kilit işaretleri 4/4 → 423, VAULT_LOCKED, YAPI DENETİMİ, muafiyet"
       ],
@@ -456,10 +456,10 @@
       "check_kind": "test_gated",
       "status": "closed",
       "evidence": [
-        "backend/api.py:4145: \"library_missing\",   # motor kütüphanesi kurulu değil",
-        "backend/api.py:4146: \"dependency_broken\", # bağımlılık yüklendi ama kırık/eksik",
+        "backend/api.py:4146: \"library_missing\",   # motor kütüphanesi kurulu değil",
+        "backend/api.py:4147: \"dependency_broken\", # bağımlılık yüklendi ama kırık/eksik",
         "backend/api.py:242: # ikili yoksa /health `degraded` + `browser_binary_missing` + NE",
-        "backend/api.py:4298: yoksa makine-okunur sebep (binary_missing / library_missing).",
+        "backend/api.py:4304: yoksa makine-okunur sebep (binary_missing / library_missing).",
         "tests/unit/test_experimental_engine_contract.py: kilit işaretleri 3/3 → library_missing, dependency_broken, holehe",
         "sebep sözlüğü servis kaynaklarına bağlı: disabled · library_missing · dependency_broken · db_unavailable → 400 MOTOR_UNAVAILABLE; uydurma sebep testi kırmızı yakar",
         "holehe ucu da aynı kapıdan geçiyor (E5 kapsamı 4 uç)"
