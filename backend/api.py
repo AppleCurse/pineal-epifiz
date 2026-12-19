@@ -3016,7 +3016,6 @@ async def api_initiate(req: InitiatePayload, request: Request):
     # GÖREV SAHİPLİĞİ KAYDI: kanıt dosyası üretilmeden ÖNCE yazılır; aksi halde
     # kayıt ile dosya arasındaki pencerede görev sahipsiz görünür ve başka bir
     # operatör sahiplenebilirdi. `_owner` oda mühründen gelir (`get_room`).
-    _record_task_owner(task_id, room.get("_owner") or _get_principal())
     try:
         from agent_core.services.consent_ledger import record_consent_entry
 
@@ -3033,6 +3032,11 @@ async def api_initiate(req: InitiatePayload, request: Request):
         )
     except Exception:
         logger.warning("Rıza defteri kaydı yazılamadı", exc_info=True)
+        return JSONResponse(
+            {"error": {"code": "CONSENT_LEDGER_UNAVAILABLE", "message": "Rıza kaydı yazılamadı; görev başlatılmadı."}},
+            status_code=503,
+        )
+    _record_task_owner(task_id, room.get("_owner") or _get_principal())
     _lifecycle(room).transition(task_id, "processing")
     # Agent Rack: görev başladı — tüm slotlar BEKLEMEDE (Wait).
     # [RÖNTGEN 2026-09-23] Eskiden burada "tahmini plan" bahanesiyle
@@ -4465,7 +4469,6 @@ def _aspasia_command_dispatch(spec: dict) -> "str | None":
     task_id = _new_task_id()
     # GÖREV SAHİPLİĞİ KAYDI (bkz. /api/initiate): ASPASIA komutu da kanıt
     # üretir, dolayısıyla aynı kalıcı sahiplik kaydı gerekir.
-    _record_task_owner(task_id, room.get("_owner") or _get_principal())
     try:
         from agent_core.services.consent_ledger import record_consent_entry
 
@@ -4482,6 +4485,8 @@ def _aspasia_command_dispatch(spec: dict) -> "str | None":
         )
     except Exception:
         logger.warning("Aspasia komutu rıza defteri kaydı yazılamadı", exc_info=True)
+        return None
+    _record_task_owner(task_id, room.get("_owner") or _get_principal())
     _lifecycle(room).transition(task_id, "processing")
     mission = asyncio.create_task(run_mission(req, task_id))
     room["mission_tasks"][task_id] = mission
