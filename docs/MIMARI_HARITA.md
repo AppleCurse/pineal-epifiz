@@ -32,7 +32,7 @@ Kartını görmek için: `python scripts/mimari_harita.py nerede <ad>`.
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
-| Tetikleme kenarı | 934 | — | — | — |
+| Tetikleme kenarı | 935 | — | — | — |
 
 Bağlantı kanıtı: ölçülebilen **736** kenarın **701** tanesinin iki ucu aynı testte birlikte yürüdü.
 
@@ -120,7 +120,7 @@ flowchart LR
   omurga -->|12| yetenek
   yetenek -->|7| kapi
   yetenek -->|12| omurga
-  yetenek -->|16| servis
+  yetenek -->|17| servis
   kapi -->|3| llm
   hafiza -->|6| servis
   llm -->|3| kapi
@@ -366,7 +366,7 @@ _Her dış istek buradan girer; kasa/rıza/çocuk kilidi burada da uygulanır._
 
 | Modül | Ne yapar | Kim tetikler | Neyi tetikler | Kanıt | Doğrula |
 | --- | --- | --- | --- | --- | --- |
-| `api`<br>`backend/api.py` | FastAPI yüzeyi — HTTP, WS ve OpenAI-uyumlu uçların TEK montaj noktası. · **54 uç** | `speech_state`, `web_research`, `App.svelte`, `SupportPanel.svelte`, +9 | `aspasia_chief`, `interface`, `capabilities`, `base`, +84 | S1:92 S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/unit/test_minor_gate_api.py tests/e2e/test_smoke.py` |
+| `api`<br>`backend/api.py` | FastAPI yüzeyi — HTTP, WS ve OpenAI-uyumlu uçların TEK montaj noktası. · **54 uç** | `speech_state`, `web_research`, `App.svelte`, `SupportPanel.svelte`, +9 | `aspasia_chief`, `interface`, `capabilities`, `base`, +84 | S1:93 S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/unit/test_minor_gate_api.py tests/e2e/test_smoke.py` |
 | `brain_hub`<br>`backend/routes/brain_hub.py` | Birleşik Beyin Yönlendirici & 2-Profil Yetenek Merkezi — ``/api/brain/*``. · **2 uç** | `api`, `UnifiedPinealCockpit.svelte`, `CrossScanTab.svelte`, `SystemToolsTab.svelte` | `capabilities`, `base`, `registry`, `runner`, +10 | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_brain_hub_gates.py tests/unit/test_wiring_guard.py tests/unit/test_live_gate_repairs.py` |
 | `commander`<br>`backend/routes/commander.py` | Komutan & Ajan Konseyi Modülü — POST /api/commander/dispatch & POST /api/commander/inject · **3 uç** | `api`, `hook_studio`, `UnifiedPinealCockpit.svelte`, `CrossScanTab.svelte`, +1 | `capabilities`, `base`, `registry`, `runner`, +3 | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_commander_evidence_store.py tests/unit/test_hook_studio.py tests/e2e/test_capability_reachability_e2e.py` |
 | `company`<br>`backend/routes/company.py` | Kurum hedefi uçları — ``/api/company/*`` (status · scan). · **2 uç** | `api`, `CompanyTab.svelte` | `capabilities`, `base`, `policy`, `registry`, +5 | S1:4 S2:✅ S3:✅ | `pytest -q tests/integration/test_company_api_faz_d.py tests/unit/test_wiring_guard.py tests/unit/test_live_gate_repairs.py` |
@@ -474,7 +474,7 @@ _Tek sözleşme + tek defter + tek koşucu (Capability Spine)._
 
 | Modül | Ne yapar | Kim tetikler | Neyi tetikler | Kanıt | Doğrula |
 | --- | --- | --- | --- | --- | --- |
-| `capabilities`<br>`agent_core/capabilities/__init__.py` | Capability Spine — Pineal'in tek yetenek sözleşmesi (Faz 0). | `osint_investigator`, `deep_profile_resolver`, `platform_registry`, `profile_deep_scan`, +7 | `base`, `policy`, `registry`, `runner` | S1:43 | `pytest -q tests/unit/test_mcp_tools.py tests/unit/test_mcp_server.py` |
+| `capabilities`<br>`agent_core/capabilities/__init__.py` | Capability Spine — Pineal'in tek yetenek sözleşmesi (Faz 0). | `osint_investigator`, `deep_profile_resolver`, `platform_registry`, `profile_deep_scan`, +7 | `base`, `policy`, `registry`, `runner` | S1:44 | `pytest -q tests/unit/test_mcp_tools.py tests/unit/test_mcp_server.py` |
 | `base`<br>`agent_core/capabilities/base.py` | Capability Spine — tek sözleşme katmanı (Faz 0). | `osint_investigator`, `capabilities`, `adapters_company`, `adapters_identity`, +27 | — | S1:24 S2:✅ S3:✅ | `pytest -q tests/unit/test_mcp_tools.py tests/unit/test_mcp_results.py tests/unit/test_uyandir.py` |
 | `registry`<br>`agent_core/capabilities/registry.py` | CapabilityRegistry — yetenek envanterinin TEK kaynağı. | `osint_investigator`, `capabilities`, `runner`, `server`, +15 | `adapters_company`, `adapters_identity`, `adapters_jury`, `adapters_language`, +9 | S1:19 S2:✅ S3:✅ | `pytest -q tests/unit/test_mcp_tools.py tests/unit/test_mcp_server.py tests/unit/test_uyandir.py` |
 | `runner`<br>`agent_core/capabilities/runner.py` | CapabilityRunner — yetenekleri çalıştıran TEK geçit. | `osint_investigator`, `capabilities`, `adapters_web`, `server`, +11 | `adapters_osint`, `base`, `policy`, `registry`, +30 | S1:12 S2:✅ S3:✅ | `pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_minor_gate_faz0.py tests/unit/test_mcp_server.py` |
@@ -495,7 +495,7 @@ _Dış/yerel araçların tek sözleşmeye bağlanmış hâli._
 | `adapters_report`<br>`agent_core/capabilities/adapters_report.py` | FAZ C · C4 — SESLİ RAPOR: görev sonucu **konuşulan** bir rapora çevrilir. | `registry`, `yetenek:voice.report.script` | `base` | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_speech_report_faz_c.py tests/unit/test_uyandir.py tests/unit/test_mcp_server.py` |
 | `adapters_report_factory`<br>`agent_core/capabilities/adapters_report_factory.py` | FAZ D · D5 — RAPOR FABRİKASI adaptörleri: PDF · diyagram · video. | `registry`, `yetenek:renderer.report.diagram`, `yetenek:renderer.report.pdf`, `yetenek:renderer.report.video` | `adapters_osint`, `base`, `report_factory` | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_uyandir.py tests/unit/test_mcp_server.py tests/e2e/test_smoke.py` |
 | `adapters_sensors`<br>`agent_core/capabilities/adapters_sensors.py` | FAZ A · RETİNA (2) — SENSÖRLER: X, Instagram ikinci kaynak, ücretsiz okuma. | `registry`, `yetenek:sensor.ig.instagrapi`, `yetenek:sensor.search.searxng`, `yetenek:sensor.web.agent_reach`, +1 | `adapters_osint`, `base`, `egress`, `instagram_ghost`, +1 | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_deep_url_cables.py tests/unit/test_uyandir.py` |
-| `adapters_voice`<br>`agent_core/capabilities/adapters_voice.py` | FAZ C · C2 — YEREL SES (TTS) yeteneği: Aspasia konuşur, ses MAKİNEDE KALIR. | `registry`, `services.speech`, `speech_audio`, `speech_state`, +2 | `base`, `egress`, `state` | S1:3 S2:✅ S3:✅ | `pytest -q tests/unit/test_speech_faz_c.py tests/unit/test_stt_multipart_engine.py tests/unit/test_uyandir.py` |
+| `adapters_voice`<br>`agent_core/capabilities/adapters_voice.py` | FAZ C · C2 — YEREL SES (TTS) yeteneği: Aspasia konuşur, ses MAKİNEDE KALIR. | `registry`, `services.speech`, `speech_audio`, `speech_state`, +2 | `base`, `egress`, `state`, `operator_scope` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_speech_faz_c.py tests/unit/test_stt_multipart_engine.py tests/unit/test_uyandir.py` |
 | `adapters_web`<br>`agent_core/capabilities/adapters_web.py` | FAZ A · RETİNA (1) — TEMİZ METİN OMURGASI. | `registry`, `web_research`, `yetenek:extractor.web.crawl4ai`, `yetenek:extractor.web.scrapling`, +1 | `adapters_osint`, `base`, `egress`, `runner`, +5 | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_crawl_enricher.py tests/unit/test_uyandir.py` |
 
 ### Kapılar (güvenlik/politika) (14)
@@ -607,7 +607,7 @@ _Alan servisleri (kanıt, kimlik, medya, rapor…)._
 | `upstream_findings`<br>`agent_core/services/upstream_findings.py` | Type-gated upstream findings & verified identity context for agent prompts. | `authenticity_auditor`, `depth_analyst`, `human_behavior`, `mirror_truth`, +4 | `claim_aggregator`, `identity_context` | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_claim_aggregator.py tests/unit/test_upstream_verification_channel.py tests/unit/test_p0_repairs.py` |
 | `verdict_synthesizer`<br>`agent_core/services/verdict_synthesizer.py` | Deterministik Kanıt Özeti ve Kalibre Sentez Belgesi (verdict digest) — [FIX #4 + P0/P2] | `aspasia_chief`, `task_executor` | — | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_verdict_synthesizer_epistemic.py tests/unit/test_goose_faz1_5_deep_hardening.py tests/unit/test_p0_repairs.py` |
 | `vision_analyzer`<br>`agent_core/services/vision_analyzer.py` | Görsel kanıt analizcisi — çoklu modlu (vision) inceleme, doğrulamalı indirme. | `task_executor` | `egress`, `llm_gateway`, `security` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_vision_analyzer.py tests/unit/test_vision_analyzer_gate.py tests/e2e/test_smoke.py` |
-| `operator_scope`<br>`agent_core/utils/operator_scope.py` | Operatör kapsam yardımcısı — paylaşımlı hafıza ve önbelleği operatöre göre ayırır. | `change_tracker`, `hindsight_memory`, `memory_crystal`, `memory_injector`, +3 | `principal` | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py` |
+| `operator_scope`<br>`agent_core/utils/operator_scope.py` | Operatör kapsam yardımcısı — paylaşımlı hafıza ve önbelleği operatöre göre ayırır. | `adapters_voice`, `change_tracker`, `hindsight_memory`, `memory_crystal`, +4 | `principal` | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py` |
 | `optional_deps`<br>`agent_core/utils/optional_deps.py` | İsteğe bağlı bağımlılık yoklaması — TEK KAYNAK. | `adapters_osint`, `crawl_enricher`, `report_factory`, `stealth_provider` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_optional_deps_probe.py tests/unit/test_uyandir.py tests/e2e/test_smoke.py` |
 | `security`<br>`agent_core/utils/security.py` | Shared production security primitives. | `human_behavior`, `aspasia_chief`, `adapters_sensors`, `adapters_web`, +17 | `egress`, `operator_scope` | S1:11 S2:✅ S3:✅ | `pytest -q tests/unit/test_security_hardening.py tests/unit/test_security_isolation.py tests/e2e/test_smoke.py` |
 | `vault_path`<br>`agent_core/utils/vault_path.py` | Kasa dosyası yolunun TEK çözüm kuralı (P1-33). | `vault_gate`, `api` | — | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/unit/test_retina_faz_a.py tests/e2e/test_capability_reachability_e2e.py` |

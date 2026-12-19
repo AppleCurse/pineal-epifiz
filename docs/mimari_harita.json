@@ -750,6 +750,7 @@
      "tests/unit/test_retina_faz_a.py",
      "tests/unit/test_retina_faz_a_wiring.py",
      "tests/unit/test_speech_faz_c.py",
+     "tests/unit/test_speech_operator_isolation.py",
      "tests/unit/test_speech_report_faz_c.py",
      "tests/unit/test_stt_multipart_engine.py",
      "tests/unit/test_wiring_guard.py"
@@ -1051,12 +1052,14 @@
    "tetikledikleri": [
     "agent_core.capabilities.base",
     "agent_core.capabilities.egress",
-    "agent_core.capabilities.state"
+    "agent_core.capabilities.state",
+    "agent_core.utils.operator_scope"
    ],
    "kanit": {
     "S1_statik": [
      "tests/unit/test_capability_spine_faz0.py",
      "tests/unit/test_speech_faz_c.py",
+     "tests/unit/test_speech_operator_isolation.py",
      "tests/unit/test_stt_multipart_engine.py"
     ],
     "S2_calisma_zamani": true,
@@ -5514,6 +5517,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.capabilities.adapters_voice",
     "agent_core.services.change_tracker",
     "agent_core.services.hindsight_memory",
     "agent_core.services.memory_crystal",
@@ -6431,6 +6435,7 @@
      "tests/unit/test_security_isolation.py",
      "tests/unit/test_shadow_evidence_gate.py",
      "tests/unit/test_socid_enricher.py",
+     "tests/unit/test_speech_operator_isolation.py",
      "tests/unit/test_stage2_routes.py",
      "tests/unit/test_status_source_honesty.py",
      "tests/unit/test_stealth_provider.py",
@@ -10917,6 +10922,12 @@
    "hedef": "agent_core.capabilities.state",
    "tur": "cagirir",
    "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.capabilities.adapters_voice",
+   "hedef": "agent_core.utils.operator_scope",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
   },
   {
    "kaynak": "agent_core.capabilities.adapters_web",

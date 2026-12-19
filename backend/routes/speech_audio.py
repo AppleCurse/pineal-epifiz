@@ -13,6 +13,7 @@ from agent_core.capabilities.adapters_voice import (
     is_tts_audio_name,
     prune_speech_cache,
     speech_dir,
+    speech_directory_is_safe,
 )
 from agent_core.utils.security import safe_child_path
 
@@ -28,8 +29,14 @@ async def api_speech_audio(name: str = Path(min_length=1, max_length=128)):
             status_code=400,
         )
 
+    directory = FilePath(speech_dir())
+    if not speech_directory_is_safe():
+        return JSONResponse(
+            {"error": {"code": "INVALID_AUDIO_NAME", "message": "Geçersiz ses dosyası"}},
+            status_code=400,
+        )
     await asyncio.to_thread(prune_speech_cache)
-    if (FilePath(speech_dir()) / name).is_symlink():
+    if (directory / name).is_symlink():
         return JSONResponse(
             {"error": {"code": "INVALID_AUDIO_NAME", "message": "Geçersiz ses dosyası"}},
             status_code=400,
