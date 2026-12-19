@@ -6391,6 +6391,7 @@
      "tests/unit/test_beacon_liveness.py",
      "tests/unit/test_body_size_limit.py",
      "tests/unit/test_browser_infrastructure_gate.py",
+     "tests/unit/test_browser_security_headers.py",
      "tests/unit/test_consent_ledger_fail_closed.py",
      "tests/unit/test_consolidation_faz1_5.py",
      "tests/unit/test_crawl_enricher.py",

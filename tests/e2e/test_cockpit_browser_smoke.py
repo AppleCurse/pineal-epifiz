@@ -77,7 +77,18 @@ def test_cockpit_renders_and_interacts_cleanly_in_chromium():
                     else None,
                 )
 
-                page.goto(base_url, wait_until="networkidle", timeout=20000)
+                response = page.goto(base_url, wait_until="networkidle", timeout=20000)
+                assert response is not None
+                assert "script-src 'self'" in response.headers["content-security-policy"]
+                # An injected inline script must not execute under the delivered CSP.
+                page.evaluate("""() => {
+                  const script = document.createElement('script');
+                  script.textContent = 'window.__csp_injected = true';
+                  document.head.appendChild(script);
+                }""")
+                assert page.evaluate("window.__csp_injected === undefined")
+                # The expected CSP violation logs an error; later UI errors remain failures.
+                console_errors.clear()
                 assert "PINEAL" in page.title()
                 root_text = page.locator("#app").inner_text().strip()
                 assert len(root_text) > 100
