@@ -577,6 +577,23 @@ async def auth_middleware(request: Request, call_next):
     return await call_next(request)
 
 
+# Same-origin scripts and connections; inline styles remain necessary for the
+# existing Svelte visualizers. Keep in sync with frontend/public/_headers.
+BROWSER_CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: https:; connect-src 'self'; "
+    "font-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'"
+)
+
+
+@app.middleware("http")
+async def browser_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Content-Security-Policy"] = BROWSER_CONTENT_SECURITY_POLICY
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 async def _authorized_call_next(
     request: Request, call_next, path: str, is_api: bool, is_openai: bool,
     identity_hash: str,
