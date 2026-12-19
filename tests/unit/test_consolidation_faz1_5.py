@@ -31,9 +31,9 @@ class TestDefaultPostureSurface:
 
         with TestClient(app) as client:
             maigret = client.post("/api/experimental/maigret/scan",
-                                  json={"username": "soxoj"}).json()
+                                  json={"username": "soxoj", "subject_consent": True}).json()
             holehe = client.post("/api/experimental/holehe/scan",
-                                 json={"email": "a@b.com"}).json()
+                                 json={"email": "a@b.com", "subject_consent": True}).json()
             crawl = client.post("/api/experimental/crawl/fetch",
                                 json={"url": "https://example.com/a"}).json()
             stealth = client.get("/api/experimental/stealth").json()

@@ -43,6 +43,7 @@
 
   // 1. Maigret (Kullanıcı Adı Çapraz Taraması)
   let maigretUsername = '';
+  let maigretConsent = false;
   let maigretLimit = 50;
   let maigretBusy = false;
   let maigretResult: any = null;
@@ -50,6 +51,7 @@
 
   // 2. Holehe (E-posta Kayıt Taraması)
   let holeheEmail = '';
+  let holeheConsent = false;
   let holeheLimit = 50;
   let holeheBusy = false;
   let holeheResult: any = null;
@@ -134,7 +136,7 @@
 
   async function runMaigret() {
     const u = maigretUsername.trim().replace(/^@/, '');
-    if (!u || maigretBusy) return;
+    if (!u || maigretBusy || !maigretConsent) return;
     maigretBusy = true;
     maigretError = '';
     maigretResult = null;
@@ -144,6 +146,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: u,
+          subject_consent: maigretConsent,
           limit: Number(maigretLimit) || 50,
           timeout: 20,
           client_id: $clientId || 'default',
@@ -159,7 +162,7 @@
 
   async function runHolehe() {
     const email = holeheEmail.trim();
-    if (!email || holeheBusy) return;
+    if (!email || holeheBusy || !holeheConsent) return;
     holeheBusy = true;
     holeheError = '';
     holeheResult = null;
@@ -169,6 +172,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email,
+          subject_consent: holeheConsent,
           limit: Number(holeheLimit) || 50,
           timeout: 20,
           client_id: $clientId || 'default',
@@ -306,7 +310,7 @@
       <div class="form-row">
         <label class="field-label" style="flex: 2;">
           <span>Kullanıcı Adı</span>
-          <input type="text" class="field-input" bind:value={maigretUsername} placeholder="Örn: ornek_kullanici" />
+          <input type="text" class="field-input" bind:value={maigretUsername} on:input={() => (maigretConsent = false)} placeholder="Örn: ornek_kullanici" />
         </label>
         <label class="field-label" style="flex: 1;">
           <span>Site Sınırı</span>
@@ -314,7 +318,8 @@
         </label>
       </div>
 
-      <button type="button" class="btn btn-primary" on:click={runMaigret} disabled={maigretBusy || !maigretUsername.trim()}>
+      <label class="check-row"><input type="checkbox" bind:checked={maigretConsent} /><span>Kullanıcı adı sahibinin 18 yaşını doldurduğunu ve açık rızasını aldığımı beyan ederim</span></label>
+      <button type="button" class="btn btn-primary" on:click={runMaigret} disabled={maigretBusy || !maigretUsername.trim() || !maigretConsent}>
         <Icon name="search" size={0.9} />
         <span>{maigretBusy ? 'Taranıyor...' : 'Kullanıcı Adını Tara'}</span>
       </button>
@@ -380,7 +385,7 @@
       <div class="form-row">
         <label class="field-label" style="flex: 2;">
           <span>E-posta Adresi</span>
-          <input type="email" class="field-input" bind:value={holeheEmail} placeholder="ornek@alanadi.com" />
+          <input type="email" class="field-input" bind:value={holeheEmail} on:input={() => (holeheConsent = false)} placeholder="ornek@alanadi.com" />
         </label>
         <label class="field-label" style="flex: 1;">
           <span>Site Sınırı</span>
@@ -388,7 +393,8 @@
         </label>
       </div>
 
-      <button type="button" class="btn btn-primary" on:click={runHolehe} disabled={holeheBusy || !holeheEmail.trim()}>
+      <label class="check-row"><input type="checkbox" bind:checked={holeheConsent} /><span>E-posta sahibinin 18 yaşını doldurduğunu ve açık rızasını aldığımı beyan ederim</span></label>
+      <button type="button" class="btn btn-primary" on:click={runHolehe} disabled={holeheBusy || !holeheEmail.trim() || !holeheConsent}>
         <Icon name="search" size={0.9} />
         <span>{holeheBusy ? 'Kontrol Ediliyor...' : 'E-postayı Tara'}</span>
       </button>

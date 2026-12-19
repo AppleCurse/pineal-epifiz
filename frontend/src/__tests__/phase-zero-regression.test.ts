@@ -154,10 +154,12 @@ describe('Phase 0 regression: real API contracts', () => {
     }) as typeof fetch;
     render(CrossScanTab, { targetUrl: '@example' });
     expect((screen.getByPlaceholderText('Örn: ornek_kullanici') as HTMLInputElement).value).toBe('example');
+    await fireEvent.click(screen.getByLabelText(/Kullanıcı adı sahibinin 18 yaşını/i));
     await fireEvent.click(screen.getByRole('button', { name: 'Kullanıcı Adını Tara' }));
     await screen.findByText(/1 aday eşleşme/);
     expect(screen.getByText(/Taranan: 10 · Hatalı: 2/)).toBeTruthy();
     await fireEvent.input(screen.getByPlaceholderText('ornek@alanadi.com'), { target: { value: 'person@example.org' } });
+    await fireEvent.click(screen.getByLabelText(/E-posta sahibinin 18 yaşını/i));
     await fireEvent.click(screen.getByRole('button', { name: 'E-postayı Tara' }));
     await screen.findByText('Aday Eşleşmeler: 1');
     expect(screen.getByText(/Taranan: 8 · Hatalı: 3/)).toBeTruthy();
@@ -306,6 +308,31 @@ describe('Phase 0 regression: real API contracts', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Tekrar Dene' }));
     await screen.findAllByText('Güncel yasal bildirim');
     expect(screen.queryByText(/Yasal bildirim yüklenemedi/)).toBeNull();
+  });
+
+
+  it('requires and clears consent separately for username and email scans', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL) => json({ available: true, found_sites: [] }));
+    globalThis.fetch = fetchMock as typeof fetch;
+    render(CrossScanTab);
+    const username = screen.getByPlaceholderText('Örn: ornek_kullanici');
+    const email = screen.getByPlaceholderText('ornek@alanadi.com');
+    await fireEvent.input(username, { target: { value: 'example' } });
+    await fireEvent.input(email, { target: { value: 'person@example.org' } });
+    const userButton = screen.getByRole('button', { name: 'Kullanıcı Adını Tara' }) as HTMLButtonElement;
+    const emailButton = screen.getByRole('button', { name: 'E-postayı Tara' }) as HTMLButtonElement;
+    expect(userButton.disabled).toBe(true);
+    expect(emailButton.disabled).toBe(true);
+    await fireEvent.click(screen.getByLabelText(/Kullanıcı adı sahibinin 18 yaşını/));
+    expect(userButton.disabled).toBe(false);
+    expect(emailButton.disabled).toBe(true);
+    await fireEvent.input(username, { target: { value: 'different' } });
+    expect(userButton.disabled).toBe(true);
+    await fireEvent.click(screen.getByLabelText(/E-posta sahibinin 18 yaşını/));
+    expect(emailButton.disabled).toBe(false);
+    await fireEvent.input(email, { target: { value: 'other@example.org' } });
+    expect(emailButton.disabled).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/scan'))).toBe(false);
   });
 
 });

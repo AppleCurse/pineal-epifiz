@@ -3365,11 +3365,12 @@
    "tetikledikleri": [],
    "kanit": {
     "S1_statik": [
-     "tests/integration/test_epistemic_and_consent_honesty.py"
+     "tests/integration/test_epistemic_and_consent_honesty.py",
+     "tests/unit/test_consent_ledger_fail_closed.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/integration/test_epistemic_and_consent_honesty.py tests/unit/test_wiring_api.py tests/unit/test_task_ownership.py"
+    "dogrula": "pytest -q tests/unit/test_consent_ledger_fail_closed.py tests/integration/test_epistemic_and_consent_honesty.py tests/unit/test_wiring_api.py"
    }
   },
   {
@@ -3845,6 +3846,7 @@
      "tests/unit/test_honest_pipeline_integration.py",
      "tests/unit/test_minor_gate_api.py",
      "tests/unit/test_p1_p2_deep_profiling.py",
+     "tests/unit/test_scanner_consent_phase_one.py",
      "tests/unit/test_vault_egress_lock.py"
     ],
     "S2_calisma_zamani": true,
@@ -4123,6 +4125,7 @@
      "tests/unit/test_maigret_scanner.py",
      "tests/unit/test_minor_gate_api.py",
      "tests/unit/test_retina_faz_a.py",
+     "tests/unit/test_scanner_consent_phase_one.py",
      "tests/unit/test_vault_egress_lock.py"
     ],
     "S2_calisma_zamani": true,
@@ -6388,6 +6391,7 @@
      "tests/unit/test_beacon_liveness.py",
      "tests/unit/test_body_size_limit.py",
      "tests/unit/test_browser_infrastructure_gate.py",
+     "tests/unit/test_consent_ledger_fail_closed.py",
      "tests/unit/test_consolidation_faz1_5.py",
      "tests/unit/test_crawl_enricher.py",
      "tests/unit/test_dependency_health.py",
@@ -6418,6 +6422,7 @@
      "tests/unit/test_room_ownership_idor.py",
      "tests/unit/test_run_display_contract.py",
      "tests/unit/test_rust_runtime_status.py",
+     "tests/unit/test_scanner_consent_phase_one.py",
      "tests/unit/test_search_engine_contract.py",
      "tests/unit/test_security_hardening.py",
      "tests/unit/test_security_isolation.py",

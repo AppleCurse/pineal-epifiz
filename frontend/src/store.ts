@@ -9,40 +9,24 @@ const origin = typeof window !== 'undefined' ? window.location.origin : 'http://
 export const API_BASE = (envBase && envBase.trim()) || origin;
 export const WS_BASE = API_BASE.replace(/^http/, 'ws');
 
-// FAZ 3: PINEAL_TOKEN kipinde UI da kimligini tasir.
-// [AUDIT 2026-09-11 P0] Token kaynağı TEK: çalışma zamanı. Kullanıcı arayüzden
-// (Kasa -> "API ERİŞİM ANAHTARI") girdiği token localStorage'da kalıcı.
-// Derleme zamanı gömme (eski VITE_PINEAL_TOKEN) KALDIRILDI: Vite VITE_*
-// değerlerini bundle'a plaintext derlediği için server secret'ı statik
-// asset'e dönüşüyordu — secret olmaktan çıkıyordu. Token girilmezse
-// arayüz 401'de dürüst hata gösterir (bkz. App.svelte onclose +
-// UnifiedCompactPanel hata yolları); "ağ hatası" maskesi yok.
+// Erişim anahtarı yalnız bu sayfanın belleğinde tutulur; yeniden yükleme veya
+// sekme kapatılınca tekrar girilmelidir. Eski sürümün kalıcı kaydını sileriz;
+// onu otomatik geri yüklemek güvensiz saklama davranışını sürdürürdü.
 const TOKEN_STORAGE_KEY = 'pineal_api_token';
-
-function readStoredToken(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    return localStorage.getItem(TOKEN_STORAGE_KEY) || '';
-  } catch {
-    return '';
-  }
+try {
+  if (typeof localStorage !== 'undefined') localStorage.removeItem(TOKEN_STORAGE_KEY);
+} catch {
+  // Depolama erişimi engelliyse anahtar yine de hiçbir depolamaya yazılmaz.
 }
 
-export const apiToken = writable<string>(readStoredToken());
+export const apiToken = writable<string>('');
 
 export function currentApiToken(): string {
   return get(apiToken).trim();
 }
 
 export function setApiToken(value: string): void {
-  const v = (value || '').trim();
-  apiToken.set(v);
-  try {
-    if (v) localStorage.setItem(TOKEN_STORAGE_KEY, v);
-    else localStorage.removeItem(TOKEN_STORAGE_KEY);
-  } catch {
-    /* localStorage erişilemiyorsa sessizce geç; token oturum boyunca bellekte kalır */
-  }
+  apiToken.set((value || '').trim());
 }
 
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {

@@ -50,12 +50,12 @@ from backend.api import app
 ENGINE_ENDPOINTS = [
     (
         "/api/experimental/maigret/scan",
-        {"username": "soxoj"},
+        {"username": "soxoj", "subject_consent": True},
         "agent_core.services.maigret_scanner.scan_username",
     ),
     (
         "/api/experimental/holehe/scan",
-        {"email": "a@b.com"},
+        {"email": "a@b.com", "subject_consent": True},
         "agent_core.services.holehe_scanner.scan_email",
     ),
     (

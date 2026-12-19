@@ -290,7 +290,7 @@ class TestEndpoint:
 
         monkeypatch.delenv("ENABLE_MAIGRET", raising=False)
         with TestClient(app) as client:
-            r = client.post("/api/experimental/maigret/scan", json={"username": "soxoj"})
+            r = client.post("/api/experimental/maigret/scan", json={"username": "soxoj", "subject_consent": True})
         assert r.status_code == 400
         body = r.json()
         assert body["error"]["code"] == "MOTOR_UNAVAILABLE"
