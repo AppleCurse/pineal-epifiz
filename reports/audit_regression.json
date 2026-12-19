@@ -246,7 +246,7 @@
       "status": "closed",
       "evidence": [
         "backend/api.py:3766: def _require_vault_open(client_id: str) -> Optional[JSONResponse]:",
-        "backend/api.py:4684: @app.post(\"/api/browser/open\")",
+        "backend/api.py:4710: @app.post(\"/api/browser/open\")",
         "route gövdesi: 15 satır ölçüldü (tanım satırı atlandı: True)",
         "tests/unit/test_vault_egress_lock.py: kilit işaretleri 4/4 → 423, VAULT_LOCKED, YAPI DENETİMİ, muafiyet",
         "browser ucu kapıyı ÇAĞIRIYOR: `_require_vault_open` route'un kendi fonksiyon gövdesinde (komşu fonksiyondan sızma değil)",
@@ -315,8 +315,8 @@
         "backend/api.py:3646: register_brain_hub_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, get_room=get_room, get_executor=get_executor, gateway_provider=lambda: getattr(aspasia_chief, \"llm\", None), aspasia_provider=lambda: aspasia_chief, check_vault_interlock=_check_vault_interlock, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))",
         "backend/api.py:3945: def _require_minor_clearance(",
         "backend/api.py:3953: if (blocked := _require_minor_clearance(req.client_id)) is not None:",
-        "backend/api.py:4238: if (blocked := _require_minor_clearance(payload.client_id, subject=payload.username)) is not None:",
-        "backend/api.py:4275: if (blocked := _require_minor_clearance(payload.client_id, subject=payload.email)) is not None:",
+        "backend/api.py:4260: if (blocked := _require_minor_clearance(payload.client_id, subject=payload.username)) is not None:",
+        "backend/api.py:4299: if (blocked := _require_minor_clearance(payload.client_id, subject=payload.email)) is not None:",
         "backend/api.py:3826: class MinorCasePayload(BaseModel):",
         "backend/api.py:889: app.state.minor_cases = {}  # client_id -> MinorCaseContext (yalnız beyan edilmişse)",
         "backend/api.py:3867: `app.state.minor_cases` içinde tutulur — oda tahliyesi (30 dk boşta)",
@@ -440,7 +440,7 @@
       "evidence": [
         "E-GÖZ2-5 ölçümü: closed",
         "backend/api.py:3766: def _require_vault_open(client_id: str) -> Optional[JSONResponse]:",
-        "backend/api.py:4684: @app.post(\"/api/browser/open\")",
+        "backend/api.py:4710: @app.post(\"/api/browser/open\")",
         "route gövdesi: 15 satır ölçüldü (tanım satırı atlandı: True)",
         "tests/unit/test_vault_egress_lock.py: kilit işaretleri 4/4 → 423, VAULT_LOCKED, YAPI DENETİMİ, muafiyet"
       ],
@@ -459,7 +459,7 @@
         "backend/api.py:4167: \"library_missing\",   # motor kütüphanesi kurulu değil",
         "backend/api.py:4168: \"dependency_broken\", # bağımlılık yüklendi ama kırık/eksik",
         "backend/api.py:242: # ikili yoksa /health `degraded` + `browser_binary_missing` + NE",
-        "backend/api.py:4325: yoksa makine-okunur sebep (binary_missing / library_missing).",
+        "backend/api.py:4351: yoksa makine-okunur sebep (binary_missing / library_missing).",
         "tests/unit/test_experimental_engine_contract.py: kilit işaretleri 3/3 → library_missing, dependency_broken, holehe",
         "sebep sözlüğü servis kaynaklarına bağlı: disabled · library_missing · dependency_broken · db_unavailable → 400 MOTOR_UNAVAILABLE; uydurma sebep testi kırmızı yakar",
         "holehe ucu da aynı kapıdan geçiyor (E5 kapsamı 4 uç)"

@@ -11,8 +11,10 @@ from backend import api
     ("/api/experimental/maigret/scan", {"username": "example"}, "agent_core.services.maigret_scanner", "scan_username"),
     ("/api/experimental/holehe/scan", {"email": "example@example.org"}, "agent_core.services.holehe_scanner", "scan_email"),
 ])
-def test_scanner_consent_http_gate(monkeypatch, path, subject, module, func):
+def test_scanner_consent_http_gate(monkeypatch, tmp_path, path, subject, module, func):
     import importlib
+    from agent_core.services.consent_ledger import hash_subject, read_consent_entries
+    monkeypatch.setenv("PINEAL_CONSENT_LEDGER_PATH", str(tmp_path / "consent.jsonl"))
     monkeypatch.setattr(api, "_require_minor_clearance", lambda *args, **kwargs: None)
     monkeypatch.setattr(api, "_require_vault_open", lambda *args, **kwargs: None)
     scanner = AsyncMock(return_value=MagicMock(available=True, model_dump=lambda: {"available": True}))
@@ -30,3 +32,28 @@ def test_scanner_consent_http_gate(monkeypatch, path, subject, module, func):
         assert allowed.status_code == 200
         assert allowed.json()["available"] is True
         scanner.assert_awaited_once()
+        entries = read_consent_entries()
+        assert len(entries) == 1
+        assert entries[0]["subject_sha256"] == hash_subject(next(iter(subject.values())))
+        assert entries[0]["channel"] in ("maigret_scan", "holehe_scan")
+        assert next(iter(subject.values())) not in (tmp_path / "consent.jsonl").read_text()
+
+
+@pytest.mark.parametrize("path,subject,module,func", [
+    ("/api/experimental/maigret/scan", {"username": "example"}, "agent_core.services.maigret_scanner", "scan_username"),
+    ("/api/experimental/holehe/scan", {"email": "example@example.org"}, "agent_core.services.holehe_scanner", "scan_email"),
+])
+def test_scanner_does_not_run_when_ledger_unavailable(monkeypatch, tmp_path, path, subject, module, func):
+    import importlib
+    blocked = tmp_path / "file"
+    blocked.write_text("not a directory")
+    monkeypatch.setenv("PINEAL_CONSENT_LEDGER_PATH", str(blocked / "consent.jsonl"))
+    monkeypatch.setattr(api, "_require_minor_clearance", lambda *args, **kwargs: None)
+    monkeypatch.setattr(api, "_require_vault_open", lambda *args, **kwargs: None)
+    scanner = AsyncMock()
+    monkeypatch.setattr(importlib.import_module(module), func, scanner)
+    with TestClient(api.app) as client:
+        response = client.post(path, json={**subject, "subject_consent": True})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "CONSENT_LEDGER_UNAVAILABLE"
+    scanner.assert_not_awaited()

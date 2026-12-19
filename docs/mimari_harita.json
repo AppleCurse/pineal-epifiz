@@ -3369,11 +3369,12 @@
    "kanit": {
     "S1_statik": [
      "tests/integration/test_epistemic_and_consent_honesty.py",
-     "tests/unit/test_consent_ledger_fail_closed.py"
+     "tests/unit/test_consent_ledger_fail_closed.py",
+     "tests/unit/test_scanner_consent_phase_one.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_consent_ledger_fail_closed.py tests/integration/test_epistemic_and_consent_honesty.py tests/unit/test_wiring_api.py"
+    "dogrula": "pytest -q tests/unit/test_consent_ledger_fail_closed.py tests/unit/test_scanner_consent_phase_one.py tests/unit/test_wiring_api.py"
    }
   },
   {
