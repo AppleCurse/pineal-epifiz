@@ -18,8 +18,8 @@ Problem (ölçüldü, ``GO_LIVE.md`` §4):
     * Semantik ``enforce_room_ownership`` ile BİREBİR aynıdır:
         - ``principal is None`` (kimlik doğrulama kapalı / development) -> mühür
           uygulanmaz, hiçbir şey yazılmaz, bugünkü davranış korunur.
-        - Kayıt YOK (bu sürümden önce üretilmiş kanıt) -> İLK ERİŞEN SAHİP OLUR
-          (adopt). Bilinçli: mevcut dağıtımlar kilitlenip dışarıda bırakılmaz.
+        - Kayıt YOK -> yalnız kök kimlik eski kayıtları sahiplenebilir;
+          diğer operatörler reddedilir, kanıt dosyasına dokunulmaz.
         - Kayıt VAR ve sahibi FARKLI -> ``"forbidden"`` (çağıran 403 üretir).
 
 Tek ``PINEAL_TOKEN`` paylaşan dağıtımda herkes aynı principal'dır; sahiplik
@@ -143,9 +143,9 @@ def record_owner(task_id: str, principal: Optional[str]) -> bool:
         connection.close()
 
 
-def adopt(task_id: str, principal: Optional[str]) -> None:
-    """Sahipsiz görevi çağıran adına sahiplenir (eski kanıt için geçiş yolu)."""
-    record_owner(task_id, principal)
+def adopt(task_id: str, principal: Optional[str]) -> bool:
+    """Sahibi bilinmeyen eski kayıtları yalnız root geçiş kapsamında sahiplenir."""
+    return principal == "root" and record_owner(task_id, principal)
 
 
 def forget_owner(task_id: str) -> bool:
@@ -191,6 +191,10 @@ def task_access(task_id: str, principal: Optional[str]) -> Optional[str]:
             ).fetchone()
             existing = row[0] if row else None
             if existing is None:
+                # Unknown legacy ownership cannot safely be inferred from an
+                # arbitrary operator's knowledge of the identifier.
+                if principal != "root":
+                    return FORBIDDEN
                 if task_id and principal:
                     connection.execute(
                         "INSERT OR IGNORE INTO task_owners (task_id, principal) VALUES (?, ?)",

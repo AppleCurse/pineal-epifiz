@@ -9,8 +9,8 @@ yerde toplar; ``backend/api.py`` tek-modül tavanı
 
 Kurallar (``backend/security/principal.py`` ile birebir aynı semantik):
   * ``principal is None`` -> kimlik doğrulama kapalı (development): mühür yok.
-  * Kayıt yok -> İLK ERİŞEN SAHİPLENİR (bu sürümden önce üretilmiş kanıt
-    kilitlenip dışarıda bırakılmaz).
+  * Kayıt yok -> yalnız root kimliği eski kaydı sahiplenebilir; diğer
+    operatörler reddedilir ve kanıt dosyası değişmez.
   * Kayıt başka operatörde -> ret; gövde oda reddiyle AYNI (görevin varlığı
     doğrulanmaz).
 """
@@ -21,7 +21,7 @@ import logging
 import os
 from typing import Any, Callable, Iterable, Optional
 
-from backend.security.task_ownership import adopt, record_owner, task_access
+from backend.security.task_ownership import record_owner, task_access
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +79,7 @@ def record_new_task(room: Optional[dict], task_id: str, principal: Optional[str]
 def guard_task(room: Optional[dict], task_id: str, principal: Optional[str]) -> bool:
     """Görev bu operatörün mü? ``True`` -> serbest, ``False`` -> 403 üret.
 
-    Yan ETKİ: sahipsiz görev çağıran adına sahiplenilir (geçiş semantiği).
+    Yan ETKİ: yalnız root, sahipsiz eski kaydı geçiş için sahiplenebilir.
     """
     return task_access(task_id, owner_for_room(room, principal)) != "forbidden"
 
@@ -105,6 +105,5 @@ def visible_tasks(
         task_id = str(task_id_of(entry) or "")
         if task_access(task_id, principal) == "forbidden":
             continue
-        adopt(task_id, principal)  # kayıt yoksa sahiplen (idempotent)
         visible.append(entry)
     return visible
