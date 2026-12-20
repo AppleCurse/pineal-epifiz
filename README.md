@@ -265,17 +265,17 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 
 | Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |
 | --- | ---: | ---: | ---: | ---: |
-| Python modülü (agent_core + backend) | 212 | 196 | 204/204 | 172/204 |
+| Python modülü (agent_core + backend) | 213 | 197 | 205/205 | 175/205 |
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
 | Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
-| Tetikleme kenarı | 934 | — | — | — |
+| Tetikleme kenarı | 938 | — | — | — |
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
-Bağlantı kanıtı: ölçülen 736 bağlantının 701 tanesinde iki parça aynı testte birlikte çalıştı.
+Bağlantı kanıtı: ölçülen 741 bağlantının 710 tanesinde iki parça aynı testte birlikte çalıştı.
 
 **Katmanlar ve kim kimi tetikliyor** (oklar tetikleme yönünde, sayı = bağlantı adedi):
 
@@ -283,7 +283,7 @@ Bağlantı kanıtı: ölçülen 736 bağlantının 701 tanesinde iki parça ayn�
 flowchart LR
   ui["Arayüz (Svelte) · 33"]
   api["API (FastAPI uçları) · 18"]
-  guvenlik["HTTP güvenliği · 4"]
+  guvenlik["HTTP güvenliği · 5"]
   api_servis["API servisleri · 13"]
   orkestrasyon["Orkestrasyon · 6"]
   ajan["Ajanlar · 16"]
@@ -303,7 +303,7 @@ flowchart LR
   api -->|3| ajan
   api -->|14| api_servis
   api -->|4| aspasia
-  api -->|13| guvenlik
+  api -->|14| guvenlik
   api -->|9| hafiza
   api -->|15| kapi
   api -->|7| llm
@@ -328,7 +328,7 @@ flowchart LR
   omurga -->|12| yetenek
   yetenek -->|7| kapi
   yetenek -->|12| omurga
-  yetenek -->|16| servis
+  yetenek -->|17| servis
   kapi -->|3| llm
   hafiza -->|6| servis
   llm -->|3| kapi
@@ -365,7 +365,7 @@ flowchart LR
 | PolicyKernel (yetenek kapıları) | `agent_core/capabilities/policy.py` | S1:13 S2:✅ S3:✅ |
 | MinorGate (çocuk kilidi) | `agent_core/safety/minor_gate.py` | S1:4 S2:✅ S3:✅ |
 | Vault (kasa mandalı) | `agent_core/scraper/vault_gate.py` | S1:5 S2:✅ S3:✅ |
-| Rıza defteri | `agent_core/services/consent_ledger.py` | S1:2 S2:✅ S3:✅ |
+| Rıza defteri | `agent_core/services/consent_ledger.py` | S1:3 S2:✅ S3:✅ |
 | Yetenek koşucusu / defteri | `agent_core/capabilities/runner.py` | S1:12 S2:✅ S3:✅ |
 | İddia kapısı (kanıtsız iddia engeli) | `agent_core/services/claim_decision_gate.py` | S1:4 S2:✅ S3:✅ |
 | Hüküm sentezi | `agent_core/services/verdict_synthesizer.py` | S1:5 S2:✅ S3:✅ |
@@ -394,7 +394,7 @@ Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle ye
 | `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-866 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+869 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
 **İlgili Belgeler:** [docs/MIMARI_HARITA.md](docs/MIMARI_HARITA.md) (koddan üretilen kanıt haritası: nerede · kim tetikler · nasıl kanıtlı) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)

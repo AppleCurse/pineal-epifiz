@@ -63,7 +63,19 @@ def _flag(name: str) -> bool:
 
 
 def speech_dir() -> str:
-    return os.getenv("PINEAL_SPEECH_DIR") or os.path.join("memory", "speech")
+    """Scope generated and temporary audio to the authenticated operator."""
+    from agent_core.utils.operator_scope import active_operator_namespace
+
+    root = os.getenv("PINEAL_SPEECH_DIR") or os.path.join("memory", "speech")
+    namespace = active_operator_namespace()
+    return os.path.join(root, "ops", namespace) if namespace else root
+
+
+def speech_directory_is_safe() -> bool:
+    root = Path(os.getenv("PINEAL_SPEECH_DIR") or os.path.join("memory", "speech"))
+    directory = Path(speech_dir())
+    return not (root.is_symlink() or directory.is_symlink()
+                or (directory != root and (root / "ops").is_symlink()))
 
 
 def _private_directory(path: Path) -> None:
@@ -76,6 +88,18 @@ def _private_directory(path: Path) -> None:
         raise OSError("voice_storage_symlink_not_allowed")
     if os.name != "nt" and existed and path.stat().st_mode & 0o077:
         raise OSError("voice_storage_permissions_not_private")
+
+
+def _prepare_speech_directory(path: Path) -> None:
+    """Protect each operator-cache ancestor against symlinks and broad modes."""
+    root = Path(os.getenv("PINEAL_SPEECH_DIR") or os.path.join("memory", "speech"))
+    _private_directory(root)
+    current = Path(speech_dir())
+    if current != root:
+        _private_directory(root / "ops")
+        _private_directory(current)
+    if path != current:
+        _private_directory(path)
 
 
 def _write_private_file(path: Path, payload: bytes) -> None:
@@ -203,8 +227,32 @@ def _remove_expired_files(directory: Path, *, older_than: float, stt_only: bool 
 
 
 def prune_speech_cache(now: float | None = None) -> None:
-    """Expire old generated audio and crash-left voice temporaries, then bound disk use."""
-    root = Path(speech_dir())
+    """Expire the current operator's generated audio and temporary files."""
+    if speech_directory_is_safe():
+        _prune_speech_directory(Path(speech_dir()), now)
+
+
+def prune_all_speech_caches(now: float | None = None) -> None:
+    """Sweep root and every operator cache, even when there are no active requests."""
+    root = Path(os.getenv("PINEAL_SPEECH_DIR") or os.path.join("memory", "speech"))
+    if root.is_symlink():
+        return
+    _prune_speech_directory(root, now)
+    operators = root / "ops"
+    if operators.is_symlink():
+        return
+    try:
+        directories = tuple(operators.iterdir())
+    except OSError:
+        return
+    for directory in directories:
+        if directory.is_dir() and not directory.is_symlink():
+            _prune_speech_directory(directory, now)
+
+
+def _prune_speech_directory(root: Path, now: float | None = None) -> None:
+    if root.is_symlink():
+        return
     current = time.time() if now is None else float(now)
     retention = speech_retention_seconds()
     expiration = current - retention
@@ -396,7 +444,7 @@ class LocalTTSCapability(BaseCapability):
         path = target_dir / f"{digest}.wav"
         try:
             prune_speech_cache()
-            _private_directory(target_dir)
+            _prepare_speech_directory(target_dir)
             # Stage privately and atomically publish only a complete file. Full
             # SHA-256 names avoid the 64-bit collision risk of the old prefix.
             _write_private_file(temporary_path, audio)
@@ -458,7 +506,7 @@ class LocalTTSCapability(BaseCapability):
         out_path = Path(speech_dir()) / f".piper_{uuid.uuid4().hex}.wav"
         proc = None
         try:
-            _private_directory(out_path.parent)
+            _prepare_speech_directory(out_path.parent)
             command = [
                 "piper", "--model", model, "--output_file", str(out_path),
                 "--length_scale", f"{1.0 / _clean_rate(rate):.6f}",
@@ -641,7 +689,7 @@ class LocalSTTCapability(BaseCapability):
         audio_digest = hashlib.sha256(bytes(audio)).hexdigest()
         audio_path = workdir / f"in_{uuid.uuid4().hex}{suffix}"
         try:
-            _private_directory(workdir)
+            _prepare_speech_directory(workdir)
             _write_private_file(audio_path, bytes(audio))
         except OSError as exc:
             try:

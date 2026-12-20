@@ -113,6 +113,7 @@ def _seal_room(client: TestClient, room: str, token: str) -> None:
 def test_stranger_cannot_see_victim_task_in_his_own_room(client, prod_posture):
     """Ölçülen kusur: Bob KENDİ odasında Alice'in görevini görüyordu."""
     _write_evidence(prod_posture, VICTIM_TASK)
+    assert record_owner(VICTIM_TASK, "alice") is True
     _seal_room(client, ALICE_ROOM, ALICE_TOKEN)
     _seal_room(client, BOB_ROOM, BOB_TOKEN)
 
@@ -148,6 +149,7 @@ def test_victim_task_stays_on_disk_after_stranger_lists(client, prod_posture):
 def test_stranger_cannot_delete_victim_evidence_from_his_own_room(client, prod_posture):
     """Ölçülen: DELETE -> 200 memory_file_deleted:true (adli kanıt diskten gitti)."""
     path = _write_evidence(prod_posture, VICTIM_TASK)
+    assert record_owner(VICTIM_TASK, "alice") is True
     _seal_room(client, ALICE_ROOM, ALICE_TOKEN)
     _seal_room(client, BOB_ROOM, BOB_TOKEN)
 
@@ -165,6 +167,7 @@ def test_stranger_cannot_delete_victim_evidence_from_his_own_room(client, prod_p
 def test_owner_can_still_delete_his_own_evidence(client, prod_posture):
     """Tüzük Madde 4/5: silme operatörün elindedir — mühür bunu KESMEMELİ."""
     path = _write_evidence(prod_posture, VICTIM_TASK)
+    assert record_owner(VICTIM_TASK, "alice") is True
     _seal_room(client, ALICE_ROOM, ALICE_TOKEN)
 
     r = client.delete(
@@ -180,6 +183,7 @@ def test_owner_can_still_delete_his_own_evidence(client, prod_posture):
 def test_root_token_cannot_delete_operator_evidence(client, prod_posture):
     """``root`` AYRI bir kimliktir: operatörün kanıtını silemez."""
     path = _write_evidence(prod_posture, VICTIM_TASK)
+    assert record_owner(VICTIM_TASK, "alice") is True
     _seal_room(client, ALICE_ROOM, ALICE_TOKEN)
     _seal_room(client, "root-room", ROOT_TOKEN)
 
@@ -214,52 +218,39 @@ def test_task_forbidden_body_is_identical_to_room_forbidden(client, prod_posture
     assert ALICE_ROOM not in task_denied.text
 
 
-def test_nonexistent_task_is_still_404_not_403(client, prod_posture):
-    """Sahiplik mühürü 404 sözleşmesini DEĞİŞTİRMEMELİ (varlık kanalı açılmaz)."""
+def test_nonexistent_task_does_not_disclose_ownership(client, prod_posture):
+    """Bilinmeyen kimlik, varlığı belli etmeyen güvenli ret alır."""
     _seal_room(client, BOB_ROOM, BOB_TOKEN)
     r = client.delete(
         "/api/tasks/no-such-task",
         params={"client_id": BOB_ROOM},
         headers=_headers(BOB_TOKEN),
     )
-    assert r.status_code == 404
-    assert r.json()["error"]["code"] == "NOT_FOUND"
+    assert r.status_code == 403
+    assert r.json()["error"]["code"] == "ROOM_FORBIDDEN"
 
 
 # --- 4. Geçiş semantiği: sahipsiz kanıt ------------------------------------
 
 
-def test_unowned_legacy_task_is_adopted_by_first_accessor(client, prod_posture):
-    """Bu sürümden önce üretilmiş kanıt kilitlenip dışarıda bırakılmaz."""
+def test_unowned_legacy_task_is_not_adopted_by_an_operator(client, prod_posture):
+    """A guessed legacy identifier must not grant ownership or erase evidence."""
     _write_evidence(prod_posture, VICTIM_TASK)
     _seal_room(client, BOB_ROOM, BOB_TOKEN)
+    listing = client.get("/api/tasks", params={"client_id": BOB_ROOM}, headers=_headers(BOB_TOKEN))
+    assert listing.status_code == 200
+    assert VICTIM_TASK not in [t["task_id"] for t in listing.json()["tasks"]]
+    denied = client.delete(f"/api/tasks/{VICTIM_TASK}", params={"client_id": BOB_ROOM}, headers=_headers(BOB_TOKEN))
+    assert denied.status_code == 403
+    assert owner_of(VICTIM_TASK) is None
+    assert os.path.exists(prod_posture / f"{VICTIM_TASK}.json")
 
-    ids = [
-        t["task_id"]
-        for t in client.get(
-            "/api/tasks", params={"client_id": BOB_ROOM}, headers=_headers(BOB_TOKEN)
-        ).json()["tasks"]
-    ]
-    assert ids == [VICTIM_TASK]
-    assert owner_of(VICTIM_TASK) == "bob"
-
-    # Artık Alice göremez ve silemez: sahiplik kaydedildi.
-    _seal_room(client, ALICE_ROOM, ALICE_TOKEN)
-    alice_ids = [
-        t["task_id"]
-        for t in client.get(
-            "/api/tasks", params={"client_id": ALICE_ROOM}, headers=_headers(ALICE_TOKEN)
-        ).json()["tasks"]
-    ]
-    assert alice_ids == []
-    assert (
-        client.delete(
-            f"/api/tasks/{VICTIM_TASK}",
-            params={"client_id": ALICE_ROOM},
-            headers=_headers(ALICE_TOKEN),
-        ).status_code
-        == 403
-    )
+    # Root retains a controlled path to recover the legacy record.
+    _seal_room(client, "root-legacy-room", ROOT_TOKEN)
+    root_listing = client.get("/api/tasks", params={"client_id": "root-legacy-room"}, headers=_headers(ROOT_TOKEN))
+    assert root_listing.status_code == 200
+    assert VICTIM_TASK in [t["task_id"] for t in root_listing.json()["tasks"]]
+    assert owner_of(VICTIM_TASK) == "root"
     assert os.path.exists(prod_posture / f"{VICTIM_TASK}.json")
 
 
@@ -443,3 +434,58 @@ def test_owner_can_read_graph_from_real_task_file(client, prod_posture):
     assert response.status_code == 200, response.text
     assert response.json()["available"] is True
     assert response.json()["node_count"] > 0
+
+
+def test_adoption_race_does_not_authorize_losing_process(monkeypatch, tmp_path):
+    """Simulate another process claiming between this connection's SELECT and INSERT."""
+    import sqlite3
+    from backend.security import task_ownership as ownership
+
+    db = tmp_path / "owners.db"
+    monkeypatch.setenv("PINEAL_TASK_OWNERS_DB", str(db))
+    original_connect = ownership._connect
+    initialization = original_connect()
+    initialization.close()
+
+    class RacingConnection:
+        def __init__(self, connection):
+            self.connection = connection
+            self.injected = False
+
+        def execute(self, statement, params=()):
+            if statement.startswith("SELECT principal") and not self.injected:
+                self.injected = True
+                cursor = self.connection.execute(statement, params)
+                # SELECT is stepped before the other process obtains the write lock.
+                assert cursor.fetchone() is None
+                with sqlite3.connect(db) as other:
+                    other.execute("INSERT INTO task_owners (task_id, principal) VALUES (?, ?)", (params[0], "alice"))
+                class EmptyResult:
+                    def fetchone(self):
+                        return None
+                return EmptyResult()
+            return self.connection.execute(statement, params)
+
+        def commit(self):
+            return self.connection.commit()
+
+        def close(self):
+            return self.connection.close()
+
+    monkeypatch.setattr(ownership, "_connect", lambda: RacingConnection(original_connect()))
+    assert ownership.task_access("op-race", "root") == ownership.FORBIDDEN
+    monkeypatch.setattr(ownership, "_connect", original_connect)
+    assert ownership.owner_of("op-race") == "alice"
+    assert ownership.task_access("op-race", "alice") is None
+
+
+def test_owner_record_reports_storage_failure_and_conflict(monkeypatch, tmp_path):
+    blocked = tmp_path / "file"
+    blocked.write_text("x", encoding="utf-8")
+    monkeypatch.setenv("PINEAL_TASK_OWNERS_DB", str(blocked / "owners.db"))
+    assert record_owner("task", "alice") is False
+    assert record_owner("task", None) is True
+    monkeypatch.setenv("PINEAL_TASK_OWNERS_DB", str(tmp_path / "valid.db"))
+    assert record_owner("task", "alice") is True
+    assert record_owner("task", "bob") is False
+    assert owner_of("task") == "alice"

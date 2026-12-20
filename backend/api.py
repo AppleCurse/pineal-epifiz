@@ -3053,7 +3053,11 @@ async def api_initiate(req: InitiatePayload, request: Request):
             {"error": {"code": "CONSENT_LEDGER_UNAVAILABLE", "message": "Rıza kaydı yazılamadı; görev başlatılmadı."}},
             status_code=503,
         )
-    _record_task_owner(task_id, room.get("_owner") or _get_principal())
+    if not _record_task_owner(task_id, room.get("_owner") or _get_principal()):
+        return JSONResponse(
+            {"error": {"code": "TASK_OWNERSHIP_UNAVAILABLE", "message": "Görev sahipliği kaydedilemedi; görev başlatılmadı."}},
+            status_code=503,
+        )
     _lifecycle(room).transition(task_id, "processing")
     # Agent Rack: görev başladı — tüm slotlar BEKLEMEDE (Wait).
     # [RÖNTGEN 2026-09-23] Eskiden burada "tahmini plan" bahanesiyle
@@ -4239,6 +4243,9 @@ async def maigret_scan(payload: MaigretScanPayload):
         return locked
     if (denied := _require_subject_consent(payload.subject_consent, "kullanıcı adı kişisel veridir")) is not None:
         return denied
+    from backend.security.scanner_consent import record_scanner_consent
+    if (failed := record_scanner_consent(payload.client_id, payload.username, "maigret_scan", get_room, _get_principal, _new_task_id)) is not None:
+        return failed
     from agent_core.services.maigret_scanner import scan_username
     result = await scan_username(
         payload.username, limit=payload.limit, site_timeout=payload.timeout
@@ -4275,6 +4282,9 @@ async def holehe_scan(payload: HoleheScanPayload):
         return locked
     if (denied := _require_subject_consent(payload.subject_consent, "e-posta adresi kişisel veridir")) is not None:
         return denied
+    from backend.security.scanner_consent import record_scanner_consent
+    if (failed := record_scanner_consent(payload.client_id, payload.email, "holehe_scan", get_room, _get_principal, _new_task_id)) is not None:
+        return failed
     from agent_core.services.holehe_scanner import scan_email
     result = await scan_email(
         payload.email, limit=payload.limit, site_timeout=payload.timeout,
@@ -4509,7 +4519,8 @@ def _aspasia_command_dispatch(spec: dict) -> "str | None":
     except Exception:
         logger.warning("Aspasia komutu rıza defteri kaydı yazılamadı", exc_info=True)
         return None
-    _record_task_owner(task_id, room.get("_owner") or _get_principal())
+    if not _record_task_owner(task_id, room.get("_owner") or _get_principal()):
+        return None
     _lifecycle(room).transition(task_id, "processing")
     mission = asyncio.create_task(run_mission(req, task_id))
     room["mission_tasks"][task_id] = mission

@@ -24,11 +24,11 @@ def speech_finish_delay(seconds: float) -> float:
 
 async def speech_cache_sweeper(interval_seconds: float = 60.0) -> None:
     """Periodically expire private TTS/STT files, including while idle."""
-    from agent_core.capabilities.adapters_voice import prune_speech_cache
+    from agent_core.capabilities.adapters_voice import prune_all_speech_caches
 
     while True:
         try:
-            await asyncio.to_thread(prune_speech_cache)
+            await asyncio.to_thread(prune_all_speech_caches)
         except Exception as exc:
             logger.warning("Speech cache cleanup failed: %s", type(exc).__name__)
         await asyncio.sleep(max(1.0, interval_seconds))

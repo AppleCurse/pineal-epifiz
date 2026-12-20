@@ -197,8 +197,9 @@ _ROOT_PRINCIPAL = "root"
 def _operator_tokens() -> tuple[tuple[str, str], ...]:
     """PINEAL_OPERATOR_TOKENS -> ((principal, token), ...)
 
-    Biçim: virgülle ayrılmış girdiler; her girdi ``etiket:token`` ya da çıplak
-    ``token`` (etiket otomatik ``op<N>`` olur). Etiket ``[A-Za-z0-9_.-]+``.
+    Biçim: virgülle ayrılmış ``etiket:token`` girdileri. Çıplak token
+    reddedilir; sıraya bağlı kimlikler operatörler arasında sahipliği kaydırır.
+    Etiket ``[A-Za-z0-9_.-]+``.
     Hatalı girdiler atlanır ve loglanır. Çakışan kimlik veya token içeren
     girdilerin TÜMÜ reddedilir; iki farklı anahtar aynı odayı paylaşamaz.
     `root` etiketi ayrılmıştır ve yalnız kök anahtara aittir. Hafıza
@@ -224,8 +225,8 @@ def _operator_tokens() -> tuple[tuple[str, str], ...]:
                 )
                 continue
         else:
-            # Çıplak token: etiket yok -> konuma göre kararlı ad üret.
-            principal, token = f"op{index}", entry
+            logger.warning("OPERATOR_TOKEN_REJECTED: açık etiket gerekli (girdi #%d)", index)
+            continue
         if len(token) < 8:
             logger.warning(
                 "OPERATOR_TOKEN_REJECTED: token çok kısa (girdi #%d, <8 karakter)",
