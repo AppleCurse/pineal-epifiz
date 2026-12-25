@@ -2070,7 +2070,7 @@ class PinealExecutor:
             try:
                 target_bio = input_data.get("target_profile", {}).get("bio", "")
                 # [P1 · PostUnit] Her görsel kendi gönderisine (media_id/post_id) bağlanır.
-                from agent_core.domain.post_units import build_post_units
+                from agent_core.services.post_units import build_post_units
 
                 media_index = {
                     url: {"media_id": mid, "post_id": unit.post_id}

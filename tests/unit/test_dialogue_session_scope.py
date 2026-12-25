@@ -47,6 +47,7 @@ def test_dialogue_task_ids_are_scoped_to_authenticated_identity(monkeypatch):
     monkeypatch.setenv("PINEAL_MAX_SPEND_USD", "50")
     monkeypatch.setenv("PINEAL_MAX_ROOMS", "512")
     monkeypatch.setenv("PINEAL_MINORS_GATE", "true")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test-dialogue-scope-key")
 
     manager = _FakeDialogueManager()
     previous_manager = api.dialogue_manager

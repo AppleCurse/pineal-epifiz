@@ -279,6 +279,7 @@ def test_missing_shadow_module_is_503_not_200(monkeypatch):
 
 
 def test_missing_shadow_generate_module_is_503(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test-shadow-generate")
     monkeypatch.setattr(api, "shadow_executor", None)
     with TestClient(app) as client:
         r = client.post("/api/experimental/shadow/generate", json={"task": {"objective": "x"}})
@@ -287,6 +288,7 @@ def test_missing_shadow_generate_module_is_503(monkeypatch):
 
 
 def test_missing_dialogue_module_is_503(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test-dialogue-missing")
     monkeypatch.setattr(api, "dialogue_manager", None)
     with TestClient(app) as client:
         r = client.post(
@@ -314,6 +316,7 @@ def test_failed_dialogue_generation_is_not_a_200_success(monkeypatch):
         async def generate_response(self, *_a, **_k):  # pragma: no cover - erişilmez
             raise RuntimeError("llm_down")
 
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test-dialogue-boom")
     monkeypatch.setattr(api, "dialogue_manager", _Boom())
     with TestClient(app) as client:
         r = client.post(

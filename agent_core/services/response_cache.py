@@ -389,6 +389,9 @@ class NullCache:
     def prune(self) -> int:
         return 0
 
+    def purge_operator(self, operator: Optional[str] = None) -> int:
+        return 0
+
     def close(self) -> None:
         return None
 

@@ -234,7 +234,10 @@ async def generate_hook_package(
         has_verified_proof=has_verified_proof,
     )
 
-    gw = gateway_provider()
+    try:
+        gw = gateway_provider(payload.client_id)
+    except TypeError:
+        gw = gateway_provider()
     if gw is None or not isinstance(gw, LLMGateway):
         gw = LLMGateway()
 

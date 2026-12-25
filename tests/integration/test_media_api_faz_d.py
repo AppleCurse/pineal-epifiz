@@ -48,7 +48,9 @@ def client():
 
 @pytest.fixture()
 def photo(tmp_path):
-    path = tmp_path / "foto.png"
+    # [GENESIS G0.1] Yerel yollar yalnız media_dir içinden okunabilir.
+    (tmp_path / "media").mkdir(parents=True, exist_ok=True)
+    path = tmp_path / "media" / "foto.png"
     Image.new("RGB", (120, 90), (30, 120, 200)).save(path)
     return path
 

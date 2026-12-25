@@ -60,48 +60,60 @@ PROFILE_FLAG_MAP: dict[str, frozenset[str]] = {
 
 _RUNTIME_CAPABILITY_PROFILE: str | None = None
 _RUNTIME_DISABLED_FLAGS: frozenset[str] = frozenset()
+_OPERATOR_PROFILES: dict[str, tuple[str | None, frozenset[str]]] = {}
+
+
+def _operator_ns() -> str:
+    from agent_core.utils.operator_scope import active_operator_namespace
+
+    return active_operator_namespace()
 
 
 def set_runtime_capability_profile(
     profile: str | None, *, exclude_company: bool = True
 ) -> str:
-    """Ayarlar ekranından çalışma zamanı yetenek kipini günceller.
-
-    ``exclude_company=True`` iken henüz tam olmayan kurumsal hedefleme
-    (``ENABLE_COMPANY_TARGETING``) çalışma zamanında kapalı tutulur.
-    """
+    """Ayarlar ekranından çalışma zamanı yetenek kipini günceller (operatör-izole)."""
     global _RUNTIME_CAPABILITY_PROFILE, _RUNTIME_DISABLED_FLAGS
+    ns = _operator_ns()
     if profile is None or str(profile).strip() == "":
-        _RUNTIME_CAPABILITY_PROFILE = None
-        _RUNTIME_DISABLED_FLAGS = frozenset()
+        if ns:
+            _OPERATOR_PROFILES.pop(ns, None)
+        else:
+            _RUNTIME_CAPABILITY_PROFILE = None
+            _RUNTIME_DISABLED_FLAGS = frozenset()
         return "strict"
     cleaned = str(profile).strip().lower()
     if cleaned not in PROFILE_FLAG_MAP:
         raise ValueError(f"unknown_capability_profile:{cleaned}")
-    _RUNTIME_CAPABILITY_PROFILE = cleaned
-    _RUNTIME_DISABLED_FLAGS = (
+    disabled = (
         frozenset({"ENABLE_COMPANY_TARGETING"})
         if (exclude_company and cleaned != "corporate_osint")
         else frozenset()
     )
+    if ns:
+        _OPERATOR_PROFILES[ns] = (cleaned, disabled)
+    else:
+        _RUNTIME_CAPABILITY_PROFILE = cleaned
+        _RUNTIME_DISABLED_FLAGS = disabled
     return cleaned
 
 
 def get_runtime_capability_profile() -> str | None:
     """Çalışma zamanında Ayarlar üzerinden seçilmiş profili döndürür."""
+    ns = _operator_ns()
+    if ns and ns in _OPERATOR_PROFILES:
+        return _OPERATOR_PROFILES[ns][0]
     return _RUNTIME_CAPABILITY_PROFILE
 
 
+def _active_disabled_flags() -> frozenset[str]:
+    ns = _operator_ns()
+    if ns and ns in _OPERATOR_PROFILES:
+        return _OPERATOR_PROFILES[ns][1]
+    return _RUNTIME_DISABLED_FLAGS
+
+
 #: Spine'in bildiği env kapıları — TEK KAYNAK: ``policy.MANAGED_GATE_FLAGS``.
-#: (Denetim 2026-10-14 · B1) Liste burada TUTULMAZ, yalnız yeniden ihraç edilir:
-#: iki kopya, ses kapılarının "adaptörde var, durumda yok" hâline yol açmıştı.
-#: Burada OLMAYAN bir ``ENABLE_*`` anahtarı geliştirici hatasıdır: ``PolicyKernel``
-#: onu ``unknown_gate`` ile reddeder ve denetim izinde görünür (sessizce yok sayılmaz).
-#:
-#: [DENETİM 2026-10-14 · B2] Bu cümlenin ÖNCEDEN yanlış olduğu ölçüldü: çekirdek
-#: ``ENABLE_`` dalını bilinmeyen-kapı denetiminden önce işlediği için uydurma bir
-#: bayrak bile ``gate_disabled`` dönüyordu. Sıra artık ``policy.py``'de doğru;
-#: ``tests/unit/test_capability_spine_faz0.py`` ikisini de kilitler.
 _TRUTHY = frozenset({"1", "true", "yes", "on", "enabled"})
 
 
@@ -112,14 +124,6 @@ def parse_bool(value: str | None, default: bool = False) -> bool:
     return str(value).strip().lower() in _TRUTHY
 
 
-#: Operatörün AÇIK onayıyla açılabilen kapılar.
-#:
-#: [2026-10-23 · ÖLÜ KAPI] Bu iki sensörün bayrağı `.env.example`'da `false`
-#: geliyordu; `POST /api/scraper/authorize-alternative` ile "çapraz arama"
-#: onayı verilse bile kapı KAPALI kalıyordu — yani onay kablosu yalnız
-#: `sensor.identity.handle_probe` için işliyordu, Instagram/X derin taraması
-#: varsayılan kurulumda hiç koşmuyordu (ölçüm: `policy:gate_disabled`).
-#: Bu liste onayın hangi kapıları açtığının TEK kaynağıdır.
 CONSENT_GATED_FLAGS: tuple[str, ...] = (
     "ENABLE_CROSS_PLATFORM",
     "ENABLE_X_SENSOR",
@@ -132,29 +136,19 @@ def _effective_profile_name(env: Mapping[str, str] | None) -> str:
     raw = str(source.get(CAPABILITY_PROFILE_ENV, "") or "").strip().lower()
     if raw:
         return raw if raw in PROFILE_FLAG_MAP else "strict"
-    if env is None and _RUNTIME_CAPABILITY_PROFILE in PROFILE_FLAG_MAP:
-        return str(_RUNTIME_CAPABILITY_PROFILE)
+    active = get_runtime_capability_profile() if env is None else None
+    if env is None and active in PROFILE_FLAG_MAP:
+        return str(active)
     return "strict"
 
 
 def flag_enabled(flag: str, env: Mapping[str, str] | None = None) -> bool:
-    """Tek bir bayrağın AÇIK olup olmadığı — ``parse_bool`` + profil kurallarıyla.
-
-    Profil kuralları:
-      * ``PINEAL_CAPABILITY_PROFILE`` (veya Ayarlar üzerinden seçilen çalışma
-        zamanı profili) ilgili bayrak kümesini açar (env'de açıkça ``false``/``0``
-        yazılmamışsa).
-      * ``CONSENT_ONLY_FLAGS`` (ör. ``ENABLE_CROSS_PLATFORM``) profil tarafından
-        HİÇBİR ZAMAN açılmaz — yalnız env'de açık ``true`` ya da görev bazlı
-        oda onayı (``with_operator_consent``) açar.
-      * Varsayılan (``strict`` veya tanımsız): fail-closed (yalnız env'de açık olanlar).
-      * Env'de açıkça yazılmış her değer profili ezer.
-    """
+    """Tek bir bayrağın AÇIK olup olmadığı — ``parse_bool`` + profil kurallarıyla."""
     source = os.environ if env is None else env
     raw = source.get(flag)
     if raw is not None and str(raw).strip() != "":
         return parse_bool(raw)
-    if env is None and flag in _RUNTIME_DISABLED_FLAGS:
+    if env is None and flag in _active_disabled_flags():
         return False
     profile = _effective_profile_name(env)
     return flag in PROFILE_FLAG_MAP.get(profile, frozenset())

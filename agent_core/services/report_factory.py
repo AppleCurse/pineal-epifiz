@@ -66,7 +66,11 @@ def report_dir() -> Path:
     from agent_core.utils.operator_scope import active_operator_namespace
 
     raw = os.getenv("PINEAL_REPORT_DIR", "").strip()
-    base = Path(raw).expanduser() if raw else Path("memory") / "reports"
+    if raw:
+        base = Path(raw).expanduser()
+    else:
+        mem_root = os.getenv("PINEAL_MEMORY_PATH", "").strip()
+        base = (Path(mem_root).expanduser() if mem_root else Path("memory")) / "reports"
     namespace = active_operator_namespace()
     return base / "ops" / namespace if namespace else base
 

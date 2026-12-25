@@ -100,6 +100,7 @@ def client(monkeypatch):
             return "Açık model yanıtı."
 
     fake = _FakeGateway()
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test-mobile-coach")
     monkeypatch.setattr(api.aspasia_chief, "llm", fake, raising=False)
     monkeypatch.setattr(api, "rate_limit", lambda *a, **k: True, raising=False)
     return TestClient(api.app), fake

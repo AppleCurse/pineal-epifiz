@@ -256,7 +256,13 @@ def register_lilith_routes(
                 return locked
 
         executor = get_executor(payload.client_id) if callable(get_executor) else None
-        gw = gateway_provider() if callable(gateway_provider) else None
+        if callable(gateway_provider):
+            try:
+                gw = gateway_provider(payload.client_id)
+            except TypeError:
+                gw = gateway_provider()
+        else:
+            gw = None
         try:
             return await execute_lilith_strategy(payload, gateway=gw, executor=executor)
         except Exception as exc:

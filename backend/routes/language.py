@@ -40,7 +40,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from fastapi import Query
+from fastapi import Query, Request
 
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -74,16 +74,20 @@ def register_language_routes(
     check_vault_interlock: Callable[[str], bool],
     broadcast_log: Callable[[str, str, str], None],
     flag_env: Callable[[str], bool],
+    rate_identity: Callable[[Request], str] | None = None,
 ) -> None:
-    """``/api/language/*`` uçlarını ``app``'e kaydeder.
+    """``/api/language/*`` uçlarını ``app``'e kaydeder."""
 
-    ``check_vault_interlock``: oda kasası açık mı (açık değilse yetenek
-    ``vault_locked`` ile reddedilir). ``flag_env``: capability kapısı okuma
-    (ör. ``ENABLE_LOCAL_TRANSLATE``) — ``backend/api.py``'deki tek kaynak.
-    """
+    def _allowed(request: Request, cid: str) -> bool:
+        if rate_identity is not None and not rate_limit(
+            f"language_peer:{rate_identity(request)}", "language_peer"
+        ):
+            return False
+        return rate_limit(f"language:{cid}", "language")
 
     @app.get("/api/language/status")
     async def api_language_status(
+        request: Request,
         client_id: str = Query(
             "default",
             min_length=1,
@@ -91,25 +95,10 @@ def register_language_routes(
             pattern=r"^[A-Za-z0-9_-]+$",
             description="Hız sınırı kovasının istemci kimliği (60 istek/60 sn).",
             examples=["client_ab12cd3"],
-        )
+        ),
     ):
-        """[FAZ D · D4] Dil hattının GERÇEK durumu: tespit her zaman yereldir;
-        çeviri motoru var mı, kapı açık mı, kanıta işlenen SON ölçüm ne?
-
-        [DENETİM 2026-10-14] Bu uç, modül docstring'inin söz verdiği kovayı
-        (``language:{client_id}``) ``detect``/``translate`` ile PAYLAŞIR; modül
-        açıklaması üç ucun paylaştığını yazıp burada sınır uygulanmaması
-        "yazılanla koşanın ayrışması" kusuruydu. ``client_id`` sorgu
-        parametresinden gelir çünkü GET gövdesi yoktur (ön yüz zaten
-        ``?client_id=`` gönderiyor).
-
-        Parametre sözleşmesi: 1..128 karakter ve ``^[A-Za-z0-9_-]+$`` — gövde
-        modellerindeki (`LanguageRequest.client_id`, ``max_length=128``) sınırın
-        aynısıdır ki üç uç aynı kimlikleri kabul etsin. İhlalde 422 döner;
-        böylece sorgu dizesi, kova sözlüğüne keyfî biçimde anahtar yazamaz
-        (``backend/api.py`` P0-4 kuralı: client_id biçim VE uzunluk doğrulanır).
-        """
-        if not rate_limit(f"language:{client_id}", "language"):
+        """[FAZ D · D4] Dil hattının GERÇEK durumu."""
+        if not _allowed(request, client_id):
             return JSONResponse(
                 {"error": {"code": "RATE_LIMITED", "message": "Çok fazla dil durumu isteği"}},
                 status_code=429,
@@ -123,20 +112,15 @@ def register_language_routes(
             "last": language.last_finding(),
         }
 
-
     @app.post("/api/language/detect")
-    async def api_language_detect(req: LanguageDetectPayload):
-        """[FAZ D · D4] Metnin dilini ölçer: omurga üzerinden (kasa kapısı dâhil).
-
-        Sinyal yoksa `language=unknown` + sebep döner; etiket UYDURULMAZ.
-        Kasa kilitliyken tespit de koşamaz (Tüzük Md.4, istisna yok).
-        """
+    async def api_language_detect(req: LanguageDetectPayload, request: Request):
+        """[FAZ D · D4] Metnin dilini ölçer: omurga üzerinden (kasa kapısı dâhil)."""
         from agent_core.capabilities.base import CapabilityContext
         from agent_core.capabilities.policy import PolicyState
         from agent_core.capabilities.registry import bootstrap
         from agent_core.capabilities.runner import CapabilityRunner
 
-        if not rate_limit(f"language:{req.client_id}", "language"):
+        if not _allowed(request, req.client_id):
             return JSONResponse(
                 {"error": {"code": "RATE_LIMITED", "message": "Çok fazla dil isteği"}},
                 status_code=429,
@@ -172,21 +156,16 @@ def register_language_routes(
             )
         return payload
 
-
     @app.post("/api/language/translate")
-    async def api_language_translate(req: LanguageTranslatePayload):
-        """[FAZ D · D4] Metni YEREL motorda çevirir: ses/dinleme ile aynı kural.
-
-        Uzak uç REDDEDİLİR (`non_local_endpoint`); motor yoksa çeviri ÜRETİLMEZ
-        (`available:false` + sebep). Kaynak metin hedef dilmiş gibi DÖNMEZ.
-        """
+    async def api_language_translate(req: LanguageTranslatePayload, request: Request):
+        """[FAZ D · D4] Metni YEREL motorda çevirir: ses/dinleme ile aynı kural."""
         from agent_core.capabilities.base import CapabilityContext
         from agent_core.capabilities.policy import PolicyState
         from agent_core.capabilities.registry import bootstrap
         from agent_core.capabilities.runner import CapabilityRunner
         from agent_core.services.translation import GATE, MAX_TEXT_CHARS, status as _translation_status
 
-        if not rate_limit(f"language:{req.client_id}", "language"):
+        if not _allowed(request, req.client_id):
             return JSONResponse(
                 {"error": {"code": "RATE_LIMITED", "message": "Çok fazla çeviri isteği"}},
                 status_code=429,

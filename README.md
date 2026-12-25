@@ -265,13 +265,13 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 
 | Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |
 | --- | ---: | ---: | ---: | ---: |
-| Python modülü (agent_core + backend) | 213 | 197 | 205/205 | 175/205 |
+| Python modülü (agent_core + backend) | 213 | 198 | 205/205 | 175/205 |
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
 | Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
-| Tetikleme kenarı | 938 | — | — | — |
+| Tetikleme kenarı | 947 | — | — | — |
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
@@ -310,7 +310,8 @@ flowchart LR
   api -->|5| mcp
   api -->|24| omurga
   api -->|4| orkestrasyon
-  api -->|36| servis
+  api -->|38| servis
+  guvenlik -->|3| kapi
   api_servis -->|3| orkestrasyon
   api_servis -->|3| sensor
   api_servis -->|8| servis
@@ -330,6 +331,7 @@ flowchart LR
   yetenek -->|12| omurga
   yetenek -->|17| servis
   kapi -->|3| llm
+  kapi -->|3| servis
   hafiza -->|6| servis
   llm -->|3| kapi
   servis -->|30| kapi
@@ -363,9 +365,9 @@ flowchart LR
 | ChangeTracker (değişim izleme) | `agent_core/services/change_tracker.py` | S1:3 S2:✅ S3:✅ |
 | Kanonik hafıza | `agent_core/services/canonical_memory.py` | S1:19 S2:✅ S3:✅ |
 | PolicyKernel (yetenek kapıları) | `agent_core/capabilities/policy.py` | S1:13 S2:✅ S3:✅ |
-| MinorGate (çocuk kilidi) | `agent_core/safety/minor_gate.py` | S1:4 S2:✅ S3:✅ |
+| MinorGate (çocuk kilidi) | `agent_core/safety/minor_gate.py` | S1:5 S2:✅ S3:✅ |
 | Vault (kasa mandalı) | `agent_core/scraper/vault_gate.py` | S1:5 S2:✅ S3:✅ |
-| Rıza defteri | `agent_core/services/consent_ledger.py` | S1:3 S2:✅ S3:✅ |
+| Rıza defteri | `agent_core/services/consent_ledger.py` | S1:4 S2:✅ S3:✅ |
 | Yetenek koşucusu / defteri | `agent_core/capabilities/runner.py` | S1:12 S2:✅ S3:✅ |
 | İddia kapısı (kanıtsız iddia engeli) | `agent_core/services/claim_decision_gate.py` | S1:4 S2:✅ S3:✅ |
 | Hüküm sentezi | `agent_core/services/verdict_synthesizer.py` | S1:5 S2:✅ S3:✅ |

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -40,7 +40,10 @@ def register_company_routes(
     broadcast_log: Callable[[str, str, str], None],
     flag_env: Callable[[str], bool],
     require_vault_open: Callable[[str], Any] | None = None,
+    require_minor_clearance: Callable[..., Any] | None = None,
+    rate_identity: Callable[[Any], str] | None = None,
 ) -> None:
+
     @app.get("/api/company/status")
     async def api_company_status():
         """[FAZ D · D6] Kurum hedefi yeteneklerinin GERÇEK durumu (defterden)."""
@@ -68,7 +71,7 @@ def register_company_routes(
         }
 
     @app.post("/api/company/scan")
-    async def api_company_scan(req: CompanyScanPayload):
+    async def api_company_scan(req: CompanyScanPayload, request: Request):
         """[FAZ D · D6] Kurum hedefini omurgadan tarar (theHarvester · SEO · kişi)."""
         from agent_core.capabilities.base import CapabilityContext
         from agent_core.capabilities.policy import PolicyState
@@ -76,11 +79,16 @@ def register_company_routes(
         from agent_core.capabilities.runner import CapabilityRunner
         from agent_core.services import company_recon
 
+        if require_minor_clearance is not None:
+            blocked = require_minor_clearance(req.client_id, subject=req.domain)
+            if blocked is not None:
+                return blocked
         if require_vault_open is not None:
             locked = require_vault_open(req.client_id)
             if locked is not None:
                 return locked
-        if not rate_limit(f"company:{req.client_id}", "company"):
+        ident = rate_identity(request) if rate_identity is not None else req.client_id
+        if not rate_limit(f"company:{ident}", "company"):
             return JSONResponse(
                 {"error": {"code": "RATE_LIMITED", "message": "Çok fazla kurum taraması"}},
                 status_code=429,

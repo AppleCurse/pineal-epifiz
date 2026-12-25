@@ -1482,7 +1482,8 @@
     "kapi:ENABLE_X_SENSOR"
    ],
    "tetikledikleri": [
-    "agent_core.capabilities.policy"
+    "agent_core.capabilities.policy",
+    "agent_core.utils.operator_scope"
    ],
    "kanit": {
     "S1_statik": [
@@ -2910,7 +2911,8 @@
     "agent_core.agents.osint_investigator",
     "agent_core.capabilities.runner",
     "agent_core.services.deep_profile_resolver",
-    "backend.api"
+    "backend.api",
+    "backend.security.task_ownership"
    ],
    "tetikledikleri": [
     "agent_core.safety.minor_gate"
@@ -2920,7 +2922,8 @@
      "tests/unit/test_mcp_state_bridge.py",
      "tests/unit/test_minor_approval_fail_closed.py",
      "tests/unit/test_minor_gate_api.py",
-     "tests/unit/test_minor_gate_faz0.py"
+     "tests/unit/test_minor_gate_faz0.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
@@ -2943,6 +2946,7 @@
     "agent_core.safety",
     "agent_core.services.deep_profile_resolver",
     "backend.api",
+    "backend.security.task_ownership",
     "kapi:minor"
    ],
    "tetikledikleri": [],
@@ -2951,7 +2955,8 @@
      "tests/unit/test_mcp_state_bridge.py",
      "tests/unit/test_minor_approval_fail_closed.py",
      "tests/unit/test_minor_gate_api.py",
-     "tests/unit/test_minor_gate_faz0.py"
+     "tests/unit/test_minor_gate_faz0.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
@@ -3150,7 +3155,9 @@
     "agent_core.task_executor"
    ],
    "tetikledikleri": [
-    "agent_core.utils.security"
+    "agent_core.utils.security",
+    "backend.security.principal",
+    "backend.security.task_ownership"
    ],
    "kanit": {
     "S1_statik": [
@@ -3371,11 +3378,12 @@
     "S1_statik": [
      "tests/integration/test_epistemic_and_consent_honesty.py",
      "tests/unit/test_consent_ledger_fail_closed.py",
-     "tests/unit/test_scanner_consent_phase_one.py"
+     "tests/unit/test_scanner_consent_phase_one.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_consent_ledger_fail_closed.py tests/unit/test_scanner_consent_phase_one.py tests/unit/test_wiring_api.py"
+    "dogrula": "pytest -q tests/unit/test_consent_ledger_fail_closed.py tests/unit/test_security_genesis_p0.py tests/unit/test_wiring_api.py"
    }
   },
   {
@@ -4149,21 +4157,24 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.adapters_media",
-    "backend.api"
+    "backend.api",
+    "backend.routes.tasks"
    ],
    "tetikledikleri": [
     "agent_core.capabilities.egress",
     "agent_core.services.language",
-    "agent_core.services.net_hygiene"
+    "agent_core.services.net_hygiene",
+    "agent_core.utils.operator_scope"
    ],
    "kanit": {
     "S1_statik": [
      "tests/integration/test_media_api_faz_d.py",
-     "tests/unit/test_media_forensics.py"
+     "tests/unit/test_media_forensics.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_media_forensics.py tests/integration/test_media_api_faz_d.py tests/unit/test_uyandir.py"
+    "dogrula": "pytest -q tests/unit/test_media_forensics.py tests/unit/test_security_genesis_p0.py tests/unit/test_uyandir.py"
    }
   },
   {
@@ -4657,7 +4668,8 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.adapters_report_factory",
-    "backend.routes.reports"
+    "backend.routes.reports",
+    "backend.routes.tasks"
    ],
    "tetikledikleri": [
     "agent_core.services.evidence_timeline",
@@ -4887,6 +4899,7 @@
     "agent_core.capabilities.policy",
     "agent_core.capabilities.registry",
     "agent_core.capabilities.runner",
+    "agent_core.utils.operator_scope",
     "yetenek:voice.report.script",
     "yetenek:voice.stt.local",
     "yetenek:voice.tts.local"
@@ -4894,6 +4907,7 @@
    "kanit": {
     "S1_statik": [
      "tests/integration/test_speech_api_faz_c.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_speech_faz_c.py",
      "tests/unit/test_speech_report_faz_c.py",
      "tests/unit/test_stt_multipart_engine.py"
@@ -5522,12 +5536,15 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.adapters_voice",
+    "agent_core.capabilities.state",
     "agent_core.services.change_tracker",
     "agent_core.services.hindsight_memory",
+    "agent_core.services.media_forensics",
     "agent_core.services.memory_crystal",
     "agent_core.services.memory_injector",
     "agent_core.services.report_factory",
     "agent_core.services.response_cache",
+    "agent_core.services.speech",
     "agent_core.utils.security",
     "backend.routes.commander"
    ],
@@ -5636,10 +5653,12 @@
    ],
    "tetikledikleri": [],
    "kanit": {
-    "S1_statik": [],
+    "S1_statik": [
+     "tests/unit/test_security_genesis_p0.py"
+    ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_retina_faz_a.py tests/e2e/test_capability_reachability_e2e.py"
+    "dogrula": "pytest -q tests/unit/test_security_genesis_p0.py tests/unit/test_wiring_api.py tests/unit/test_retina_faz_a.py"
    }
   },
   {
@@ -6438,6 +6457,7 @@
      "tests/unit/test_rust_runtime_status.py",
      "tests/unit/test_scanner_consent_phase_one.py",
      "tests/unit/test_search_engine_contract.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_security_hardening.py",
      "tests/unit/test_security_isolation.py",
      "tests/unit/test_shadow_evidence_gate.py",
@@ -6652,6 +6672,7 @@
      "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_company_api_faz_d.py",
      "tests/unit/test_live_gate_repairs.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_wiring_guard.py"
     ],
     "S2_calisma_zamani": true,
@@ -6789,11 +6810,12 @@
    "kanit": {
     "S1_statik": [
      "tests/unit/test_consent_and_architecture_contract.py",
-     "tests/unit/test_mobile_coach_bridge.py"
+     "tests/unit/test_mobile_coach_bridge.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_mobile_coach_bridge.py tests/unit/test_consent_and_architecture_contract.py"
+    "dogrula": "pytest -q tests/unit/test_mobile_coach_bridge.py tests/unit/test_security_genesis_p0.py"
    }
   },
   {
@@ -6902,6 +6924,7 @@
      "tests/unit/test_live_gate_repairs.py",
      "tests/unit/test_public_showcase.py",
      "tests/unit/test_report_operator_isolation.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_stage2_routes.py"
     ],
     "S2_calisma_zamani": true,
@@ -7017,6 +7040,7 @@
      "tests/integration/test_task_retention.py",
      "tests/unit/test_public_showcase.py",
      "tests/unit/test_room_ownership_idor.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_stage2_routes.py",
      "tests/unit/test_support_resolution_honesty.py",
      "tests/unit/test_task_ownership.py"
@@ -7049,7 +7073,9 @@
    "tetikledikleri": [
     "agent_core.services.change_tracker",
     "agent_core.services.hindsight_memory",
+    "agent_core.services.media_forensics",
     "agent_core.services.memory_crystal",
+    "agent_core.services.report_factory",
     "agent_core.services.response_cache",
     "agent_core.utils.security",
     "backend.security.task_access",
@@ -7064,6 +7090,7 @@
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
      "tests/unit/test_public_showcase.py",
      "tests/unit/test_room_ownership_idor.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_stage2_routes.py",
      "tests/unit/test_task_ownership.py"
     ],
@@ -7154,6 +7181,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.services.canonical_memory",
     "agent_core.utils.operator_scope",
     "backend.api",
     "backend.routes.brain_hub",
@@ -7165,7 +7193,8 @@
      "tests/unit/test_brain_hub_gates.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
      "tests/unit/test_report_operator_isolation.py",
-     "tests/unit/test_room_ownership_idor.py"
+     "tests/unit/test_room_ownership_idor.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
@@ -7233,6 +7262,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.services.canonical_memory",
     "agent_core.task_executor",
     "backend.api",
     "backend.routes.brain_hub",
@@ -7241,17 +7271,21 @@
     "backend.routes.tasks",
     "backend.security.task_access"
    ],
-   "tetikledikleri": [],
+   "tetikledikleri": [
+    "agent_core.safety",
+    "agent_core.safety.minor_gate"
+   ],
    "kanit": {
     "S1_statik": [
      "tests/integration/test_unified_whole_scenarios.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
      "tests/unit/test_report_operator_isolation.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_task_ownership.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_task_ownership.py tests/unit/test_report_operator_isolation.py tests/unit/test_wiring_api.py"
+    "dogrula": "pytest -q tests/unit/test_task_ownership.py tests/unit/test_security_genesis_p0.py tests/unit/test_wiring_api.py"
    }
   },
   {
@@ -9127,7 +9161,8 @@
      "tests/unit/test_mcp_state_bridge.py",
      "tests/unit/test_minor_approval_fail_closed.py",
      "tests/unit/test_minor_gate_api.py",
-     "tests/unit/test_minor_gate_faz0.py"
+     "tests/unit/test_minor_gate_faz0.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
@@ -11324,6 +11359,12 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "agent_core.capabilities.state",
+   "hedef": "agent_core.utils.operator_scope",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
    "kaynak": "agent_core.capabilities.timeline_bridge",
    "hedef": "agent_core.capabilities.base",
    "tur": "cagirir",
@@ -11978,6 +12019,18 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "agent_core.services.canonical_memory",
+   "hedef": "backend.security.principal",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "agent_core.services.canonical_memory",
+   "hedef": "backend.security.task_ownership",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
    "kaynak": "agent_core.services.change_tracker",
    "hedef": "agent_core.utils.operator_scope",
    "tur": "cagirir",
@@ -12348,6 +12401,12 @@
    "hedef": "agent_core.services.net_hygiene",
    "tur": "cagirir",
    "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.services.media_forensics",
+   "hedef": "agent_core.utils.operator_scope",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
   },
   {
    "kaynak": "agent_core.services.memory_crystal",
@@ -12804,6 +12863,12 @@
    "hedef": "agent_core.capabilities.runner",
    "tur": "cagirir",
    "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.services.speech",
+   "hedef": "agent_core.utils.operator_scope",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
   },
   {
    "kaynak": "agent_core.services.speech",
@@ -14613,9 +14678,21 @@
   },
   {
    "kaynak": "backend.routes.tasks",
+   "hedef": "agent_core.services.media_forensics",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "backend.routes.tasks",
    "hedef": "agent_core.services.memory_crystal",
    "tur": "cagirir",
    "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.tasks",
+   "hedef": "agent_core.services.report_factory",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
   },
   {
    "kaynak": "backend.routes.tasks",
@@ -14688,6 +14765,18 @@
    "hedef": "backend.security.task_ownership",
    "tur": "cagirir",
    "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.security.task_ownership",
+   "hedef": "agent_core.safety",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "backend.security.task_ownership",
+   "hedef": "agent_core.safety.minor_gate",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
   },
   {
    "kaynak": "backend.services.aspasia_state",
