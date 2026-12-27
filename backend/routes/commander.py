@@ -238,10 +238,29 @@ def register_commander_routes(
                         dest = injector.resolve_path(str(mem_dir))
                     else:
                         dest = os.path.join(str(mem_dir), fname)
-                    if os.path.abspath(dest) != os.path.abspath(
-                        os.path.join(".pineal_memory", fname)
-                    ):
+                    # [GENESIS G1.5] Oda mührü CWD-BAĞIMSIZ: hedef, executor'ın
+                    # kendi storage_path'inden türetilir. `.pineal_memory` sabiti
+                    # yalnız `mem_dir`'in kendi çalışma dizinine göreli olduğu
+                    # varsayımıyla çalışırdı; servis başka dizinden ayağa kalkarsa
+                    # yanlış eşleşme üretilir (kanıt başka operatörün odasına
+                    # yazılabilirdi veya sessizce atılırdı).
+                    # Hedef, operatörün KENDİ bellek dizininin (mem_dir) içinde
+                    # kalmalı: dest'in mutlak yolu mem_dir'ın altında olmalı.
+                    own_room = os.path.abspath(str(mem_dir))
+                    dest_abs = os.path.abspath(dest)
+                    in_own_room = os.path.commonpath([own_room, dest_abs]) == own_room
+                    if in_own_room:
                         await asyncio.to_thread(_store_evidence, dict(entry), key, dest)
+                    else:
+                        logger.warning(
+                            "Komutan kanıtı oda dışı hedefe YASAKLANDI: dest=%s oda=%s (başka operatörün alanı)",
+                            dest, own_room,
+                        )
+                        return JSONResponse(
+                            {"error": {"code": "OPERATOR_ROOM_MISMATCH",
+                                       "message": "Kanıt başka operatörün odasına yazılamaz."}},
+                            status_code=403,
+                        )
                     applied = True
                 bucket = getattr(executor, "injected_evidence", None)
                 if bucket is None:
