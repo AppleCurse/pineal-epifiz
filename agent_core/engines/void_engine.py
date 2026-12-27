@@ -97,12 +97,22 @@ _NEGATORS = _NEGATION_MARKERS | frozenset({
 })
 _SOFTEN = {"k": "ğ", "p": "b", "t": "d", "ç": "c"}
 _MIN_STEM = 4
+_SAFE_SHORT_STEMS = frozenset({"aşk", "dua"})
 _NEGATION_WINDOW = 3
 
 
 def _tr_norm(text):
     """Türkçe küçük harf + NFC (``İ``→``i``, ``I``→``ı``; birleşik nokta düşer)."""
-    value = str(text or "").replace("İ", "i").replace("I", "ı")
+    value = (
+        str(text or "")
+        .replace("İ", "i")
+        .replace("I", "ı")
+        .replace("Ğ", "ğ")
+        .replace("Ü", "ü")
+        .replace("Ş", "ş")
+        .replace("Ö", "ö")
+        .replace("Ç", "ç")
+    )
     value = unicodedata.normalize("NFC", value.lower()).replace("\u0307", "")
     return value
 
@@ -110,21 +120,18 @@ def _tr_norm(text):
 def _stems(cue):
     cue = _tr_norm(cue)
     stems = {cue}
-    if cue and cue[-1] in _SOFTEN:
+    if cue and cue[-1] in _SOFTEN and cue not in _SAFE_SHORT_STEMS:
         stems.add(cue[:-1] + _SOFTEN[cue[-1]])
     return stems
 
 
 def _token_match(token, cue):
-    """(eşleşti mi, yokluk eki mi). Kısa ipuçları yalnız tam eşleşir.
-
-    Kök + kapalı Türkçe ek zinciri (en çok 4 ek, ünsüz yumuşaması dahil:
-    ``sağlık → sağlığım``) kabul edilir; ``para → paralel`` gibi sahte kökler
-    ek zinciri tutmadığı için reddedilir.
-    """
+    """(eşleşti mi, yokluk eki mi). Kısa ipuçları yalnız tam eşleşir (güvenli 3 harfli kökler hariç)."""
+    cue = _tr_norm(cue)
+    token = _tr_norm(token)
     if token == cue:
         return True, False
-    if len(cue) < _MIN_STEM:
+    if len(cue) < _MIN_STEM and cue not in _SAFE_SHORT_STEMS:
         return False, False
     for stem in _stems(cue):
         if token.startswith(stem) and len(token) > len(stem):
@@ -137,17 +144,7 @@ def _token_match(token, cue):
 
 
 def _morphological_presence(corpus: str, category: str | None, cues: set[str]) -> tuple[float, float, list[str], int]:
-    """Türkçe ek-, kök- ve olumsuzluk-duyarlı konu varlığı.
-
-    Dönüş: ``(skor, etkin_sayı, isabetler, olumsuz_sayı)``.
-
-    * Tam eşleşme: ipuçları + kısa çekimli tam biçimler (``işimde``, ``sette``).
-    * Kök eşleşmesi: ipuçları ve kategori kök listesi, YALNIZ geçerli bir
-      Türkçe ek zinciriyle (:func:`_token_match`); kısa kökler (<4) tam eşleşir.
-    * Olumsuzluk: sonraki ``_NEGATION_WINDOW`` kelimede olumsuzlayıcı ya da
-      yokluk eki (``-sız``) → isabet konuşulmuş ama onaylanmamıştır ve YARIM
-      ağırlıkla sayılır.
-    """
+    """Türkçe ek-, kök- ve olumsuzluk-duyarlı konu varlığı."""
     words = re.findall(r"[^\W\d_]+", _tr_norm(corpus), flags=re.UNICODE)
     if not words:
         return 0.0, 0.0, [], 0
@@ -156,7 +153,7 @@ def _morphological_presence(corpus: str, category: str | None, cues: set[str]) -
         _tr_norm(c) for c in _SHORT_INFLECTED_EXACT.get(category or "", ())
     }
     stems = sorted(
-        {c for c in exact_cues if len(c) >= _MIN_STEM}
+        {c for c in exact_cues if len(c) >= _MIN_STEM or c in _SAFE_SHORT_STEMS}
         | {_tr_norm(pref) for pref in _TURKISH_STEM_PREFIXES.get(category or "", ())}
     )
 
@@ -177,13 +174,15 @@ def _morphological_presence(corpus: str, category: str | None, cues: set[str]) -
         if matched_key is None:
             continue
         window_after = words[idx + 1 : idx + 1 + _NEGATION_WINDOW]
-        if privative or any(w in _NEGATORS for w in window_after):
+        window_before = words[max(0, idx - 1) : idx]
+        if privative or any(w in _NEGATORS for w in window_after) or any(w in {"hiç", "asla"} for w in window_before):
             negated_hits += 1
         else:
             positive += 1
-        hit_counts[matched_key] = hit_counts.get(matched_key, 0) + 1
+            hit_counts[matched_key] = hit_counts.get(matched_key, 0) + 1
 
-    effective = positive + 0.5 * negated_hits
+    # [GENESIS G1.3] Olumsuzlanmış ifade ("Sevgilim yok") konu VARLIĞI sayılmaz.
+    effective = float(positive)
     hits = sorted(hit_counts)
     return float(1 - np.exp(-0.45 * effective)), effective, hits[:8], negated_hits
 
@@ -211,15 +210,15 @@ class VoidEngine:
             clean_body, _, _, _ = split_caption_and_hashtags(raw)
             cleaned_posts.append(clean_body)
 
-        corpus = " ".join([str(p.get("bio") or ""), *cleaned_posts]).lower()
+        corpus = _tr_norm(" ".join([str(p.get("bio") or ""), *cleaned_posts]))
         tokens = re.findall(r"[^\W\d_]+", corpus, flags=re.UNICODE)
         if len(tokens) < self.min_tokens:
             return VoidReport(machine_note=f"VOID: {len(tokens)} token < min {self.min_tokens}.")
 
-        interests = {str(x).lower() for x in p.get("interests") or p.get("following_topics") or []}
-        declared_role = str(
+        interests = {_tr_norm(x) for x in p.get("interests") or p.get("following_topics") or []}
+        declared_role = _tr_norm(
             p.get("category") or p.get("category_name") or p.get("business_category_name") or ""
-        ).strip().lower()
+        ).strip()
         id_ctx = d.get("identity_context") if isinstance(d, dict) else None
         has_anchored_role = bool(
             (declared_role and declared_role not in {"none", "null", "unknown"})

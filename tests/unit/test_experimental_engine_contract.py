@@ -323,7 +323,7 @@ def test_failed_dialogue_generation_is_not_a_200_success(monkeypatch):
             "/api/experimental/chat/respond",
             json={"task_id": "t2", "target_profile": {}, "user_profile": {}, "target_message": "selam"},
         )
-    assert r.status_code == 200, f"{r.status_code}: {r.text[:200]}"
+    assert r.status_code == 502, f"{r.status_code}: {r.text[:200]}"
     assert r.json()["error"]["code"] == "DIALOGUE_FAILED"
     assert r.json()["available"] is False
 

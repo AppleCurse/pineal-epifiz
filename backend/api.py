@@ -4425,7 +4425,7 @@ async def chat_respond(payload: ChatPayload, request: Request):
                 "reason": type(e).__name__,
                 "task_id": payload.task_id,
             },
-            status_code=200,
+            status_code=502,
         )
 
 class AspasiaChatPayload(BaseModel):

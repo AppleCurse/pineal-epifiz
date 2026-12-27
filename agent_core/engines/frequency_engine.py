@@ -11,24 +11,34 @@ import numpy as np
 from agent_core.domain.pillar_models import EvidenceStatus, FlowWindow, FrequencyReport, WaveSample
 
 _EPOCH = re.compile(r"^\d{10,13}$")
+MIN_VALID_YEAR = 2000
+MAX_BUCKETS = 3650
 
 
 def parse_timestamp(v: Any):
-    if v is None:
+    if v is None or isinstance(v, bool):
         return None
     if isinstance(v, datetime):
-        return v.replace(tzinfo=timezone.utc) if v.tzinfo is None else v.astimezone(timezone.utc)
+        dt = v.replace(tzinfo=timezone.utc) if v.tzinfo is None else v.astimezone(timezone.utc)
+        return dt if dt.year >= MIN_VALID_YEAR else None
     if isinstance(v, (int, float)):
         try:
-            return datetime.fromtimestamp(float(v) / (1000 if float(v) > 1e12 else 1), timezone.utc)
+            fv = float(v)
+            if fv <= 0:
+                return None
+            dt = datetime.fromtimestamp(fv / (1000 if fv > 1e12 else 1), timezone.utc)
+            return dt if dt.year >= MIN_VALID_YEAR else None
         except (ValueError, OSError, OverflowError):
             return None
     s = str(v).strip()
+    if not s:
+        return None
     if _EPOCH.match(s):
         return parse_timestamp(int(s))
     try:
         d = datetime.fromisoformat(s.replace("Z", "+00:00"))
-        return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
+        dt = d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
+        return dt if dt.year >= MIN_VALID_YEAR else None
     except ValueError:
         m = re.search(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?", s)
         return parse_timestamp(m.group(0)) if m else None
@@ -107,14 +117,34 @@ class FrequencyEngine:
         if not ev:
             return FrequencyReport(machine_note="FREQUENCY: Zaman damgalı gönderi bulunamadı.")
         platform = str((data.get("target_profile") or {}).get("platform") or "primary")
+        refs = [f"post:{platform}:{x[0].isoformat()}" for x in ev]
+        if len(ev) < self.min_samples:
+            return FrequencyReport(
+                status=EvidenceStatus.INSUFFICIENT_DATA,
+                evidence_refs=refs[:64],
+                machine_note=f"FREQUENCY: {len(ev)} gönderi < min {self.min_samples} — dalga/periyot iddia edilmedi.",
+            )
         step = timedelta(hours=self.bucket_hours)
+        end_ts = ev[-1][0].replace(minute=0, second=0, microsecond=0)
         start = ev[0][0].replace(minute=0, second=0, microsecond=0)
+        max_span = step * (MAX_BUCKETS - 1)
+        if end_ts - start > max_span:
+            start = end_ts - max_span
+            ev = [item for item in ev if item[0] >= start]
+            refs = [f"post:{platform}:{x[0].isoformat()}" for x in ev]
+            if len(ev) < self.min_samples:
+                return FrequencyReport(
+                    status=EvidenceStatus.INSUFFICIENT_DATA,
+                    evidence_refs=refs[:64],
+                    machine_note=f"FREQUENCY: pencere içinde {len(ev)} gönderi < min {self.min_samples}.",
+                )
         grids = defaultdict(list)
         for ts, tx, lk, cm in ev:
             grids[start + step * int((ts - start).total_seconds() // step.total_seconds())].append((tx, lk, cm))
         samples = []
         t = start
-        while t <= max(grids):
+        max_grid = max(grids)
+        while t <= max_grid and len(samples) < MAX_BUCKETS:
             a = grids.get(t, [])
             en = sum(
                 1 + 0.65 * np.log1p(len(x)) + 0.35 * np.log1p(max(0, likes) + 2 * max(0, comments))
@@ -131,11 +161,10 @@ class FrequencyEngine:
                 )
             )
             t += step
-        refs = [f"post:{platform}:{x[0].isoformat()}" for x in ev]
         if len(samples) < self.min_samples:
             return FrequencyReport(
                 samples=samples,
-                evidence_refs=refs,
+                evidence_refs=refs[:64],
                 machine_note=f"FREQUENCY: {len(samples)} kova < min {self.min_samples}.",
             )
         x = np.array([s.energy for s in samples])

@@ -211,42 +211,46 @@ def _merge_rate_declines(
         comparison_values = window_values(observations, signal_id, start, end)
         if not baseline_values or not comparison_values:
             continue
-        decline: RateDecline = assess_rate_decline(signal_id, baseline_values, comparison_values)
-        if not decline.is_decline:
+        from agent_core.lifecycle.rare_event import assess_rate_shift
+
+        shift: RateDecline = assess_rate_shift(signal_id, baseline_values, comparison_values)
+        is_up = shift.status in ("increased", "emerged")
+        if not (shift.is_decline or is_up):
             continue
 
-        anchor = next(
-            (
-                observation
-                for observation in observations
-                if observation.signal_id == signal_id
-                and start <= observation.timestamp <= end
-                and observation.value == 0.0
-            ),
-            None,
-        )
-        if anchor is None:  # pragma: no cover - düşüş varsa 0.0 örneklemi vardır
+        target_val = 1.0 if is_up else 0.0
+        method_name = "rate_increase" if is_up else "rate_decline"
+        matching_obs = [
+            observation
+            for observation in observations
+            if observation.signal_id == signal_id
+            and start <= observation.timestamp <= end
+            and observation.value == target_val
+        ]
+        if not matching_obs:
             continue
         family = signal_family(signal_id)
-        extra.append(
-            DeviationFinding(
-                observation=anchor,
-                result=DeviationResult(
-                    signal_id=signal_id,
-                    value=float(anchor.value),
-                    baseline_center=float(decline.baseline_rate or 0.0),
-                    baseline_spread=0.0,
-                    distance=float(decline.absolute_drop or 0.0),
-                    is_deviation=True,
-                    method="rate_decline",
-                    z_score=decline.z,
-                    reason=decline.reason,
-                ),
-                family=family,
-                confounded_by_medium_change=medium_shifted and family in ("habitat", "gaze", "ritual"),
-                medium_change_status=medium_status,
+        dist = abs(float(shift.absolute_drop or 0.0))
+        for anchor in matching_obs:
+            extra.append(
+                DeviationFinding(
+                    observation=anchor,
+                    result=DeviationResult(
+                        signal_id=signal_id,
+                        value=float(anchor.value),
+                        baseline_center=float(shift.baseline_rate or 0.0),
+                        baseline_spread=0.0,
+                        distance=dist,
+                        is_deviation=True,
+                        method=method_name,  # type: ignore[arg-type]
+                        z_score=shift.z,
+                        reason=shift.reason,
+                    ),
+                    family=family,
+                    confounded_by_medium_change=medium_shifted and family in ("habitat", "gaze", "ritual"),
+                    medium_change_status=medium_status,
+                )
             )
-        )
 
     if not extra:
         return findings

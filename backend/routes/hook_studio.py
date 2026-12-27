@@ -350,8 +350,7 @@ Aşağıdaki JSON şemasında yanıt ver:
             agent_name="hook_studio",
         )
         conf, valid = normalize_confidence(getattr(res, "confidence", None))
-        clamped_conf = clamp(conf if valid else 0.85, epistemic_state)
-        final_conf = clamped_conf if valid else clamp(0.85, epistemic_state)
+        final_conf = clamp(conf, epistemic_state) if valid else 0.0
         epistemic_dc = bool(epistemic_state.get("data_confidence", False) and valid and final_conf > 0.0)
         epistemic_state["data_confidence"] = epistemic_dc
         ev_status = normalize_evidence_verification_status(
@@ -360,7 +359,7 @@ Aşağıdaki JSON şemasında yanıt ver:
         )
         used_evidence = [str(x) for x in (core_passions + energizing_topics + stress_triggers)[:5]]
         return res.model_copy(update={
-            "confidence": round(final_conf, 2) if final_conf > 0.0 else round(conf if valid else 0.85, 2),
+            "confidence": round(final_conf, 2),
             "input_data_present": input_data_present,
             "evidence_verification_status": ev_status,
             "data_confidence": epistemic_dc,
@@ -375,13 +374,11 @@ Aşağıdaki JSON şemasında yanıt ver:
             if core_passions
             else (energizing_topics[0] if energizing_topics else "çalışmalarınız")
         )
-        fallback_conf = clamp(0.5, epistemic_state)
-        fallback_dc = bool(epistemic_state.get("data_confidence", False) and fallback_conf > 0.0)
-        epistemic_state["data_confidence"] = fallback_dc
+        epistemic_state["data_confidence"] = False
         return HookResult(
             opening_message=f"Merhaba @{target_name}, {default_topic} üzerine yaklaşımınız dikkatimi çekti. Özellikle son dönemdeki bakış açınızdaki tutarlılık oldukça ilham verici.",
             opening_topic=str(default_topic),
-            rationale="Hedefin birincil ilgi odağına doğrudan temas.",
+            rationale="Hedefin birincil ilgi odağına doğrudan temas (şablon yedek).",
             archetype=payload.intent,
             dialogue_tree=[
                 DialogueBranch(
@@ -401,10 +398,10 @@ Aşağıdaki JSON şemasında yanıt ver:
                 ),
             ],
             shared_points=[str(default_topic)],
-            confidence=fallback_conf,
-            data_confidence=fallback_dc,
+            confidence=0.0,
+            data_confidence=False,
             input_data_present=input_data_present,
-            evidence_verification_status="verified" if fallback_dc else "unverified",
+            evidence_verification_status="unverified",
             fallback_reason="llm_unavailable_template_fallback",
             epistemic=epistemic_state,
             evidence_used=[str(default_topic)] if default_topic else [],

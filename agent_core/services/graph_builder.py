@@ -60,26 +60,68 @@ class EvidenceGraph(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+_INTERNAL_REF_PREFIXES = (
+    "post:",
+    "void:",
+    "corpus_tokens:",
+    "gravity:",
+    "strata:",
+    "seismos:",
+    "pulse:",
+    "key:",
+    "frequency:",
+    "frame:",
+    "wave_",
+    "post_",
+    "fr_",
+    "ev_",
+)
+
+
 def _host_of(url: str) -> str:
     raw = (url or "").strip()
     if not raw:
         return ""
+    low = raw.lower()
+    if low.startswith(_INTERNAL_REF_PREFIXES):
+        return ""
     if "://" not in raw:
+        # İç referans şemaları (`motor:anahtar`) alan adı DEĞİLDİR
+        first_seg = raw.split("/", 1)[0]
+        if ":" in first_seg and "." not in first_seg.split(":", 1)[0]:
+            return ""
         raw = "https://" + raw
     try:
         host = (urlsplit(raw).hostname or "").lower()
     except ValueError:
         return ""
-    return host[4:] if host.startswith("www.") else host
+    host = host[4:] if host.startswith("www.") else host
+    if "." not in host and host != "localhost":
+        return ""
+    return host
 
 
 def _iter_evidence(evidence: Any) -> Iterable[dict]:
-    """Kanıt zinciri iki biçimde gelir: düz liste veya {"evidence": [...]}."""
+    """Kanıt zinciri düz liste, `{"evidence": [...]}` veya `result.items` zarfı olabilir."""
     if isinstance(evidence, dict):
-        evidence = evidence.get("evidence") or []
+        if isinstance(evidence.get("items"), list):
+            evidence = evidence["items"]
+        else:
+            evidence = evidence.get("evidence") or evidence.get("evidence_chain") or []
     if not isinstance(evidence, Sequence) or isinstance(evidence, (str, bytes)):
         return []
-    return [item for item in evidence if isinstance(item, dict)]
+    out: list[dict] = []
+    for entry in evidence:
+        if not isinstance(entry, dict):
+            continue
+        res_obj = entry.get("result")
+        if isinstance(res_obj, dict) and isinstance(res_obj.get("items"), list):
+            out.extend(x for x in res_obj["items"] if isinstance(x, dict))
+        elif isinstance(entry.get("items"), list) and "content" not in entry and "provenance_refs" not in entry:
+            out.extend(x for x in entry["items"] if isinstance(x, dict))
+        else:
+            out.append(entry)
+    return out
 
 
 def build_evidence_graph(
@@ -105,7 +147,6 @@ def build_evidence_graph(
     profile = target_profile or {}
     target_label = str(profile.get("username") or profile.get("name") or "").strip()
     if not target_label:
-        # Hedef adı yoksa uydurma etiket YAZILMAZ: düğüm kimliği jenerik kalır.
         target_label = "target"
     target_id = f"target:{target_label.lstrip('@').lower()}"
 
@@ -146,8 +187,6 @@ def build_evidence_graph(
             _add(day_id, observed[:10], "day")
             members.append(day_id)
 
-        # Yalnız HEDEFLE ilişkilendirilen varlıklar bağlanır; rastgele tam graf
-        # (her şey her şeye) üretilmez — ilişki KANITTAN gelmeli.
         for member in members[1:]:
             pair = (target_id, member) if target_id < member else (member, target_id)
             pair_hits[pair] += 1
@@ -163,7 +202,11 @@ def build_evidence_graph(
             machine_note="GRAF: kanıttan düğüm çıkarılamadı.",
         )
 
-    ranked = sorted(node_hits.items(), key=lambda kv: (-kv[1], kv[0]))[:max_nodes]
+    all_ranked = sorted(node_hits.items(), key=lambda kv: (-kv[1], kv[0]))
+    ranked = all_ranked[:max_nodes]
+    # [GENESIS G1.3] Merkez `target` düğümü bütçe kırpmasında ASLA düşürülmez.
+    if max_nodes >= 1 and target_id in node_hits and all(nid != target_id for nid, _ in ranked):
+        ranked = ranked[:-1] + [(target_id, node_hits[target_id])]
     keep = {node_id for node_id, _ in ranked}
     nodes = [
         GraphNode(

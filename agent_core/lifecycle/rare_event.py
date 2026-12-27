@@ -46,11 +46,22 @@ __all__ = [
     "MIN_BASELINE_RATE",
     "RATE_Z_THRESHOLD",
     "RateDecline",
+    "RateShift",
     "assess_rate_decline",
+    "assess_rate_shift",
     "two_proportion_z",
 ]
 
-RateStatus = Literal["declined", "stable", "disappeared", "insufficient_data", "not_a_norm", "not_binary"]
+RateStatus = Literal[
+    "declined",
+    "disappeared",
+    "increased",
+    "emerged",
+    "stable",
+    "insufficient_data",
+    "not_a_norm",
+    "not_binary",
+]
 
 #: Az örneklem sınırları (altında hüküm YOK).
 MIN_BASELINE_SAMPLES = 20
@@ -240,6 +251,63 @@ def assess_rate_decline(
         z=z,
         reason=reason + (" → pencere boyunca hiç görülmedi" if disappeared else " → oran düşüşü"),
     )
+
+
+RateShift = RateDecline
+
+
+def assess_rate_shift(
+    signal_id: str,
+    baseline_values: Sequence[float],
+    comparison_values: Sequence[float],
+) -> RateDecline:
+    """[GENESIS G1.4] İki yönlü ikili oran kayması: hem norm düşüşünü (%80 -> %10)
+    hem de seyrek sinyalin baskın hâle sıçramasını (%20 -> %90) yakalar."""
+    decline = assess_rate_decline(signal_id, baseline_values, comparison_values)
+    if decline.status in ("declined", "disappeared", "not_binary", "insufficient_data"):
+        return decline
+
+    baseline = _binary_values(baseline_values)
+    comparison = _binary_values(comparison_values)
+    if baseline is None or comparison is None:
+        return decline
+    n_base, n_cmp = len(baseline), len(comparison)
+    base_success = int(sum(baseline))
+    cmp_success = int(sum(comparison))
+    base_rate = base_success / n_base
+    cmp_rate = cmp_success / n_cmp
+    rise = cmp_rate - base_rate
+    z = two_proportion_z(cmp_success, n_cmp, base_success, n_base)
+    if z is None:
+        return RateDecline(
+            signal_id=signal_id,
+            status="insufficient_data",
+            baseline_rate=base_rate,
+            baseline_n=n_base,
+            comparison_rate=cmp_rate,
+            comparison_n=n_cmp,
+            absolute_drop=-rise,
+            z=None,
+            reason="havuzlanmış varyans sıfır: iki pencere de tamamen aynı, test tanımsız",
+        )
+    if base_rate <= MIN_BASELINE_RATE and cmp_rate >= MIN_BASELINE_RATE and rise >= MIN_ABSOLUTE_DROP and z >= RATE_Z_THRESHOLD:
+        emerged = base_success == 0 and cmp_rate >= 0.8
+        return RateDecline(
+            signal_id=signal_id,
+            status="emerged" if emerged else "increased",
+            baseline_rate=base_rate,
+            baseline_n=n_base,
+            comparison_rate=cmp_rate,
+            comparison_n=n_cmp,
+            absolute_drop=-rise,
+            z=z,
+            reason=(
+                f"oran {base_rate:.2f} ({base_success}/{n_base}) → {cmp_rate:.2f} ({cmp_success}/{n_cmp}); "
+                f"artış={rise:.2f} ≥ {MIN_ABSOLUTE_DROP:.2f}, z={z:.2f} ≥ +{RATE_Z_THRESHOLD:.1f}"
+                + (" → yeni baskın örüntü belirdi" if emerged else " → oran artışı")
+            ),
+        )
+    return decline
 
 
 def window_values(

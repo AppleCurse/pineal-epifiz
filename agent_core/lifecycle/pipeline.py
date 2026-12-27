@@ -890,10 +890,39 @@ def _analyze_life_rupture_core(
 
     first_seen = observations[0].timestamp
     last_seen = observations[-1].timestamp
+    span_days = (last_seen - first_seen).total_seconds() / 86400.0
     window_start = ensure_utc(baseline_start) if baseline_start else first_seen
     window_end = ensure_utc(baseline_end) if baseline_end else window_start + timedelta(days=DEFAULT_BASELINE_DAYS)
     report_target_start = ensure_utc(target_start) if target_start else window_end + timedelta(seconds=1)
     report_target_end = ensure_utc(target_end) if target_end else last_seen
+
+    short_horizon: Optional[dict[str, Any]] = None
+    if 60.0 <= span_days < 240.0 and baseline_start is None and baseline_end is None:
+        split_ts = first_seen + timedelta(seconds=(last_seen - first_seen).total_seconds() * 0.6)
+        sh_profile = build_baseline(subject_id, observations, first_seen, split_ts, registry=default_registry())
+        sh_findings = (
+            detect_deviations(sh_profile, observations, split_ts + timedelta(seconds=1), last_seen)
+            if sh_profile.reliable_signals()
+            else []
+        )
+        sh_families = sorted({f.family for f in sh_findings})
+        short_horizon = {
+            "available": True,
+            "epistemic_grade": "exploratory_non_confirming",
+            "confirms_rupture": False,
+            "span_days": round(span_days, 2),
+            "baseline_window_start": first_seen.isoformat(),
+            "baseline_window_end": split_ts.isoformat(),
+            "comparison_window_start": (split_ts + timedelta(seconds=1)).isoformat(),
+            "comparison_window_end": last_seen.isoformat(),
+            "reliable_baseline_signals": len(sh_profile.reliable_signals()),
+            "deviation_count": len(sh_findings),
+            "deviating_families": sh_families,
+            "note": (
+                "60–239 günlük orta ufukta keşifsel değişim özeti; RUPTURE_CONFIRMED için "
+                "asgari 180 gün baseline + 60 gün kalıcılık eşiği gevşetilmez."
+            ),
+        }
 
     profile = build_baseline(subject_id, observations, window_start, window_end, registry=default_registry())
     if report_target_start > report_target_end:
@@ -905,6 +934,7 @@ def _analyze_life_rupture_core(
             baseline_window_end=window_end,
             target_window_start=report_target_start,
             target_window_end=report_target_end,
+            short_horizon_exploratory=short_horizon,
             diagnostics=diagnostics.to_dict(),
             axes=_axis_reports(profile, [], diagnostics, observations),
             data_coverage=_data_coverage(profile, observations, (report_target_start, report_target_end)),
