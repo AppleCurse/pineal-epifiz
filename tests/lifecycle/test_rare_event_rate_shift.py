@@ -24,7 +24,6 @@ import pytest
 from agent_core.lifecycle.rare_event import (
     MIN_BASELINE_SAMPLES,
     MIN_COMPARISON_SAMPLES,
-    RATE_Z_THRESHOLD,
     assess_rate_decline,
     assess_rate_shift,
     two_proportion_z,

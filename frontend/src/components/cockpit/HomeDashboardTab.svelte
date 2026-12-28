@@ -652,7 +652,8 @@
             const hasLink = /https?:\/\//i.test(val);
             const hasHandle = /@[a-z0-9_.]+/i.test(val);
             const isPhone = isPhoneInput(val);
-            if (val && !hasLink && !hasHandle && !isPhone) {
+            const isDomain = /^[a-z0-9.-]+\.(com|net|org|tr|io|dev|co|us|uk|de|fr|nl|at|ch|se|fi|dk|no|pl|es|it|pt|be|ca|au|jp|in|br|mx|ru|ua|kr|nl|ae|sa|sg|my|th|ph|id|vn|nz|hu|cz|ro|bg|hr|sk|si|lt|lv|ee|is|mk|rs|ba|me|al|am|az|ge|kz|mn|kg|tj|tm|uz)$/i.test(val);
+            if (val && !hasLink && !hasHandle && !isPhone && !isDomain) {
               manualText = val;
               setManualMode(true);
               targetUrl = '';

@@ -38,7 +38,7 @@ from agent_core.lifecycle.baseline_builder import (
     ensure_utc,
 )
 from agent_core.lifecycle.families import signal_family
-from agent_core.lifecycle.rare_event import RateDecline, assess_rate_decline, window_values
+from agent_core.lifecycle.rare_event import RateDecline, window_values
 from agent_core.lifecycle.medium_change import (
     DEFAULT_MEDIUM_THRESHOLD,
     MEDIUM_CHANGE_SIGNAL,

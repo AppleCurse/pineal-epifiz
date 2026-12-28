@@ -17,11 +17,9 @@ from __future__ import annotations
 import math
 from datetime import datetime, timedelta, timezone
 
-import numpy as np
 import pytest
 
 from agent_core.lifecycle.baseline_builder import (
-    CONSTANT_EPS,
     SignalObservation,
     _compute_correlation,
 )

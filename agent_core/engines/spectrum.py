@@ -160,9 +160,24 @@ def analyze_spectrum(
     min_samples: int = MIN_SAMPLES,
     top_k: int = 3,
     fap_threshold: float = 0.05,
+    timestamps_days: Sequence[float] | None = None,
 ) -> SpectralAnalysis:
     """Zaman kovalarındaki enerji serisinin doğrusal-trend arındırılmış ve FAP anlamlılık
-    kapılı gerçek periyodunu ölçer."""
+    kapılı gerçek periyodunu ölçer.
+
+    ``timestamps_days`` verilirse seri düzensiz örneklenmiş kabul edilir ve analiz
+    ``analyze_lomb_scargle`` (scipy Lomb-Scargle periodogram) yoluna devredilir;
+    verilmezse eşit aralıklı kovalar için FFT yolu kullanılır.
+    """
+    # Düzensiz zaman damgası -> Lomb-Scargle (canlı kod yolu, dead-code koruması)
+    if timestamps_days is not None and len(timestamps_days) == len(list(energy or [])):
+        return analyze_lomb_scargle(
+            timestamps_days,
+            [float(v) for v in (energy or [])],
+            min_samples=min_samples,
+            top_k=top_k,
+            fap_threshold=fap_threshold,
+        )
     series = [float(v) for v in (energy or [])]
     n = len(series)
     base = SpectralAnalysis(sample_count=n, bucket_hours=int(bucket_hours))

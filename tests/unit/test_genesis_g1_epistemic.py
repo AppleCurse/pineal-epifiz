@@ -15,7 +15,6 @@ kapatır ve fazı mühürler.
 
 from __future__ import annotations
 
-import math
 import pytest
 
 from agent_core.psychology.dark_triad import (

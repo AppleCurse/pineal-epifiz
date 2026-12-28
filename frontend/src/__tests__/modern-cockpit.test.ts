@@ -295,23 +295,23 @@ describe('Modern modular cockpit', () => {
     expect(screen.getByText(/Hesap aktif/i)).toBeTruthy();
   });
 
-  it('advances through the 3-step onboarding guide and dismisses it', async () => {
+  it('shows the single-screen welcome and dismisses it', async () => {
     installFetch((path) => {
       if (path.startsWith('/api/vault/status')) return jsonResponse({ locked: true });
       return undefined;
     });
 
     render(UnifiedPinealCockpit);
-    expect(screen.getByText(/Anahtarı ve Kasayı Açın/i)).toBeTruthy();
+    // New single-screen welcome: explains what the system does + 7 wave engines
+    // "Pineal Epifiz" appears in both the sidebar crest and the welcome <h2>
+    const pinealTitles = await screen.findAllByText(/Pineal Epifiz/i);
+    expect(pinealTitles.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/7 dalga motoru/i)).toBeTruthy();
 
-    await fireEvent.click(screen.getByRole('button', { name: 'Sonraki' }));
-    expect(await screen.findByText(/Hedefi Yazıp Onay Verin/i)).toBeTruthy();
-
-    await fireEvent.click(screen.getByRole('button', { name: 'Sonraki' }));
-    expect(await screen.findByText(/Analizi Başlatın ve Odaları Gezin/i)).toBeTruthy();
-
-    await fireEvent.click(screen.getByRole('button', { name: /Anladım, Gizle/i }));
-    expect(screen.queryByText(/Analizi Başlatın ve Odaları Gezin/i)).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: /Anladım, Hedefi Gir/i }));
+    // After dismiss, the welcome hero is replaced by the collapsed line
+    expect(screen.queryByText(/7 dalga motoru/i)).toBeNull();
+    expect(screen.getByText(/Bu site ne işe yarar/i)).toBeTruthy();
     expect(localStorage.getItem('pineal_guide_dismissed')).toBe('1');
   });
 

@@ -172,6 +172,7 @@
   let manualText = '';
   let manualBio = '';
   let isManualProcessing = false;
+  const setManualMode = (on: boolean) => { manualMode = on; };
   let stopNotice: { tone: 'err' | 'warn' | 'ok'; text: string } | null = null;
   let legalNotice: any = null;
 
