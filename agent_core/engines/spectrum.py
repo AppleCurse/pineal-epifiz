@@ -242,9 +242,9 @@ def analyze_spectrum(
         # doğrulanamaz. Kullanıcıya soğuk kod yerine açıklayıcı cümle verilir.
         n_weeks = round(n / 7, 1)
         base.machine_note = (
-            f"SPEKTRUM: ritim ölçüldü ama {n} kova ({n_weeks} hafta) FAP={fap:.3f} ile "
-            f"{fap_threshold:.2f} eşiğinin üstünde; dürtü tipi haftalık ritim için 6+ hafta "
-            f"veri şarttır. Mevcut seri yetersiz — periyot uydurmadı."
+            f"SPEKTRUM: {n_weeks} haftalık veriyle ritim ölçüldü ama istatistiksel olarak "
+            f"anlamlı bir periyot doğrulanamadı; dürtü tipi haftalık ritim için daha uzun "
+            f"bir seri (6+ hafta) gerekir. Mevcut seri yetersiz — periyot uydurmadı."
         )
         return base
 
@@ -285,7 +285,7 @@ def analyze_spectrum(
     base.peaks = peaks
     base.machine_note = (
         f"SPEKTRUM: baskın periyot {dominant.period_days:g} gün "
-        f"(h={dominant.harmonic}, güç payı {dominant.power_share:.2f}, FAP={fap:.4f}, {n} kova)."
+        f"(h={dominant.harmonic}, güç payı {dominant.power_share:.2f}, {n} kova)."
     )
     return base
 
@@ -370,8 +370,10 @@ def analyze_lomb_scargle(
 
     if fap > fap_threshold:
         base.reason = "insignificant_periodicity"
+        n_weeks = round(n / 7, 1)
         base.machine_note = (
-            f"LOMB-SCARGLE: anlamlı periyot yok (FAP={fap:.3f} > {fap_threshold:.2f})."
+            f"LOMB-SCARGLE: {n_weeks} haftalık seri istatistiksel olarak anlamlı ritim "
+            f"doğrulamadı; dürtü tipi ritim için 6+ hafta veri gerekir."
         )
         return base
 
@@ -403,7 +405,7 @@ def analyze_lomb_scargle(
     base.peaks = peaks
     base.machine_note = (
         f"LOMB-SCARGLE: baskın periyot {dominant.period_days:g} gün "
-        f"(h={dominant.harmonic}, FAP={fap:.4f}, {n} örnek)."
+        f"(h={dominant.harmonic}, {n} örnek)."
     )
     return base
 
