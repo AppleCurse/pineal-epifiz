@@ -1,4 +1,4 @@
-# PINEAL-HERETIC v2.0 — tek imajlı paket (multi-stage)
+# PINEAL EPİFİZ v2.0 — tek imajlı paket (multi-stage)
 # 1. Aşama: frontend derlemesi (Svelte -> statik dist)
 # 2. Aşama: Python runtime + FastAPI + Playwright/Chromium (scraper için)
 

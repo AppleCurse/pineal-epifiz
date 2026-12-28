@@ -646,9 +646,13 @@
             disabled={$isProcessing || isProbingPhone}
             on:input={() => { 
             isAdultDeclared = false; phoneConsentGiven = false;
-            // [GENESIS G2] Otomatik algılama: ham metin yapıştırıldıysa yazılı moda geç
+            // [GENESIS G2] Otomatik algılama: link veya @kullanıcı adı OLMAYAN her metin
+            // (kısa biyografi dahil, tek satır bile olsa) ham metin kabul edilir.
             const val = targetUrl.trim();
-            if (val.length > 80 && val.includes('\n') && !val.includes('http')) {
+            const hasLink = /https?:\/\//i.test(val);
+            const hasHandle = /@[a-z0-9_.]+/i.test(val);
+            const isPhone = isPhoneInput(val);
+            if (val && !hasLink && !hasHandle && !isPhone) {
               manualText = val;
               setManualMode(true);
               targetUrl = '';

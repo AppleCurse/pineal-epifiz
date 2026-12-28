@@ -1175,7 +1175,7 @@
           {manualMode}
           {manualText}
           {manualBio}
-          {setManualMode: (on: boolean) => { manualMode = on; }}
+          {setManualMode}
           {launchManualAnalysis}
           {isManualProcessing}
           {probePhoneAction}
