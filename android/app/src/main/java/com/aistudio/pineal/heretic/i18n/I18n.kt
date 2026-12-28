@@ -96,9 +96,9 @@ data class StringsDict(
 
 object AppStrings {
     val tr = StringsDict(
-        appTitle = "Pineal-Gland v3.0",
+        appTitle = "Pineal Epifiz v3.0",
         appSubtitle = "360° BÜTÜNCÜL İNSAN TANIMA VE REZONANS İSTASYONU",
-        footerText = "Pineal-Gland • TEK GEÇİŞLİ GEMINI ÇIKARIMI • MODEL BEYANI (DOĞRULANMADI) • CANLI TELEMETRİ",
+        footerText = "Pineal Epifiz • TEK GEÇİŞLİ GEMINI ÇIKARIMI • MODEL BEYANI (DOĞRULANMADI) • CANLI TELEMETRİ",
         onlineStatus = "ÇEVRİMİÇİ",
         liveStatus = "CANLI",
         active = "AKTİF",
@@ -183,7 +183,7 @@ object AppStrings {
         // iddiasıydı; Android hattında bağımsız doğrulama yok (tek LLM
         // çıkarımı). Etiket kaynağını söyler.
         overallConfidence = "MODEL BEYANI GÜVEN (DOĞRULANMADI)",
-        sevenPillarsTitle = "◈ Pineal-Gland 7-Pillar REZONANS DALGA FORMLARI",
+        sevenPillarsTitle = "◈ Pineal Epifiz 7-Pillar REZONANS DALGA FORMLARI",
         historyTitle = "GEÇMİŞ ANALİZ ARŞİVİ",
         clearHistory = "Geçmişi Temizle",
         loadHistory = "Yükle",
@@ -191,9 +191,9 @@ object AppStrings {
     )
 
     val en = StringsDict(
-        appTitle = "Pineal-Gland v3.0",
+        appTitle = "Pineal Epifiz v3.0",
         appSubtitle = "360° HOLISTIC HUMAN RECOGNITION & RESONANCE STATION",
-        footerText = "Pineal-Gland • SINGLE-SHOT GEMINI INFERENCE • MODEL-CLAIMED (UNVERIFIED) • LIVE TELEMETRY",
+        footerText = "Pineal Epifiz • SINGLE-SHOT GEMINI INFERENCE • MODEL-CLAIMED (UNVERIFIED) • LIVE TELEMETRY",
         onlineStatus = "ONLINE",
         liveStatus = "LIVE",
         active = "ACTIVE",
@@ -283,7 +283,7 @@ object AppStrings {
         // `tests/unit/test_android_parity_labels.py` ile kilitlendi.
         agentChainTitle = "⚙️ SINGLE-SHOT GEMINI INFERENCE (1 LLM CALL)",
         overallConfidence = "MODEL-CLAIMED CONFIDENCE (UNVERIFIED)",
-        sevenPillarsTitle = "◈ Pineal-Gland 7-Pillar RESONANCE WAVEFORMS",
+        sevenPillarsTitle = "◈ Pineal Epifiz 7-Pillar RESONANCE WAVEFORMS",
         historyTitle = "ANALYSIS ARCHIVE",
         clearHistory = "Clear History",
         loadHistory = "Load",

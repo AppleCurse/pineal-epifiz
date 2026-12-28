@@ -34,6 +34,14 @@
   export let phoneProbeResult: any = null;
 
   export let launchNotice: { tone: 'err' | 'warn' | 'ok'; text: string } | null = null;
+
+  // [GENESIS G2] Ham metin yapıştırma modu — URL yoksa doğrudan analiz
+  export let manualMode: boolean = false;
+  export let manualText: string = '';
+  export let manualBio: string = '';
+  export let setManualMode: (on: boolean) => void = () => {};
+  export let launchManualAnalysis: () => void = () => {};
+  export let isManualProcessing: boolean = false;
   export let platformWarning: string | null = null;
   export let legalNotice: any = null;
 
@@ -505,11 +513,20 @@
           <div class="guide-step">
             <span class="step-num">1</span>
             <div>
-              <strong>Anahtarı ve Kasayı Açın</strong>
+              <strong>Bu Sistem Ne İşe Yarar?</strong>
               <p>
+                Pineal Epifiz, bir sosyal medya hesabını <em>7 dalga motoru</em>yla ölçer:
+                ritim (FREKANS), sismik olaylar, boşluklar, katmanlar, çekim, nabız ve sentez.
+                Her motor bir "oran" üretir — örn. <strong>etkileşim oranı</strong>
+                (gönderi başına beğeni/yorum oranı) veya <strong>gece kuşu oranı</strong>
+                (gece 23:00–05:00 arası paylaşım yüzdesi). Bu oranlar kişisel "normali"
+                ölçer; hedef kişinin kendi ritiminden sapıp sapmadığını gösterir.
+              </p>
+              <p style="font-size:0.85rem; opacity:0.85;">
                 Sağ üstteki <button type="button" class="inline-link" on:click={openSettingsModal}>Ayarlar</button>
                 düğmesinden yapay zekâ anahtarınızı kaydedin. Şu an kasa:
-                <strong>{$vaultLocked ? 'Kilitli' : 'Açık'}</strong>. (Anahtar olmadan da yerel ücretsiz araçları kullanabilirsiniz.)
+                <strong>{$vaultLocked ? 'Kilitli' : 'Açık'}</strong>.
+                Anahtar olmadan da yerel ücretsiz araçlar çalışır.
               </p>
             </div>
           </div>
@@ -601,25 +618,84 @@
       {/if}
     </div>
 
-    <div class="target-input-row">
-      <div class="target-input-box">
-        <span class="input-prefix"><Icon name="target" size={1.05} /></span>
-        <input
-          type="text"
-          class="target-main-input"
-          bind:value={targetUrl}
-          placeholder="Hedef Profil URL, @kullanıcı veya Telefon (05XX XXX XX XX)..."
-          disabled={$isProcessing || isProbingPhone}
-          on:input={() => { isAdultDeclared = false; phoneConsentGiven = false; }}
-          on:keydown={(e) => {
-            if (e.key === 'Enter') {
-              if (isPhoneInput(targetUrl)) probePhoneAction();
-              else launchAnalysis();
+    <!-- [GENESIS G2] Yazılı Analiz modu: URL yoksa ham metni doğrudan yapıştır -->
+    <div class="mode-toggle-row" data-testid="manual-mode-toggle">
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        class:active={!manualMode}
+        on:click={() => setManualMode(false)}
+      >
+        <Icon name="target" size={0.85} />
+        <span>Profil / Telefon</span>
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        class:active={manualMode}
+        on:click={() => setManualMode(true)}
+        data-testid="manual-text-mode-btn"
+      >
+        <Icon name="file" size={0.85} />
+        <span>Yazılı Analiz (Metni Yapıştır)</span>
+      </button>
+    </div>
+
+    {#if manualMode}
+      <div class="manual-paste-panel" data-testid="manual-paste-panel">
+        <label class="field-label">
+          <span>Biyografi (isteğe bağlı)</span>
+          <input
+            type="text"
+            class="field-input"
+            bind:value={manualBio}
+            placeholder="Hedefin Instagram/X biyografisini buraya yapıştırın..."
+          />
+        </label>
+        <label class="field-label">
+          <span>Gönderiler / Yazışmalar (satır başına bir gönderi)</span>
+          <textarea
+            class="field-textarea"
+            rows="6"
+            bind:value={manualText}
+            placeholder="Buraya gönderi metinlerini veya yazışmaları yapıştırın — her satır bir gönderi olarak alınır."
+          ></textarea>
+        </label>
+        <p class="manual-hint">
+          Bu modda URL, cookie veya API anahtarı gerekmez. 7 dalga motoru
+          ve Yaşam Kırılması doğrudan bu metinlerden çalışır.
+        </p>
+      </div>
+    {:else}
+      <div class="target-input-row">
+        <div class="target-input-box">
+          <span class="input-prefix"><Icon name="target" size={1.05} /></span>
+          <input
+            type="text"
+            class="target-main-input"
+            bind:value={targetUrl}
+            placeholder="Hedef Profil URL, @kullanıcı veya Telefon (05XX XXX XX XX)..."
+            disabled={$isProcessing || isProbingPhone}
+            on:input={() => { 
+            isAdultDeclared = false; phoneConsentGiven = false;
+            // [GENESIS G2] Otomatik algılama: ham metin yapıştırıldıysa yazılı moda geç
+            const val = targetUrl.trim();
+            if (val.length > 80 && val.includes('\n') && !val.includes('http')) {
+              manualText = val;
+              setManualMode(true);
+              targetUrl = '';
             }
           }}
-        />
+            on:keydown={(e) => {
+              if (e.key === 'Enter') {
+                if (isPhoneInput(targetUrl)) probePhoneAction();
+                else launchAnalysis();
+              }
+            }}
+          />
+        </div>
       </div>
-    </div>
+    {/if}
 
     <div class="launch-controls-row">
       {#if !isPhoneInput(targetUrl)}
@@ -631,11 +707,19 @@
       <button
         type="button"
         class="btn btn-primary launch-main-btn"
-        on:click={launchAnalysis}
-        disabled={$isProcessing || !targetUrl.trim() || !isAdultDeclared}
+        on:click={() => manualMode ? launchManualAnalysis() : launchAnalysis()}
+        disabled={
+          $isProcessing || isManualProcessing ||
+          (manualMode ? !manualText.trim() : !targetUrl.trim()) ||
+          !isAdultDeclared
+        }
+        data-testid={manualMode ? 'manual-launch-btn' : 'url-launch-btn'}
       >
-        <Icon name={$isProcessing ? 'refresh' : 'play'} size={0.9} />
-        <span>{$isProcessing ? 'ANALİZ EDİLİYOR...' : 'ANALİZİ BAŞLAT'}</span>
+        <Icon name={$isProcessing || isManualProcessing ? 'refresh' : 'play'} size={0.9} />
+        <span>
+          {($isProcessing || isManualProcessing) ? 'ANALİZ EDİLİYOR...' :
+           manualMode ? 'YAZILI ANALİZİ BAŞLAT' : 'ANALİZİ BAŞLAT'}
+        </span>
       </button>
 
       {/if}
@@ -2495,5 +2579,51 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+  }
+
+  /* [GENESIS G2] Yazılı analiz modu */
+  .mode-toggle-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .mode-toggle-row .btn-ghost.active {
+    background: var(--accent-dim, rgba(16,185,129,.15));
+    border-color: var(--accent, #10b981);
+    color: var(--text-strong, #fff);
+  }
+  .manual-paste-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: var(--surface-2, #111827);
+    border: 1px solid var(--border, rgba(255,255,255,.08));
+    border-radius: 10px;
+  }
+  .field-textarea {
+    width: 100%;
+    background: var(--surface-1, #0f172a);
+    border: 1px solid var(--border, rgba(255,255,255,.08));
+    border-radius: 6px;
+    color: var(--text, #e5e7eb);
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    padding: 8px 10px;
+    resize: vertical;
+    min-height: 90px;
+  }
+  .field-textarea:focus {
+    outline: none;
+    border-color: var(--accent, #10b981);
+    box-shadow: 0 0 0 2px rgba(16,185,129,.2);
+  }
+  .manual-hint {
+    font-size: 0.78rem;
+    color: var(--text-dim, #9ca3af);
+    line-height: 1.4;
+    margin: 0;
   }
 </style>

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Atlas Epifiz — LinkedIn İstihbarat Radarı",
+  "name": "Pineal Epifiz — LinkedIn İstihbarat Radarı",
   "version": "1.0.0",
-  "description": "LinkedIn profillerinde tek tıkla derin dijital iz, psikolojik harita ve ilk temas kancalarını açan Atlas Epifiz radarı.",
+  "description": "LinkedIn profillerinde tek tıkla derin dijital iz, psikolojik harita ve ilk temas kancalarını açan Pineal Epifiz radarı.",
   "permissions": [
     "activeTab",
     "storage"
@@ -14,7 +14,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Atlas Epifiz Radarı"
+    "default_title": "Pineal Epifiz Radarı"
   },
   "content_scripts": [
     {

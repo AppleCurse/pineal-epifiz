@@ -166,6 +166,12 @@
   let isProbingPhone = false;
   let phoneProbeResult: any = null;
   let launchNotice: { tone: 'err' | 'warn' | 'ok'; text: string } | null = null;
+
+  // [GENESIS G2] Yazılı analiz modu: ham metin yapıştırma, URL/cookie gerektirmez
+  let manualMode = false;
+  let manualText = '';
+  let manualBio = '';
+  let isManualProcessing = false;
   let stopNotice: { tone: 'err' | 'warn' | 'ok'; text: string } | null = null;
   let legalNotice: any = null;
 
@@ -618,6 +624,60 @@
       launchNotice = { tone: 'err', text: 'Sunucuyla bağlantı kurulamadı.' };
       isProcessing.set(false);
     }
+  }
+
+  // [GENESIS G2] Ham metin yapıştırma: URL yok, kazıyıcı yok; doğrudan analiz.
+  async function launchManualAnalysis() {
+    const text = manualText.trim();
+    if (!text || !isAdultDeclared || get(isProcessing) || isManualProcessing) return;
+    if (!$armEngaged) armEngaged.set(true);
+    playRunning();
+    launchNotice = null;
+    isManualProcessing = true;
+
+    try {
+      const cid = get(clientId) || 'default';
+      const operatorContext = { rituals: userRituals, playlist: userPlaylist, envies: userEnvies };
+      const subjectContext = { rituals: contextRituals, playlist: contextPlaylist, envies: contextEnvies };
+
+      const res = await apiFetch('/api/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_id: cid,
+          url: '',
+          manual_text: text,
+          manual_bio: manualBio,
+          ...operatorContext,
+          operator_context: operatorContext,
+          subject_context: subjectContext,
+          scraper_type: 'manual_text',
+          subject_consent: isAdultDeclared,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (isAuthFailure(res)) {
+          launchNotice = { tone: 'err', text: 'Erişim anahtarı geçersiz veya eksik. Ayarlardan kontrol edin.' };
+        } else {
+          launchNotice = { tone: 'err', text: formatApiError(data, `Yazılı analiz başlatılamadı (${res.status}).`) };
+        }
+      } else {
+        const acceptedTaskId = data?.task_id || '';
+        if (acceptedTaskId) {
+          const cur = get(taskStatus);
+          if (!cur || cur.task_id !== acceptedTaskId) {
+            taskStatus.set({ task_id: acceptedTaskId, status: data?.status || 'queued' });
+          }
+          launchNotice = { tone: 'ok', text: 'Yazılı analiz kabul edildi — motorlar çalışıyor.' };
+        } else {
+          launchNotice = { tone: 'ok', text: 'Yazılı analiz sıraya alındı.' };
+        }
+      }
+    } catch {
+      launchNotice = { tone: 'err', text: 'Sunucuyla bağlantı kurulamadı.' };
+    }
+    isManualProcessing = false;
   }
 
   async function emergencyStop() {
@@ -1112,6 +1172,12 @@
           {getPillarHasData}
           {pillarSummaries}
           {launchAnalysis}
+          {manualMode}
+          {manualText}
+          {manualBio}
+          {setManualMode: (on: boolean) => { manualMode = on; }}
+          {launchManualAnalysis}
+          {isManualProcessing}
           {probePhoneAction}
           {selectAgent}
           {formatPresetWithTarget}

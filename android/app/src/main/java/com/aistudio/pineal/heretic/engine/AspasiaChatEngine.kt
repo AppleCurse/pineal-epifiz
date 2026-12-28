@@ -81,7 +81,7 @@ class AspasiaChatEngine {
 
         val systemPrompt = if (language == AppLanguage.TR) {
             """
-            Sen Pineal-Gland sisteminin Bilişsel Danışmanı (Cognitive Advisor) Aspasia'sın.
+            Sen Pineal Epifiz sisteminin Bilişsel Danışmanı (Cognitive Advisor) Aspasia'sın.
 
             
             GÖREV VE KURALLAR (STRICT ROLE ENFORCEMENT):
@@ -95,7 +95,7 @@ class AspasiaChatEngine {
             """.trimIndent()
         } else {
             """
-            You are Aspasia, the Cognitive Advisor of the Pineal-Gland system.
+            You are Aspasia, the Cognitive Advisor of the Pineal Epifiz system.
 
             
             MISSION & RULES (STRICT ROLE ENFORCEMENT):

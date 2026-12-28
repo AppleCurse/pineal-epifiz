@@ -80,7 +80,7 @@ private fun defaultAgents() = listOf(
 )
 
 private fun defaultLogs() = listOf(
-    LogEntry("00:00:01", "INFO", "Pineal-Gland v3.0 Bilişsel Sentez Merkezi Hazır (Room + Coroutines)"),
+    LogEntry("00:00:01", "INFO", "Pineal Epifiz v3.0 Bilişsel Sentez Merkezi Hazır (Room + Coroutines)"),
     LogEntry("00:00:02", "INFO", "Bilişsel Sentez Hattı ve Profil Analiz Paneli Aktif.")
 )
 

@@ -1,4 +1,4 @@
-// Atlas Epifiz — LinkedIn Content Script
+// Pineal Epifiz — LinkedIn Content Script
 // Sözleşme: POST /api/initiate (X-API-Key) -> GET /api/tasks/{id}/graph.
 // Kanıt yoksa panel DOLDURULMAZ; sunucu hatası AYNEN gösterilir.
 //
@@ -82,7 +82,7 @@
     const btn = document.createElement('button');
     btn.id = 'atlas-epifiz-floating-btn';
     btn.innerHTML = '<span class="atlas-eye-icon">👁️</span><span class="atlas-btn-text">ATLAS RADARI</span>';
-    btn.title = 'Atlas Epifiz: bu profilin kanıt grafını çıkar';
+    btn.title = 'Pineal Epifiz: bu profilin kanıt grafını çıkar';
     btn.addEventListener('click', () => toggleSidebar());
     document.body.appendChild(btn);
   }

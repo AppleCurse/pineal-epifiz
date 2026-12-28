@@ -1,4 +1,4 @@
-// Atlas Epifiz — LinkedIn içerik betiği (SAF çekirdek)
+// Pineal Epifiz — LinkedIn içerik betiği (SAF çekirdek)
 //
 // Bu dosya tarayıcıdan BAĞIMSIZDIR: `document`, `chrome`, `fetch` gibi
 // global'lere dokunmaz. Bu yüzden Node ile (eklenti yüklemeden) ölçülebilir:

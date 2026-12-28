@@ -2402,6 +2402,12 @@ class InitiatePayload(BaseModel):
     # Kişisel veri (profil URL'si) işlenir; beyan yoksa kapı 423.
     subject_consent: bool = False
     consent_purpose: str = Field(default="profile_investigation", max_length=256)
+    # [GENESIS G2] Normal kullanıcı duvarını aşmak için: hedef URL yerine
+    # doğrudan ham metin (yazışma, biyografi, gönderi metinleri) yapıştırma.
+    # URL boşsa ve bu alan doluysa kazıyıcı YOKTUR; hedef profili bu metinden
+    # KURULUR, 7 dalga motoru + Yaşam Kırılması bu verilerle çalışır.
+    manual_text: str = Field(default="", max_length=64_000)
+    manual_bio: str = Field(default="", max_length=8_192)
     # [037] fix: aggressiveness/evidence_th kabul ediliyordu ama HİÇBİR davranışa
     # bağlanmamıştı (ölü API sözleşmesi). Kaldırıldı; eşik ayarı gerekiyorsa
     # DecisionConfig üzerinden gerçek davranışla bağlanmalı. Eski istemcilerin
@@ -2478,13 +2484,30 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
         # scripts/run_task.py (Rust/Tauri yolu) tarafından da kullanılır. Satır
         # içi kopya, tüketici ajanlarla sözleşme ayrışmasına yol açmıştı
         # (resonance_synthesizer bio/posts bekliyordu → her görevde erken dönüş).
+        # [GENESIS G2] Ham metin yapıştırma: URL yoksa hedef profili bu metinden kur.
+        _manual_bio = (getattr(req, "manual_bio", "") or "").strip()
+        _manual_text = (getattr(req, "manual_text", "") or "").strip()
+        _manual_posts: list = []
+        if _manual_text:
+            # Her satır ayrı gönderi birimi; boş satırlar atlanır
+            _manual_posts = [ln.strip() for ln in _manual_text.splitlines() if ln.strip()]
+        if _manual_bio or _manual_posts:
+            payload_target = {
+                "bio": _manual_bio,
+                "posts": _manual_posts,
+                "post_times": [],
+                "images": [],
+                "platform": "manual_text",
+                "_source": "manual_paste",
+            }
+        else:
+            payload_target = {"bio": "", "posts": [], "post_times": [], "images": []}
+
         payload = {
             **build_user_context(user_rituals, user_playlist, user_envies),
-            # Preserve the original strings independently; subject notes are
-            # operator assertions, never inserted into collected evidence.
             "operator_context": operator.model_dump(),
             "subject_context": req.subject_context.model_dump() if req.subject_context else None,
-            "target_profile": {"bio": "", "posts": [], "post_times": [], "images": []},
+            "target_profile": payload_target,
             # Amaç kaybi fix: Aspasia goal'leri payload'da yasar; router yoksa
             # eski plani aynen kurar. Gecerlilik/uydurma filtresi router'da.
             "aspasia_goals": list(req.aspasia_goals or []),
