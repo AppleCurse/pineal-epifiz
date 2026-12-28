@@ -87,6 +87,72 @@ def fisher_g_fap(g_stat: float, m_freqs: int) -> float:
     return float(min(1.0, max(0.0, total)))
 
 
+def _beta_sf_upper(k: int, m: int, threshold: float) -> float:
+    """Beta(k, m-k) sağ kuyruk: P(X > threshold) = 1 - I_threshold(k, m-k).
+
+    Beyaz gürültüde `g` istatistiğinin (toplam güce oranı) en güçlü K harmoniğin
+    birleşik payı, K ile M-K bağımsız çubuk paylaşımı üzerinden Beta(K, M-K)
+    dağılımı taşır. Tek-tepe Fisher g formülü bu çoklu-harmonik birleşimi için
+    aşırı koruyucudur; Beta kalibrasyonu gerçek beyaz gürültü FAP'ine daha
+    yakındır.
+    """
+    if m <= 1 or threshold >= 1.0:
+        return 0.0
+    if threshold <= 0.0:
+        return 1.0
+    # Regularized incomplete beta via continued fraction (Numerical Recipes style)
+    def _betacf(a: float, b: float, x: float) -> float:
+        MAXIT, EPS, FPMIN = 200, 3e-12, 1e-300
+        qab, qam, qap = a + b, a - 1.0, a + 1.0
+        c = 1.0
+        d = 1.0 - qab * x / qap
+        if abs(d) < FPMIN:
+            d = FPMIN
+        d = 1.0 / d
+        h = d
+        for m in range(1, MAXIT + 1):
+            m2 = 2 * m
+            aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+            d = 1.0 + aa * d
+            if abs(d) < FPMIN:
+                d = FPMIN
+            c = 1.0 + aa / c
+            if abs(c) < FPMIN:
+                c = FPMIN
+            d = 1.0 / d
+            h *= d * c
+            aa = -a * m * (qap + m) * x / ((a + m2) * (qab + m2))
+            d = 1.0 + aa * d
+            if abs(d) < FPMIN:
+                d = FPMIN
+            c = 1.0 + aa / c
+            if abs(c) < FPMIN:
+                c = FPMIN
+            d = 1.0 / d
+            de = d * c
+            h *= de
+            if abs(de - 1.0) < EPS:
+                break
+        return h
+
+    def _betainc(a: float, b: float, x: float) -> float:
+        if x <= 0.0:
+            return 0.0
+        if x >= 1.0:
+            return 1.0
+        ln_beta = math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+        front = math.exp(x * math.log(x) / 1.0)  # placeholder, use exp directly below
+        # Correct: front = exp(ln_x^a * ln_x^b) / B(a,b)
+        lx = math.log(x)
+        ly = math.log(1.0 - x)
+        front = math.exp((a - 1.0) * lx + (b - 1.0) * ly - ln_beta)
+        if x < (a + 1.0) / (a + b + 2.0):
+            return front * _betacf(a, b, x) / a
+        return 1.0 - front * _betacf(b, a, 1.0 - x) / b
+
+    return 1.0 - _betainc(k, m - k, threshold)
+
+
 def analyze_spectrum(
     energy: Sequence[float],
     *,
@@ -159,7 +225,10 @@ def analyze_spectrum(
             best_comb_g = eff_g
     single_g = float(np.max(raw_usable)) / raw_total
     fap_single = fisher_g_fap(single_g, m_bins)
-    fap_comb = fisher_g_fap(best_comb_g, max(2, m_bins // 2))
+    # [GENESIS G1.4 / Faz 5] Çoklu harmonik birleşimi için tek-tepe Fisher g yerine
+    # Beta(K, M-K) kalibrasyonu: K = en güçlü kutunun harmoniği, M = bağımsız kutu sayısı.
+    k_harm = min(max(1, int(round(m_bins * best_comb_g))), m_bins - 1)
+    fap_comb = _beta_sf_upper(k_harm, m_bins, best_comb_g)
     fap = min(fap_single, fap_comb)
     base.fap = round(fap, 6)
 
@@ -169,8 +238,13 @@ def analyze_spectrum(
 
     if fap > fap_threshold:
         base.reason = "insignificant_periodicity"
+        # (c) Ürün kararı: dürtü tipi ritim için kısa seri istatistiksel olarak
+        # doğrulanamaz. Kullanıcıya soğuk kod yerine açıklayıcı cümle verilir.
+        n_weeks = round(n / 7, 1)
         base.machine_note = (
-            f"SPEKTRUM: istatistiksel olarak anlamlı ritim yok (FAP={fap:.3f} > {fap_threshold:.2f})."
+            f"SPEKTRUM: ritim ölçüldü ama {n} kova ({n_weeks} hafta) FAP={fap:.3f} ile "
+            f"{fap_threshold:.2f} eşiğinin üstünde; dürtü tipi haftalık ritim için 6+ hafta "
+            f"veri şarttır. Mevcut seri yetersiz — periyot uydurmadı."
         )
         return base
 

@@ -227,6 +227,9 @@ class FrequencyEngine:
             )
         else:
             note += f" · periyot ölçülemedi ({spectrum.reason})"
+            if spectrum.reason == "insignificant_periodicity" and spectrum.machine_note:
+                # Ürün açıklaması: kısa seride dürtü ritimi doğrulanamaz
+                note += f" · {spectrum.machine_note}"
 
         return FrequencyReport(
             status=EvidenceStatus.OBSERVED if len(samples) >= 8 else EvidenceStatus.WEAK,

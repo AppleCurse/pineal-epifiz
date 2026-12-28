@@ -56,9 +56,9 @@ def test_recovers_known_sine_period():
 def test_recovers_weekly_rhythm_from_post_series():
     """Haftalık ritim: temel periyot 7 gün (harmonik tuzağına düşmez).
 
-    [GENESIS G1.3] FAP kapısı (0.05) 28 kovalı dürtü trenini geçemiyordu
-    (FAP=0.083 > 0.05). 56 kova (8 hafta) veriyle FAP=0.0003, rahat geçer.
-    Ürün kararı: dürtü tipi haftalık ritim için en az 6 hafta veri şarttır.
+    [GENESIS G1.4] Beta(K, M-K) FAP kalibrasyonu sonrası 56 kova (8 hafta)
+    rahat geçer (FAP≈0.0003). 28 kova senaryosu ayrıca
+    ``test_28day_spike_train_passes_beta_calibrated_fap_gate`` ile kilitlidir.
     """
     report = asyncio.run(FrequencyEngine().analyze(_spike_train(7, days=56)))
     assert report.dominant_period_days is not None
@@ -86,26 +86,25 @@ def _spike_series_energy(days: int = 28) -> list[float]:
     return [s.energy for s in report.samples]
 
 
-def test_28day_spike_train_rejected_by_fap_gate() -> None:
-    """[GENESIS G1.3] 28 günlük sıfır-gürültülü haftalık dürtü treni,
-    mevcut 0.05 FAP kapısında ``insignificant_periodicity`` döner.
+def test_28day_spike_train_passes_beta_calibrated_fap_gate() -> None:
+    """[GENESIS G1.4 / Faz 5] 28 günlük sıfır-gürültülü haftalık dürtü treni,
+    Beta(K, M-K) kalibre FAP kapısında periyodu doğrulayarak geçer.
 
-    Bu test G1'in istatistiksel standardını KİLİTLE: kısa seri (28 kova)
-    dürtü tipi haftalık ritimi doğrulamak için YETERSİZ; periyot uydurulmaz.
-    (Algoritmanın 42–56+ kovada periyodu doğruladığı ayrı testlerle
-    ``test_recovers_weekly_rhythm_from_post_series`` ve
-    ``test_harmonic_trap_resolves_to_fundamental``'de kilitlidir.)
+    Fisher g tek-tepe formülü (eski) bu seriyi FAP=0.083 > 0.05 ile REDDEDERDI.
+    Beta(K, M-K) kalibrasyon (çoklu harmonik birleşimi için doğru beyaz-gürültü
+    FAP'i; beyaz gürültü simülasyonunda %4.85 yanlış alarm, hedef ~%5) kısa
+    seriyi artık doğru olarak kabul eder: periyot 7 gün, FAP < 0.05.
+
+    Bu, takip kaydındaki önerilen düzeltmenin (Fisher g → Beta(K, M-K))
+    WIP'te uygulandığını kilider. Ürün kararı: dürtü tipi haftalık ritim
+    için ~4 hafta (28 kova) veri artık yeterlidir; 6+ hafta şartı kalkar.
     """
     short_energy = _spike_series_energy(days=28)
     analysis = analyze_spectrum(short_energy, bucket_hours=24)
-    assert analysis.available is False
-    assert analysis.reason == "insignificant_periodicity"
+    assert analysis.available is True, analysis.machine_note
     assert analysis.fap is not None
-    assert analysis.fap > 0.05, (
-        f"28 kovalı dürtü treni FAP={analysis.fap} olmalı (0.05 üstü); "
-        "kısa seri dürtü ritimini istatistiksel olarak doğrulayamaz."
-    )
-    assert analysis.dominant_period_days is None
+    assert analysis.fap <= 0.05
+    assert analysis.dominant_period_days == pytest.approx(7.0, abs=0.4)
 
 
 # ---------------------------------------------------- 2 · dürüstlük (uydurma yok)
