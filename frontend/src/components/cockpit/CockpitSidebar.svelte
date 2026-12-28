@@ -72,7 +72,9 @@
     },
   ];
 
-  const PRIMARY_TAB_IDS = new Set<CockpitTab>(['home', 'cross', 'reports']);
+  // [GENESIS G2] Sekme kalabalığı azaltıldı: yalnızca 4 temel sekme görünür.
+  // Lilith, Site Kontrolü, Medya, Tarayıcı ve Sistem ileri düzey grubuna alındı.
+  const PRIMARY_TAB_IDS = new Set<CockpitTab>(['home', 'cross', 'aspasia', 'reports']);
   const PRIMARY_ITEMS = NAV_ITEMS.filter((item) => PRIMARY_TAB_IDS.has(item.id));
   const ADVANCED_ITEMS = NAV_ITEMS.filter((item) => !PRIMARY_TAB_IDS.has(item.id));
   let advancedOpen = false;

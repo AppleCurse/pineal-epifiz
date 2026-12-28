@@ -113,7 +113,7 @@
             <div id="atlas-note" class="atlas-data-box"></div>
             <div id="atlas-nodes" class="atlas-matrix-pills"></div>
           </div>
-          <a id="atlas-open-console-link" href="http://127.0.0.1:8000" target="_blank" rel="noopener noreferrer" class="atlas-secondary-btn">🏛️ TAM KONSOLDA AÇ</a>
+          <a id="atlas-open-console-link" href="https://pinealepifiz.com.tr" target="_blank" rel="noopener noreferrer" class="atlas-secondary-btn">🏛️ TAM KONSOLDA AÇ</a>
         </div>
       </div>`;
     document.body.appendChild(sidebar);
