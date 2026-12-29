@@ -164,6 +164,8 @@ class _FakeObserved:
     wells = []
     rhythm_signature = ""
     machine_note = "OBSERVED"
+    event_count = 0
+    max_intensity = 0.0
 
 
 class _FakeInsufficient:

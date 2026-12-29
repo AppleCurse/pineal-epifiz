@@ -233,10 +233,51 @@ class MinorCaseLedger:
         self.path = Path(path or env_path or self.DEFAULT_PATH)
 
     @staticmethod
-    def _subject_ref(subject: str) -> str:
+    def _hmac_key() -> bytes:
+        secret = (
+            os.getenv("PINEAL_LEDGER_HMAC_KEY", "").strip()
+            or os.getenv("PINEAL_TOKEN", "").strip()
+            or "pineal-default-audit-hmac-v1"
+        )
+        return secret.encode("utf-8")
+
+    @classmethod
+    def _subject_ref(cls, subject: str) -> str:
+        import hmac
+
         if not subject:
             return ""
-        return "sha256:" + hashlib.sha256(subject.strip().lower().encode("utf-8")).hexdigest()[:32]
+        raw = subject.strip().lower().encode("utf-8")
+        pepper = os.getenv("PINEAL_LEDGER_HMAC_KEY", "").strip()
+        digest = (
+            hmac.new(pepper.encode("utf-8"), raw, hashlib.sha256).hexdigest()[:32]
+            if pepper
+            else hashlib.sha256(raw).hexdigest()[:32]
+        )
+        return "sha256:" + digest
+
+    @staticmethod
+    def _entry_hmac(payload: dict[str, Any], key: bytes) -> str:
+        import hmac
+
+        body = {k: v for k, v in payload.items() if k != "entry_hmac"}
+        canonical = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hmac.new(key, canonical, hashlib.sha256).hexdigest()
+
+    def _last_hmac(self) -> str:
+        if not self.path.is_file():
+            return "0" * 64
+        last = "0" * 64
+        try:
+            for line in self.path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                parsed = json.loads(line)
+                if isinstance(parsed, dict) and isinstance(parsed.get("entry_hmac"), str):
+                    last = parsed["entry_hmac"]
+        except (OSError, json.JSONDecodeError):
+            pass
+        return last
 
     def record(
         self,
@@ -246,8 +287,8 @@ class MinorCaseLedger:
         capability_id: str = "",
         subject: str = "",
     ) -> dict[str, Any]:
-        """Kararı JSONL olarak ekler; yazma hatası koşuyu DURDURMAZ (best-effort)."""
-        entry = {
+        """Kararı HMAC-SHA256 zincirli JSONL olarak ekler."""
+        entry: dict[str, Any] = {
             "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "capability_id": capability_id,
             "subject_ref": self._subject_ref(subject),
@@ -259,14 +300,42 @@ class MinorCaseLedger:
             "verified": bool(getattr(case, "verified", False)),
             "approvals": sorted({str(a) for a in getattr(case, "council_approvals", ()) or ()}),
             "reason_len": len((getattr(case, "reason", "") or "").strip()),
+            "prev_hmac": self._last_hmac(),
         }
+        entry["entry_hmac"] = self._entry_hmac(entry, self._hmac_key())
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
         except OSError as exc:
-            # Kayıt yazılamadı diye kilit gevşetilmez; ama koşu da patlamaz.
             logger.warning(
                 "[record] beklenmeyen hata (OSError) yutulmadı — iz bırakıldı: %s", exc, exc_info=True
             )
         return entry
+
+    def verify(self) -> bool:
+        """[GENESIS G0.6] Çocuk kilidi defterinin HMAC zincirini doğrular."""
+        import hmac
+
+        if not self.path.is_file():
+            return True
+        key = self._hmac_key()
+        prev = "0" * 64
+        try:
+            lines = [l for l in self.path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        except OSError:
+            return False
+        for line in lines:
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                return False
+            if not isinstance(entry, dict):
+                return False
+            sig = entry.get("entry_hmac")
+            if not isinstance(sig, str) or entry.get("prev_hmac") != prev:
+                return False
+            if not hmac.compare_digest(sig, self._entry_hmac(entry, key)):
+                return False
+            prev = sig
+        return True

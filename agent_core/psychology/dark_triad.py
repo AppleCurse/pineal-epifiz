@@ -10,6 +10,12 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent_core.services.theme_cluster import cluster_texts
+from agent_core.utils.post_normalize import extract_post_texts
+
+NON_DIAGNOSTIC_NOTICE = (
+    "Klinik kişilik veya psikolojik teşhis değildir; yalnızca metin ve ritim "
+    "sinyallerine dayalı retorik gözlemdir."
+)
 
 
 class DarkTriadProfile(BaseModel):
@@ -20,6 +26,7 @@ class DarkTriadProfile(BaseModel):
     theme_analysis: Optional[Dict[str, Any]] = None
     trait_scores_measured: bool = False
     evidence_quotes: Dict[str, List[str]] = Field(default_factory=dict)
+    non_diagnostic_notice: str = NON_DIAGNOSTIC_NOTICE
 
     model_config = ConfigDict(extra="forbid")
 
@@ -30,20 +37,23 @@ DEPTH_MIRRORING_REACTION = 0.40
 DEPTH_ALLIANCE_REPETITION = 0.40
 
 
+def _real_number(v: Any) -> float | None:
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    return float(v)
+
+
 class DarkTriadAnalyzer:
-    """Karanlık üçlü psikolojik profil analisti.
-    
-    Yalnızca doğrulanabilir alıntılar veya psikodinamik derinlik sinyalleri
-    mevcut olduğunda ölçülmüş skor (trait_scores_measured=True) üretir.
+    """Karanlık üçlü retorik sinyal analisti (klinik teşhis iddiası taşımaz).
+
+    Yalnızca doğrulanabilir alıntılar ve psikodinamik derinlik sinyalleri
+    mevcut olduğunda ölçülmüş skor (`trait_scores_measured=True`) üretir.
     """
 
     def analyze(self, profile_data: Dict, *, depth: Optional[Dict[str, Any]] = None) -> DarkTriadProfile:
-        raw_posts = (profile_data or {}).get("posts") or []
-        if isinstance(raw_posts, str):
-            raw_posts = [raw_posts]
-        posts = [p for p in raw_posts if isinstance(p, str) and p.strip()]
+        posts = extract_post_texts((profile_data or {}).get("posts"))
         bio = (profile_data or {}).get("bio") or ""
-        texts = ([bio] if isinstance(bio, str) and bio.strip() else []) + posts
+        texts = ([bio.strip()] if isinstance(bio, str) and bio.strip() else []) + posts
         themes = cluster_texts(texts)
 
         # 1. Açık veya enjekte edilmiş psychodynamic_depth kontrolü
@@ -55,51 +65,62 @@ class DarkTriadAnalyzer:
         evidence_quotes: Dict[str, List[str]] = {}
 
         if isinstance(depth_data, dict) and depth_data.get("verdict") == "ok":
-            reaction = depth_data.get("reaction_formation_index")
+            reaction = _real_number(depth_data.get("reaction_formation_index"))
             channels = depth_data.get("channels") or {}
             decl = channels.get("declaration") if isinstance(channels, dict) else {}
             dsig = decl.get("signals") if isinstance(decl, dict) else {}
-            repetition = dsig.get("repetition_score") if isinstance(dsig, dict) else None
+            repetition = _real_number(dsig.get("repetition_score")) if isinstance(dsig, dict) else None
             rhythm = channels.get("rhythm") if isinstance(channels, dict) else {}
             rsig = rhythm.get("signals") if isinstance(rhythm, dict) else {}
-            n_rup = rsig.get("n_ruptures", 0) if isinstance(rsig, dict) else 0
+            raw_n_rup = rsig.get("n_ruptures", 0) if isinstance(rsig, dict) else 0
+            n_rup = raw_n_rup if isinstance(raw_n_rup, int) and not isinstance(raw_n_rup, bool) else 0
             kinds = rsig.get("rupture_kinds", []) if isinstance(rsig, dict) else []
 
             quotes = depth_data.get("evidence_quotes") or (profile_data or {}).get("evidence_quotes") or []
             if isinstance(quotes, list) and quotes:
-                valid_quotes = [str(q).strip() for q in quotes if str(q).strip()]
+                valid_quotes = [str(q).strip() for q in quotes if isinstance(q, (str, int, float)) and not isinstance(q, bool) and str(q).strip()]
             else:
                 valid_quotes = [t for t in texts if len(t.split()) >= 4][:3]
 
-            if reaction is not None and isinstance(reaction, (int, float)) and reaction >= DEPTH_MIRRORING_REACTION:
-                narcissism = round(min(1.0, float(reaction) * 1.5), 2)
-                evidence_quotes["narcissism"] = valid_quotes[:2]
+            if valid_quotes:
+                if reaction is not None and reaction >= DEPTH_MIRRORING_REACTION:
+                    narcissism = round(min(1.0, reaction * 1.5), 2)
+                    evidence_quotes["narcissism"] = valid_quotes[:2]
 
-            if repetition is not None and isinstance(repetition, (int, float)) and repetition >= DEPTH_ALLIANCE_REPETITION:
-                machiavellianism = round(min(1.0, float(repetition) * 1.5), 2)
-                evidence_quotes["machiavellianism"] = valid_quotes[:2]
+                if repetition is not None and repetition >= DEPTH_ALLIANCE_REPETITION:
+                    machiavellianism = round(min(1.0, repetition * 1.5), 2)
+                    evidence_quotes["machiavellianism"] = valid_quotes[:2]
 
-            if (isinstance(n_rup, int) and n_rup >= 1) or "entropy_jump" in kinds:
-                psychopathy = 0.65
-                evidence_quotes["psychopathy"] = valid_quotes[:2]
+                if n_rup >= 1 or (isinstance(kinds, list) and "entropy_jump" in kinds):
+                    psychopathy = 0.65
+                    evidence_quotes["psychopathy"] = valid_quotes[:2]
 
         # 2. Doğrudan profile_data['evidence_quotes'] taşıyan açık analiz girdisi
         raw_evidence = (profile_data or {}).get("evidence_quotes")
         if isinstance(raw_evidence, dict):
             for trait in ("narcissism", "machiavellianism", "psychopathy"):
                 t_quotes = raw_evidence.get(trait)
-                if isinstance(t_quotes, list) and any(bool(q) for q in t_quotes):
-                    evidence_quotes[trait] = [str(q).strip() for q in t_quotes if str(q).strip()]
-                    if trait == "narcissism" and narcissism == 0.0:
-                        narcissism = 0.75
-                    elif trait == "machiavellianism" and machiavellianism == 0.0:
-                        machiavellianism = 0.65
-                    elif trait == "psychopathy" and psychopathy == 0.0:
-                        psychopathy = 0.55
+                if isinstance(t_quotes, list):
+                    cleaned = [
+                        q.strip()
+                        for q in t_quotes
+                        if isinstance(q, str) and q.strip()
+                    ]
+                    if cleaned:
+                        evidence_quotes[trait] = cleaned
+                        if trait == "narcissism" and narcissism == 0.0:
+                            narcissism = 0.75
+                        elif trait == "machiavellianism" and machiavellianism == 0.0:
+                            machiavellianism = 0.65
+                        elif trait == "psychopathy" and psychopathy == 0.0:
+                            psychopathy = 0.55
 
+        evidence_quotes = {k: v for k, v in evidence_quotes.items() if v}
         measured = bool(evidence_quotes) and any(
             t > 0.0 for t in (narcissism, machiavellianism, psychopathy)
         )
+        if not measured:
+            narcissism = machiavellianism = psychopathy = 0.0
         exploitability = round(max(narcissism, machiavellianism, psychopathy) * 0.8, 2) if measured else 0.0
 
         return DarkTriadProfile(

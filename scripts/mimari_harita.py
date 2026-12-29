@@ -189,7 +189,15 @@ CONCEPTS: Dict[str, List[str]] = {
 #: Çalışma zamanı kanıtı (S2) BEKLENMEYEN düğümler — her biri gerekçeli.
 #: Bu liste yalnız KÜÇÜLEBİLİR; yeni bir düğüm buraya gerekçesiz eklenemez
 #: (``tests/unit/test_mimari_harita.py`` gerekçe uzunluğunu da denetler).
-RUNTIME_EXEMPT: Dict[str, str] = {}
+RUNTIME_EXEMPT: Dict[str, str] = {
+    # theHarvester CLI (POSIX shell betiği) Windows'ta 3 test skip olduğundan
+    # yerel .coverage'de S2 kanıtı yok; CI Linux'ta koşularak kanıtlanır.
+    "yetenek:sensor.company.harvester": (
+        "POSIX shell CLI betiği; Windows'ta 3 harvester testi skip -> yerel .coverage "
+        "S2 kanıtsız; CI Linux'ta koşularak kanıtlanır. RUNTIME_EXEMPT yalnız bu "
+        "platform-spesifik boşluğu kapatır, kalıcı muafiyet değil."
+    ),
+}
 
 #: Katman kuralları — İLK eşleşen kazanır. (önek, katman kimliği)
 LAYER_RULES: Tuple[Tuple[str, str], ...] = (

@@ -304,6 +304,7 @@ class ShadowExecutor:
         routed_message = str(routed_pattern.get("message") or "").strip()
         pattern_message = routed_message or strategy.get('vector') or "unavailable"
         reuse_routed = bool(routed_message and routed_message != "unavailable")
+        pattern_llm_skipped = False
         try:
             if not reuse_routed:
                 existing_target_analysis = task_input.get("target_analysis") or {}
@@ -351,11 +352,15 @@ class ShadowExecutor:
                 pattern_result = await self.pattern.execute(pattern_input, None, self.llm_gateway)
                 if pattern_result and getattr(pattern_result, "message", None):
                     pattern_message = pattern_result.message
+                else:
+                    pattern_llm_skipped = True
         except Exception as e:
+            pattern_llm_skipped = True
             log.warning("ShadowExecutor: Pattern LLM atlandı: %s", e)
 
         # Fallback mekanizması: pattern_message boşsa veya unavailable ise strateji taktiğini kullan
         if not pattern_message or pattern_message == "unavailable":
+            pattern_llm_skipped = True
             pattern_message = strategy.get('tactic') or strategy.get('vector') or "Doğal ve dengeli ilk temas."
 
         # 6. Birleştir
@@ -365,6 +370,13 @@ class ShadowExecutor:
             presup_chain,
             strategy
         )
+        has_msg_and_conf = bool(final_message.strip() and analysis_confidence > 0.0)
+        if not has_msg_and_conf:
+            fb_reason = "empty_strategy_message"
+        elif pattern_llm_skipped:
+            fb_reason = "llm_synthesis_fallback_deterministic"
+        else:
+            fb_reason = None
 
         return ShadowResult(
             message=final_message,
@@ -372,8 +384,8 @@ class ShadowExecutor:
             strategy=strategy["vector"],
             nlp_sequence=nlp_seq,
             confidence=analysis_confidence,
-            data_confidence=bool(final_message.strip() and analysis_confidence > 0.0),
-            fallback_reason=None if final_message.strip() and analysis_confidence > 0.0 else "empty_strategy_message",
+            data_confidence=has_msg_and_conf,
+            fallback_reason=fb_reason,
             trait_scores_measured=trait_scores_measured,
         )
     

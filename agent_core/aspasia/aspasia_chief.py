@@ -234,6 +234,58 @@ class AspasiaChief:
         if halted_reason:
             lines.append(f"DURDURMA NEDENİ: {halted_reason}")
             
+        # [GENESIS G2] 7 dalga motoru + Yaşam Kırılması sonucu — insani dile cevirme
+        engine_results: dict = {}
+        if isinstance(snapshot, dict):
+            for field in ("frequency_map", "seismos_events", "void_map", "strata_map", "gravity_map", "pulse_map", "key_matrix", "life_rupture"):
+                val = snapshot.get(field)
+                if val:
+                    engine_results[field] = val
+        else:
+            for field in ("frequency_map", "seismos_events", "void_map", "strata_map", "gravity_map", "pulse_map", "key_matrix", "life_rupture"):
+                val = getattr(snapshot, field, None)
+                if val:
+                    engine_results[field] = val
+
+        if engine_results:
+            eng_lines = []
+            freq = engine_results.get("frequency_map") or {}
+            if freq:
+                period = freq.get("dominant_period_days")
+                strength = freq.get("periodic_strength")
+                note = f"baskin periyot {period} gun (guç {strength})" if period else "periodik ritim ölçülemedi"
+                eng_lines.append(f"FREKANS: {note}")
+            void = engine_results.get("void_map") or {}
+            if void:
+                top_voids = void.get("top_voids") or []
+                eng_lines.append(f"BOŞLUK: ifadesiz kalan alanlar = {', '.join(top_voids[:3]) if top_voids else 'tespit edilemedi'}")
+            strata = engine_results.get("strata_map") or {}
+            if strata:
+                fossils = strata.get("fossils") or []
+                eng_lines.append(f"KATMAN: gecmisteki kalintilar = {', '.join(f.get('topic','') for f in fossils[:3]) if fossils else 'tespit edilemedi'}")
+            gravity = engine_results.get("gravity_map") or {}
+            if gravity:
+                dom = gravity.get("dominant_attractor")
+                eng_lines.append(f"ÇEKIM: en guclu temas cekirdegi = {dom or 'tespit edilemedi'}")
+            pulse = engine_results.get("pulse_map") or {}
+            if pulse:
+                eng_lines.append(f"NABIZ: ritim durumu = {pulse.get('status','?')}")
+            key = engine_results.get("key_matrix") or {}
+            if key:
+                conf = key.get("confidence")
+                eng_lines.append(f"ANAHTAR: sentez güveni = {conf}")
+            seismos = engine_results.get("seismos_events") or {}
+            if seismos:
+                evts = seismos.get("events") or []
+                eng_lines.append(f"SİSMİ: {len(evts)} seismik olgu (max şiddet {seismos.get('max_intensity',0)})")
+            lr = engine_results.get("life_rupture") or {}
+            if lr:
+                status_lr = lr.get("status") or lr.get("verdict") or "?"
+                eng_lines.append(f"YAŞAM KIRILMASI: {status_lr}")
+            if eng_lines:
+                lines.append("7 DALGA MOTORU SONUÇLARI (insani dilde):")
+                lines.extend("  " + l for l in eng_lines)
+
         if agent_runs:
             for name, run in agent_runs.items():
                 if isinstance(run, dict):

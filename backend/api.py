@@ -705,6 +705,10 @@ RATE_LIMITS = {
     # [FAZ D · D4] Dil tespiti/çeviri: tespit saf hesaptır ama çeviri yerel
     # motor çalıştırır; ikisi de sınırsız istek kabul etmez.
     "language": (60, 60),
+    "language_peer": (300, 60),
+    "brain": (20, 60),
+    "lilith": (15, 60),
+    "hook_generate": (15, 60),
     # WebSocket EL SIKIŞMA kovası: YENİ BAĞLANTI hızını sınırlar (açık soket
     # sayısını değil). Meşru arayüz tek soket açar, kopmada yeniden bağlanır;
     # kapı accept()'ten önce çalışır. Ayrıntı: backend/routes/websocket.py.
@@ -813,7 +817,7 @@ def _rate_identity(request: Request) -> str:
 
 def rate_limit(key: str, bucket: str) -> bool:
     """True = izin ver; False = limit asildi (429)."""
-    limit, window = RATE_LIMITS.get(bucket, (999, 1))
+    limit, window = RATE_LIMITS.get(bucket, (10, 60))
     now = time.monotonic()
     _maybe_sweep_rate_buckets(now)
     bucket = _rate_buckets.get(key)
@@ -874,6 +878,7 @@ from backend.routes.language import (  # noqa: E402,F401 (API-BÖLME 2: yeniden 
 )
 from backend.routes.speech_state import speech_cache_sweeper as _speech_cache_sweeper, speech_finished as _speech_finished  # noqa: E402,F401
 from backend.security.task_ownership import (  # noqa: F401  (geriye dönük ihracat)
+    MinorCaseStore as _MinorCaseStore,
     TaskForbiddenError as TaskForbiddenError,
     adopt as _adopt_task,
     record_owner as _record_task_owner,
@@ -881,12 +886,9 @@ from backend.security.task_ownership import (  # noqa: F401  (geriye dönük ihr
 )
 
 # [ÇOCUK KİLİDİ — API girişi] Operatörün çocuk BEYANI burada yaşar: oda
-# YAŞAM DÖNGÜSÜNDEN BAĞIMSIZDIR. Bilinçli: kilit "küresel ve istisnasız"dır;
-# odaya bağlansaydı boşta kalan oda tahliye edilince (30 dk) beyan sessizce
-# kaybolur ve kilit KENDİLİĞİNDEN açılırdı. Buradan yalnız operatör siler
-# (`POST /api/minor/clear`), zaman aşımı değil. Yön bilinçli olarak DAR
-# taraftır: unutulan beyan bloklamaya devam eder, sessizce geçirmez.
-app.state.minor_cases = {}  # client_id -> MinorCaseContext (yalnız beyan edilmişse)
+# YAŞAM DÖNGÜSÜNDEN BAĞIMSIZDIR ve SQLite ile kalıcıdır (restart/eviction düşürmez).
+# Buradan yalnız operatör siler (`POST /api/minor/clear`), zaman aşımı değil.
+app.state.minor_cases = _MinorCaseStore()  # client_id -> MinorCaseContext (kalıcı)
 
 # W5: tarayici yetenegi probu (300sn cache). Telemetri artik import basarisi
 # degil, GERCEK capability raporlar (x_scraper / instagram_scraper / browser_installed).
@@ -936,32 +938,11 @@ VAULT_FILE = default_vault_file()
 
 
 def _load_vault(vault_file: str = VAULT_FILE) -> dict:
-    """[AUDIT P0-3] Kasayı HER ZAMAN bir dict olarak döndürür.
+    """[AUDIT P0-3 · GENESIS G0.6] Kasayı symlink reddi + AES-256-GCM desteğiyle dict olarak okur."""
+    from agent_core.utils.vault_path import read_vault_dict
 
-    Eskiden ``json.load`` bir try/except içindeydi ama sonrasındaki
-    ``vault.pop(...)`` / ``vault.get(...)`` çağrıları korumasızdı. Dosya bir
-    JSON dizisi/null/metin/sayı içerdiğinde (elle düzenleme, yarım kalan yazma)
-    ``get_room`` TypeError/AttributeError atıyordu ve get_room HER endpoint'in
-    giriş kapısı olduğu için tüm API 500 dönüyordu — üstelik sessizce, log yok.
-    """
-    if not os.path.exists(vault_file):
-        return {}
-    try:
-        with open(vault_file, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except (json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
-        logger.warning(
-            "VAULT_CORRUPT: %s okunamadı (%s: %s); boş kasa ile devam ediliyor",
-            vault_file, type(exc).__name__, exc,
-        )
-        return {}
-    if not isinstance(data, dict):
-        logger.error(
-            "VAULT_SCHEMA_INVALID: %s bir JSON nesnesi değil (%s); yok sayıldı",
-            vault_file, type(data).__name__,
-        )
-        return {}
-    return data
+    data, _status = read_vault_dict(vault_file)
+    return dict(data) if isinstance(data, dict) else {}
 
 
 # KASA SEMASI — yerel .pineal_vault.json'daki GERCEK yapi:
@@ -1363,33 +1344,25 @@ def get_room(client_id: str) -> dict:
         else:
             api_key = vault.pop("api_key", None) or file_or_key or os.getenv("OPENROUTER_API_KEY")
 
-        # [FORENSIC VAULT-INTERLOCK] Yalnızca GERÇEK anahtar bayrak kurar;
-        # placeholder (`sk-or-v1-YOUR...` ve türevleri) fail-closed reddedilir.
+        is_global_op = principal in (None, "root")
         if _is_real_key(api_key):
             executor.llm_gateway.set_key(api_key)
-            if shadow_executor is not None:
-                shadow_executor.llm_gateway.set_key(api_key)
-            if dialogue_manager is not None:
-                dialogue_manager.llm.set_key(api_key)
+            if is_global_op:
+                if shadow_executor is not None and getattr(shadow_executor, "llm_gateway", None) is not None:
+                    shadow_executor.llm_gateway.set_key(api_key)
+                if dialogue_manager is not None and getattr(dialogue_manager, "llm", None) is not None:
+                    dialogue_manager.llm.set_key(api_key)
             vault["or_key"] = True
-        # PINEAL_ROUTER_LIVE tek başına kasayı açmaz; anahtar şarttır
 
-        # Export direct keys to environment for underlying SDKs
-        # [FORENSIC VAULT-INTERLOCK] Placeholder ortama YAZILMAZ (env kirliliği yok).
-        if _is_real_key(file_provider_keys.get("google-gemini")):
-            os.environ.setdefault("GEMINI_API_KEY", file_provider_keys["google-gemini"])
-        if _is_real_key(file_provider_keys.get("google-gemini-backup")):
-            os.environ.setdefault("GEMINI_BACKUP_API_KEY", file_provider_keys["google-gemini-backup"])
+        if is_global_op:
+            if _is_real_key(file_provider_keys.get("google-gemini")):
+                os.environ.setdefault("GEMINI_API_KEY", file_provider_keys["google-gemini"])
+            if _is_real_key(file_provider_keys.get("google-gemini-backup")):
+                os.environ.setdefault("GEMINI_BACKUP_API_KEY", file_provider_keys["google-gemini-backup"])
 
-        # FAZ 3: dosyadan yuklenen dogrudan-saglayici anahtarlari (yukarida
-        # parse edildi; ham dict'ler odadan dusuruldu). Yalniz oda executor
-        # gateway'ine uygulanir (/api/vault'in aksine shadow/dialogue
-        # kapsanmaz — dosya yuklemesi oda-scoped'tur).
         if file_provider_keys:
             applied = []
             for provider_id, provider_key in file_provider_keys.items():
-                # [FORENSIC VAULT-INTERLOCK] Placeholder dosyadan bile gelse
-                # havuza girmez; atlanan ID dürüstçe raporlanır (sir DEĞERİ asla).
                 if not _is_real_key(provider_key):
                     file_skipped["malformed"].append(str(provider_id))
                     continue
@@ -1412,24 +1385,21 @@ def get_room(client_id: str) -> dict:
             )
 
         tavily = vault.get("tavily_key") or os.getenv("TAVILY_API_KEY")
-        # [FIX] .env.example/SearchEngine "SERPAPI_API_KEY" kullanır; eski
-        # "SERPAPI_KEY" yalnızca geriye uyumluluk için ikincil okunur.
         serpapi = vault.get("serpapi_key") or os.getenv("SERPAPI_API_KEY") or os.getenv("SERPAPI_KEY")
         exa = vault.get("exa_key") or os.getenv("EXA_API_KEY")
-        # [FORENSIC VAULT-INTERLOCK] Placeholder arama anahtarları ne ortama
-        # yazılır ne bayrak kurar (fail-closed).
         if not _is_real_key(tavily):
             tavily = None
         if not _is_real_key(serpapi):
             serpapi = None
         if not _is_real_key(exa):
             exa = None
-        if tavily:
-            os.environ.setdefault("TAVILY_API_KEY", tavily)
-        if serpapi:
-            os.environ.setdefault("SERPAPI_API_KEY", serpapi)
-        if exa:
-            os.environ.setdefault("EXA_API_KEY", exa)
+        if is_global_op:
+            if tavily:
+                os.environ.setdefault("TAVILY_API_KEY", tavily)
+            if serpapi:
+                os.environ.setdefault("SERPAPI_API_KEY", serpapi)
+            if exa:
+                os.environ.setdefault("EXA_API_KEY", exa)
         if tavily or serpapi or exa:
             executor.search_engine.set_keys(tavily=tavily, serpapi=serpapi, exa=exa)
             vault["search_keys"] = True
@@ -2432,6 +2402,12 @@ class InitiatePayload(BaseModel):
     # Kişisel veri (profil URL'si) işlenir; beyan yoksa kapı 423.
     subject_consent: bool = False
     consent_purpose: str = Field(default="profile_investigation", max_length=256)
+    # [GENESIS G2] Normal kullanıcı duvarını aşmak için: hedef URL yerine
+    # doğrudan ham metin (yazışma, biyografi, gönderi metinleri) yapıştırma.
+    # URL boşsa ve bu alan doluysa kazıyıcı YOKTUR; hedef profili bu metinden
+    # KURULUR, 7 dalga motoru + Yaşam Kırılması bu verilerle çalışır.
+    manual_text: str = Field(default="", max_length=64_000)
+    manual_bio: str = Field(default="", max_length=8_192)
     # [037] fix: aggressiveness/evidence_th kabul ediliyordu ama HİÇBİR davranışa
     # bağlanmamıştı (ölü API sözleşmesi). Kaldırıldı; eşik ayarı gerekiyorsa
     # DecisionConfig üzerinden gerçek davranışla bağlanmalı. Eski istemcilerin
@@ -2508,13 +2484,30 @@ async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
         # scripts/run_task.py (Rust/Tauri yolu) tarafından da kullanılır. Satır
         # içi kopya, tüketici ajanlarla sözleşme ayrışmasına yol açmıştı
         # (resonance_synthesizer bio/posts bekliyordu → her görevde erken dönüş).
+        # [GENESIS G2] Ham metin yapıştırma: URL yoksa hedef profili bu metinden kur.
+        _manual_bio = (getattr(req, "manual_bio", "") or "").strip()
+        _manual_text = (getattr(req, "manual_text", "") or "").strip()
+        _manual_posts: list = []
+        if _manual_text:
+            # Her satır ayrı gönderi birimi; boş satırlar atlanır
+            _manual_posts = [ln.strip() for ln in _manual_text.splitlines() if ln.strip()]
+        if _manual_bio or _manual_posts:
+            payload_target = {
+                "bio": _manual_bio,
+                "posts": _manual_posts,
+                "post_times": [],
+                "images": [],
+                "platform": "manual_text",
+                "_source": "manual_paste",
+            }
+        else:
+            payload_target = {"bio": "", "posts": [], "post_times": [], "images": []}
+
         payload = {
             **build_user_context(user_rituals, user_playlist, user_envies),
-            # Preserve the original strings independently; subject notes are
-            # operator assertions, never inserted into collected evidence.
             "operator_context": operator.model_dump(),
             "subject_context": req.subject_context.model_dump() if req.subject_context else None,
-            "target_profile": {"bio": "", "posts": [], "post_times": [], "images": []},
+            "target_profile": payload_target,
             # Amaç kaybi fix: Aspasia goal'leri payload'da yasar; router yoksa
             # eski plani aynen kurar. Gecerlilik/uydurma filtresi router'da.
             "aspasia_goals": list(req.aspasia_goals or []),
@@ -3103,10 +3096,30 @@ class VaultPayload(BaseModel):
     allow_cross_platform_fallback: Optional[bool] = None
     retention_days: Optional[int] = Field(default=None, ge=1, le=3650)
     
+def _is_loopback_local_url(raw: str) -> bool:
+    import urllib.parse
+
+    try:
+        parsed = urllib.parse.urlsplit(raw.strip())
+    except Exception:
+        return False
+    if parsed.scheme not in {"http", "https"} or parsed.username is not None or parsed.password is not None:
+        return False
+    host = (parsed.hostname or "").strip().lower()
+    if os.getenv("PINEAL_ALLOW_REMOTE_LOCAL_LLM", "").strip().lower() in {"1", "true", "yes"}:
+        return bool(host)
+    return host in {"127.0.0.1", "localhost", "::1"}
+
+
 @app.post("/api/vault")
 async def api_vault(req: VaultPayload):
-    # [FORENSIC VAULT-INTERLOCK] Placeholder fail-closed: ret HER ŞEYDEN ÖNCE
+    # [FORENSIC VAULT-INTERLOCK] Placeholder ve SSRF retleri HER ŞEYDEN ÖNCE
     # yapılır, böylece reddedilen istek HİÇBİR bayrak kuramaz (kısmi mutasyon yok).
+    if req.local_url and not _is_loopback_local_url(req.local_url):
+        return JSONResponse(
+            {"error": {"code": "LOCAL_URL_NOT_LOOPBACK", "message": "KASA REDDETTİ: local_url yalnız loopback (127.0.0.1 / localhost / ::1) olabilir."}},
+            status_code=400,
+        )
     if req.api_key and not _is_real_key(req.api_key):
         return JSONResponse(
             {"error": {"code": "PLACEHOLDER_KEY", "message": "KASA REDDETTİ: API anahtarı placeholder (ör. sk-or-v1-YOUR...); gerçek anahtar girin."}},
@@ -3123,6 +3136,7 @@ async def api_vault(req: VaultPayload):
             {"error": {"code": "PLACEHOLDER_KEY", "message": "KASA REDDETTİ: Instagram oturum çerezi placeholder (boş/örnek); gerçek sessionid girin."}},
             status_code=400,
         )
+    is_global_op = _get_principal() in (None, "root")
     vault = get_vault(req.client_id)
     executor = get_executor(req.client_id)
     credential_submitted = bool(req.x_cookie or req.api_key or ig_session)
@@ -3134,29 +3148,27 @@ async def api_vault(req: VaultPayload):
         broadcast_log(req.client_id, "INFO", "KASA: Instagram oturum çerezi (sessionid) belleğe mühürlendi.")
     if req.api_key:
         executor.llm_gateway.set_key(req.api_key, unlock_live=True)
-        if shadow_executor is not None:
-            shadow_executor.llm_gateway.set_key(req.api_key, unlock_live=True)
-        if dialogue_manager is not None:
-            dialogue_manager.llm.set_key(req.api_key, unlock_live=True)
-        if aspasia_chief is not None and getattr(aspasia_chief, "llm", None) is not None:
-            aspasia_chief.llm.set_key(req.api_key, unlock_live=True)
+        if is_global_op:
+            if shadow_executor is not None:
+                shadow_executor.llm_gateway.set_key(req.api_key, unlock_live=True)
+            if dialogue_manager is not None:
+                dialogue_manager.llm.set_key(req.api_key, unlock_live=True)
+            if aspasia_chief is not None and getattr(aspasia_chief, "llm", None) is not None:
+                aspasia_chief.llm.set_key(req.api_key, unlock_live=True)
         vault["or_key"] = True
         broadcast_log(req.client_id, "INFO", "KASA: API Anahtarı girildi. Ağ geçidi aktif — canlı LLM kilidi açıldı.")
-        
-    # FAZ 3: dogrudan-saglayici anahtarlari (oda gateway bellegi; degerler
-    # loglanmaz, yalniz uygulanan saglayici ID'leri isaretlenir).
+
     if req.provider_keys:
         applied = []
         gateways = [executor.llm_gateway]
-        if shadow_executor is not None:
-            gateways.append(shadow_executor.llm_gateway)
-        if dialogue_manager is not None:
-            gateways.append(dialogue_manager.llm)
-        if aspasia_chief is not None and getattr(aspasia_chief, "llm", None) is not None:
-            gateways.append(aspasia_chief.llm)
+        if is_global_op:
+            if shadow_executor is not None:
+                gateways.append(shadow_executor.llm_gateway)
+            if dialogue_manager is not None:
+                gateways.append(dialogue_manager.llm)
+            if aspasia_chief is not None and getattr(aspasia_chief, "llm", None) is not None:
+                gateways.append(aspasia_chief.llm)
         for provider_id, provider_key in req.provider_keys.items():
-            # [FORENSIC VAULT-INTERLOCK] Placeholder havuza girmez; atlanan
-            # ID dürüstçe raporlanır (değer asla loglanmaz).
             if not _is_real_key(provider_key):
                 broadcast_log(req.client_id, "WARNING", f"KASA: placeholder saglayici anahtari reddedildi: {provider_id}")
                 continue
@@ -3182,7 +3194,7 @@ async def api_vault(req: VaultPayload):
             model_name=req.local_model or None,
             active=active,
         )
-        if aspasia_chief is not None and getattr(aspasia_chief, "llm", None) is not None:
+        if is_global_op and aspasia_chief is not None and getattr(aspasia_chief, "llm", None) is not None:
             aspasia_chief.llm.set_local_config(
                 base_url=req.local_url or None,
                 model_name=req.local_model or None,
@@ -3193,8 +3205,6 @@ async def api_vault(req: VaultPayload):
         broadcast_log(req.client_id, "INFO", f"KASA: Yerel Kısıtlamasız LLM Yapılandırıldı ({req.local_model or 'Ollama/LM Studio'}).")
 
     if req.tavily_key or req.serpapi_key or req.exa_key:
-        # [FORENSIC VAULT-INTERLOCK] Yalnızca GERÇEK arama anahtarları
-        # uygulanır ve bayrak kurar; placeholder sessizce bayrak kuramaz.
         real_search = {
             name: val for name, val in (
                 ("tavily", req.tavily_key),
@@ -3216,16 +3226,12 @@ async def api_vault(req: VaultPayload):
                 serpapi=real_search.get("serpapi"),
                 exa=real_search.get("exa"),
             )
-        # Kasa durumu değişti: omurga politikası da yenilenir (tek kaynak).
         try:
             executor.search_engine.set_policy(
                 {"vault_locked": not _check_vault_interlock(req.client_id)}
             )
         except Exception:
-            logger.error(
-                "ARAMA MOTORU POLİTİKASI AKTARILAMADI (/api/vault) — dar taraf: "
-                "kasa KİLİTLİ",
-            )
+            logger.error("ARAMA MOTORU POLİTİKASI AKTARILAMADI (/api/vault) — dar taraf: kasa KİLİTLİ")
             get_room(req.client_id)["vault_manually_locked"] = True
             return JSONResponse({"error": {"code": "VAULT_POLICY_FAILED", "message": "Kasa politikası uygulanamadı; kasa kilitli."}}, status_code=503)
         if real_search:
@@ -3251,13 +3257,13 @@ async def api_vault(req: VaultPayload):
 
     if req.retention_days is not None:
         vault["retention_days"] = int(req.retention_days)
-        os.environ["PINEAL_RETENTION_DAYS"] = str(int(req.retention_days))
+        if is_global_op:
+            os.environ["PINEAL_RETENTION_DAYS"] = str(int(req.retention_days))
         try:
             executor.memory.purge_expired(float(req.retention_days))
         except Exception:
             logger.debug("Saklama süresi temizliği atlandı", exc_info=True)
 
-    # Only newly submitted key material may reopen a manually locked room.
     if credential_submitted and _room_vault_unlocked(vault):
         get_room(req.client_id)["vault_manually_locked"] = False
     return {"status": "secured"}
@@ -3425,7 +3431,9 @@ async def api_agents_status():
 
 @app.post("/api/agents/status/{agent_id}")
 async def api_update_agent_status(agent_id: str, status: str, metadata: Optional[dict] = None):
-    """Ajan durumunu guncelle - Docker Compose servisleri buraya POST eder"""
+    """Ajan durumunu guncelle - yalniz kok (root) ya da dahili tek-operator kabul edilir."""
+    if _get_principal() not in (None, "root"):
+        raise RoomForbiddenError("agents_status")
     if not HAS_AGENT_RACK or not get_tracker:
         return {"status": "fallback", "agent_id": agent_id}
     try:
@@ -3640,24 +3648,28 @@ from backend.routes.hook_studio import register_hook_studio_routes
 from backend.routes.lilith import register_lilith_routes
 from backend.routes.brain_hub import register_brain_hub_routes
 
-register_mobile_coach_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=lambda: getattr(aspasia_chief, "llm", None))
-register_hook_studio_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=lambda: getattr(aspasia_chief, "llm", None), get_executor=get_executor, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
-register_lilith_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=lambda: getattr(aspasia_chief, "llm", None), get_executor=get_executor, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
-register_brain_hub_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, get_room=get_room, get_executor=get_executor, gateway_provider=lambda: getattr(aspasia_chief, "llm", None), aspasia_provider=lambda: aspasia_chief, check_vault_interlock=_check_vault_interlock, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
+def _room_gateway(client_id: Optional[str] = None):
+    if _get_principal() not in (None, "root") and client_id:
+        return get_executor(client_id).llm_gateway
+    return getattr(aspasia_chief, "llm", None)
+
+register_mobile_coach_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=_room_gateway, require_minor_clearance=lambda client_id, subject="": _require_minor_clearance(client_id, subject=subject), require_vault_open=lambda client_id: _require_vault_open(client_id))
+register_hook_studio_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=_room_gateway, get_executor=get_executor, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
+register_lilith_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=_room_gateway, get_executor=get_executor, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
+register_brain_hub_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, get_room=get_room, get_executor=get_executor, gateway_provider=_room_gateway, aspasia_provider=lambda: aspasia_chief, check_vault_interlock=_check_vault_interlock, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
 
 app.include_router(
     build_speech_router(
         rate_limit=rate_limit,
-        check_vault_interlock=_check_vault_interlock,
+        check_vault_interlock=lambda client_id="default": _check_vault_interlock(client_id),
         broadcast_speech=broadcast_speech,
         broadcast_log=broadcast_log,
         speech_finished=_speech_finished,
+        rate_identity=_rate_identity,
+        require_room_seal=lambda client_id: _require_room_seal(client_id),
     )
 )
 
-# [API-BÖLME 3 · 2026-10-16] `/api/telemetry` ucu ayrı modüle taşındı; kayıt
-# burada yapılır çünkü bağımlılıklar (`_check_vault_interlock` vb.) yukarıda
-# tanımlanır. Yol ve gövde değişmedi.
 api_telemetry = build_telemetry_endpoint(
     TelemetryDeps(
         get_room=get_room,
@@ -3673,22 +3685,6 @@ api_telemetry = build_telemetry_endpoint(
 )
 app.get("/api/telemetry")(api_telemetry)
 
-
-# ─── KASA MANDALI (Tüzük Md.4) — dış dünyaya açılan HER kapının tek kilidi ───
-#
-# Kural: kasa kilitliyse sistemde TEK BİR dış ağ veya tarayıcı hareketi
-# olamaz. Eskiden bu kural yalnızca `/api/initiate` içinde, elle yazılmış bir
-# `if` bloğu olarak yaşıyordu; tarayıcı uçları (`/api/browser/*`), deneysel
-# OSINT uçları (maigret/holehe/crawl4ai/socid) ve scraper yetkilendirmesi
-# kasanın kilidine HİÇ BAKMIYORDU. Yani "VAULT KİLİTLİ - dış dünya erişimi
-# yok" mesajı ekranda dururken arkada tarayıcı açılabiliyor, profil
-# taranabiliyor ve public-web araması çıkıyordu. Bu bir kilitti değil,
-# dekorasyondu.
-#
-# Şimdi: tek yardımcı (`_require_vault_open`), tek envanter
-# (`VAULT_EGRESS_ROUTES`) ve route tablosuna karşı koşan bir makine denetimi
-# (tests/unit/test_vault_egress_lock.py). Yeni bir dış-çıkış ucu eklenip
-# buraya yazılmamak mümkün değil — test kırmızı yanar.
 
 VAULT_LOCKED_MESSAGE = (
     "VAULT KİLİTLİ: Operatör anahtarı çevrilmeden dış dünyaya hiçbir istek "
@@ -3711,25 +3707,17 @@ VAULT_EGRESS_ROUTES: frozenset = frozenset({
     "/api/experimental/holehe/scan",
     "/api/experimental/crawl/fetch",
     "/api/experimental/socid/extract",
-    # Keyfi kod icrası = keyfi ağ erişimi (üstelik LLM anahtarı da verilir).
-    # ENABLE_INTERPRETER kapalıyken zaten 403; kasa kilitliyken 423.
     "/api/experimental/interpreter/execute",
     "/api/scraper/authorize-alternative",
     "/api/experimental/shadow/analyze",
+    "/api/experimental/shadow/generate",
+    "/api/experimental/chat/respond",
 })
 
 #: Bilinçli muafiyetler — denetimde GÖRÜNÜR olsun diye isim isim yazıldı.
-#: Muafiyet gerekçesi olmayan bir uç buraya EKLENEMEZ (test reddeder).
 VAULT_EGRESS_EXEMPT_ROUTES: frozenset = frozenset({
-    # Dış hareket DEĞİL: açık kanalı KAPATIR. Reddedilirse arkada canlı
-    # Chromium süreci sızar (zombi) — yani muafiyet kilidi güçlendirir.
     "/api/browser/close",
-    # Salt-okunur envanter raporu: tarayıcı başlatmaz, binary indirme
-    # TETİKLEMEZ (kendi docstring'i de bunu beyan eder).
     "/api/experimental/stealth",
-    # Yerel hesaplama / LLM yönlendirme; dış OSINT veya tarayıcı yok.
-    "/api/experimental/shadow/generate",
-    "/api/experimental/chat/respond",
 })
 
 
@@ -4024,8 +4012,8 @@ async def api_minor_case_register(req: MinorCasePayload):
     if case is None:
         case = MinorCaseContext(subject_is_minor=bool(req.subject_is_minor))
     decision = MinorGate().evaluate(case)
-    # Geçersiz vaka tipi kilit KAPAMAZ: reddedilen beyan odaya yazılmaz.
-    persisted = decision.reason_code != "case_type_not_allowed"
+    # [GENESIS G0.2] Fail-closed: subject_is_minor=True olan her beyan odayı KİLİTLER.
+    persisted = bool(case.subject_is_minor)
     if persisted:
         app.state.minor_cases[req.client_id] = case
     _minor_ledger_record(case, decision, client_id=req.client_id)
@@ -4354,20 +4342,23 @@ async def socid_extract(payload: SocidExtractPayload):
     return record.model_dump()
 
 
+def _implicit_operator_room(declared_room: Optional[str]) -> str:
+    room = declared_room if isinstance(declared_room, str) and declared_room else "default"
+    principal = _get_principal()
+    if room == "default" and principal not in (None, "root"):
+        return f"default--{principal}"
+    return room
+
+
 @app.post("/api/experimental/shadow/analyze")
 async def shadow_analyze(profile: dict):
     """Dark Triad analizi"""
-    # [ÇOCUK KİLİDİ] Bu uç bir HEDEF PROFİLİ işler ama gövdesinde oda adı
-    # taşımaz: any-mod (beyan edilmiş çözülmemiş vaka varsa ret).
     if (blocked := _require_minor_clearance(None)) is not None:
         return blocked
     declared_room = profile.get("client_id") if isinstance(profile, dict) else None
-    room_id = declared_room if isinstance(declared_room, str) and declared_room else "default"
-    if (locked := _require_vault_open(room_id)) is not None:
+    if (locked := _require_vault_open(_implicit_operator_room(declared_room))) is not None:
         return locked
     if shadow_executor is None:
-        # [E5] "Modül yüklü değil" 200 dönmez: çalışmayan bir çağrı başarılı
-        # görünmesin (Md.1).
         return _module_unavailable_response(None, "shadow_protocol")
     from agent_core.psychology.dark_triad import DarkTriadAnalyzer
     analyzer = DarkTriadAnalyzer()
@@ -4377,20 +4368,20 @@ async def shadow_analyze(profile: dict):
 @app.post("/api/experimental/shadow/generate")
 async def shadow_generate(task: dict):
     """Shadow mesaj üretimi"""
-    # [ÇOCUK KİLİDİ] Görev gövdesi oda adı taşıyorsa O oda, yoksa any-mod.
     declared_room = task.get("client_id") if isinstance(task, dict) else None
     if (blocked := _require_minor_clearance(
         declared_room if isinstance(declared_room, str) and declared_room else None
     )) is not None:
         return blocked
+    if (locked := _require_vault_open(_implicit_operator_room(declared_room))) is not None:
+        return locked
     if shadow_executor is None:
         return _module_unavailable_response(declared_room, "shadow_protocol")
     result = await shadow_executor.execute(task)
     return result.model_dump()
 
 class ChatPayload(BaseModel):
-    # [AUDIT R3] DialogueManager ayrıca profil JSON boyutunu ve mesaj geçmişini
-    # sınırlar; geniş geçmiş/serbest metinle oturum başına sınırsız bellek yoktur.
+    client_id: str = Field(default="default", max_length=_MAX_CLIENT_ID_LENGTH)
     task_id: str = Field(min_length=1, max_length=_MAX_TASK_ID_LENGTH)
     target_profile: dict
     user_profile: dict
@@ -4399,11 +4390,13 @@ class ChatPayload(BaseModel):
 @app.post("/api/experimental/chat/respond")
 async def chat_respond(payload: ChatPayload, request: Request):
     """Hedefin mesajına otonom karşı hamle üretir"""
-    # [ÇOCUK KİLİDİ] Hedefe DÖNÜK mesaj üretimi; oda adı yok → any-mod.
-    if (blocked := _require_minor_clearance(None)) is not None:
+    if (blocked := _require_minor_clearance(
+        payload.client_id if payload.client_id != "default" else None
+    )) is not None:
         return blocked
+    if (locked := _require_vault_open(_implicit_operator_room(payload.client_id))) is not None:
+        return locked
     if dialogue_manager is None:
-        # [E5] Çalışmayan çağrı 200 dönmez (Md.1).
         return _module_unavailable_response(payload.task_id, "dialogue_manager")
 
     try:
@@ -4455,7 +4448,7 @@ async def chat_respond(payload: ChatPayload, request: Request):
                 "reason": type(e).__name__,
                 "task_id": payload.task_id,
             },
-            status_code=200,
+            status_code=502,
         )
 
 class AspasiaChatPayload(BaseModel):
@@ -5289,7 +5282,11 @@ async def api_task_memory(
             status_code=400,
         )
 
-    room = get_room(client_id)
+    room = get_room(_implicit_operator_room(client_id))
+    from backend.security.task_access import guard_task as _guard_task
+
+    if not _guard_task(room, task_id, None):
+        raise TaskForbiddenError(task_id)
     executor = room.get("executor")
     if executor is None:
         return JSONResponse(
@@ -5363,23 +5360,19 @@ async def api_jury_status():
 
 
 @app.post("/api/jury/vote")
-async def api_jury_vote(req: JuryVotePayload):
-    """[FAZ D · D2] Aynı kanıt yerel jüriye sorulur: kural açıkça döner.
-
-    Konsensüs yoksa sonuç 'karar üretilmedi' olur (``consensus: false`` +
-    ``rule``); koltuk dökümü gizlenmez. Uzak uç yoktur: veri makineden çıkmaz.
-    """
+async def api_jury_vote(req: JuryVotePayload, request: Request):
+    """[FAZ D · D2] Aynı kanıt yerel jüriye sorulur: kural açıkça döner."""
     from agent_core.capabilities.base import CapabilityContext
     from agent_core.capabilities.policy import PolicyState
     from agent_core.capabilities.registry import bootstrap
     from agent_core.capabilities.runner import CapabilityRunner
     from agent_core.services import local_jury
 
-    if not rate_limit(f"jury:{req.client_id}", "jury"):
-        return JSONResponse(
-            {"error": {"code": "RATE_LIMITED", "message": "Çok fazla jüri isteği"}},
-            status_code=429,
-        )
+    _require_room_seal(req.client_id)
+    if (blocked := _require_minor_clearance(req.client_id, subject=req.claim)) is not None:
+        return blocked
+    if not rate_limit(f"jury:{_rate_identity(request)}", "jury"):
+        return JSONResponse({"error": {"code": "RATE_LIMITED", "message": "Çok fazla jüri isteği"}}, status_code=429)
 
     runner = CapabilityRunner(registry=bootstrap())
     state = PolicyState(
@@ -5488,23 +5481,19 @@ async def api_media_status():
 
 
 @app.post("/api/media/analyze")
-async def api_media_analyze(req: MediaAnalyzePayload):
-    """[FAZ D · D3] Medyayı omurgadan işler: indir · kare kare ölç · yazıya dök · eşleştir.
-
-    Her mod aynı mandaldan geçer (kasa + kapı). Ölçülmeyen şey iddia edilmez;
-    araç yoksa sebep makine-okunurdur.
-    """
+async def api_media_analyze(req: MediaAnalyzePayload, request: Request):
+    """[FAZ D · D3] Medyayı omurgadan işler: indir · kare kare ölç · yazıya dök · eşleştir."""
     from agent_core.capabilities.base import CapabilityContext
     from agent_core.capabilities.policy import PolicyState
     from agent_core.capabilities.registry import bootstrap
     from agent_core.capabilities.runner import CapabilityRunner
     from agent_core.services import media_forensics
 
-    if not rate_limit(f"media:{req.client_id}", "media"):
-        return JSONResponse(
-            {"error": {"code": "RATE_LIMITED", "message": "Çok fazla medya isteği"}},
-            status_code=429,
-        )
+    _require_room_seal(req.client_id)
+    if (blocked := _require_minor_clearance(req.client_id, subject=req.source)) is not None:
+        return blocked
+    if not rate_limit(f"media:{_rate_identity(request)}", "media"):
+        return JSONResponse({"error": {"code": "RATE_LIMITED", "message": "Çok fazla medya isteği"}}, status_code=429)
 
     wanted = [str(m).strip().lower() for m in (req.modes or [])]
     unknown = [m for m in wanted if m not in _MEDIA_MODES]
@@ -5663,6 +5652,7 @@ register_language_routes(
     check_vault_interlock=_check_vault_interlock,
     broadcast_log=broadcast_log,
     flag_env=_flag_env,
+    rate_identity=_rate_identity,
 )
 
 register_company_routes(
@@ -5672,8 +5662,9 @@ register_company_routes(
     broadcast_log=broadcast_log,
     flag_env=_flag_env,
     require_vault_open=_require_vault_open,
+    require_minor_clearance=lambda cid, subject="": _require_minor_clearance(cid, subject=subject),
+    rate_identity=_rate_identity,
 )
-
 
 
 @app.post("/api/tasks/{task_id}/cancel")
@@ -5702,6 +5693,8 @@ register_report_routes(
     broadcast_log=broadcast_log,
     flag_env=_flag_env,
     require_vault_open=_require_vault_open,
+    require_minor_clearance=lambda cid, subject="": _require_minor_clearance(cid, subject=subject),
+    rate_identity=_rate_identity,
 )
 
 register_preflight_routes(

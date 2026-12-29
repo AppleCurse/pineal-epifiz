@@ -117,7 +117,8 @@ class _FileServer:
 class TestFetch:
     @pytest.mark.asyncio
     async def test_local_path_is_sealed(self, tmp_path):
-        image = _make_image(tmp_path / "foto.png")
+        (tmp_path / "media").mkdir(parents=True, exist_ok=True)
+        image = _make_image(tmp_path / "media" / "foto.png")
         fetched = await mf.fetch_media(str(image))
         assert fetched.available is True
         assert fetched.kind == "image"
@@ -126,7 +127,7 @@ class TestFetch:
     @pytest.mark.asyncio
     async def test_missing_inputs_are_honest(self, tmp_path):
         assert (await mf.fetch_media("")).reason == "empty_source"
-        assert (await mf.fetch_media(str(tmp_path / "yok.png"))).reason == "not_found"
+        assert (await mf.fetch_media(str(tmp_path / "media" / "yok.png"))).reason == "not_found"
 
     @pytest.mark.asyncio
     async def test_private_host_is_rejected(self):
@@ -296,7 +297,9 @@ class TestTranscriptCapability:
     async def test_run_seals_engine_output_as_unverified_evidence(self, tmp_path, monkeypatch):
         from agent_core.capabilities.base import CapabilityContext
 
-        media = tmp_path / "ses.wav"
+        mdir = mf.media_dir()
+        mdir.mkdir(parents=True, exist_ok=True)
+        media = mdir / "ses.wav"
         media.write_bytes(b"RIFF")
         script = self._fake_whisper(
             tmp_path,
@@ -312,7 +315,7 @@ class TestTranscriptCapability:
         assert result.available is True and len(result.items) == 1
         item = result.items[0]
         assert "transkript" in item.content
-        assert item.provenance_refs == [str(media)]
+        assert item.provenance_refs == [str(media.resolve())]
         # Motor çıktısı DOĞRULANMIŞ gerçek gibi sunulmaz.
         assert item.scope["claim"] == "engine_transcript_not_verified"
         assert len(result.notes["media_sha256"]) == 64
@@ -323,7 +326,9 @@ class TestTranscriptCapability:
     async def test_empty_engine_output_yields_no_evidence(self, tmp_path, monkeypatch):
         from agent_core.capabilities.base import CapabilityContext
 
-        media = tmp_path / "ses.wav"
+        mdir = mf.media_dir()
+        mdir.mkdir(parents=True, exist_ok=True)
+        media = mdir / "ses.wav"
         media.write_bytes(b"RIFF")
         monkeypatch.setenv("PINEAL_TRANSCRIBE_CMD", str(self._fake_whisper(tmp_path, "#!/bin/sh\nexit 0\n")))
 
@@ -332,6 +337,19 @@ class TestTranscriptCapability:
         assert result.available is False
         assert result.unavailable_reason == "empty_transcript"
         assert result.items == ()
+
+    @pytest.mark.asyncio
+    async def test_outside_media_dir_is_forbidden(self, tmp_path):
+        from agent_core.capabilities.base import CapabilityContext
+
+        outside = tmp_path / "outside.wav"
+        outside.write_bytes(b"RIFF")
+        result = await self._cap().run(CapabilityContext(params={"path": str(outside)}))
+        assert result.available is False
+        assert result.unavailable_reason == "local_path_forbidden"
+        etc_result = await mf.fetch_media("/etc/passwd")
+        assert etc_result.available is False
+        assert etc_result.reason == "local_path_forbidden"
 
 
 class TestSimilarity:

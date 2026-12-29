@@ -41,6 +41,8 @@ class PreflightPayload(BaseModel):
     client_id: str = Field(default="default", max_length=128)
     url: str = Field(default="", max_length=2048)
     scraper_type: str = Field(default="cross", max_length=32)
+    # [GENESIS G2] Ham metin modu: URL boşsa manual_text doluysa elverişli
+    manual_text: str = Field(default="", max_length=64_000)
 
 
 def _single_source_flag_env(name: str) -> bool:
@@ -137,11 +139,13 @@ def register_preflight_routes(
             },
         ]
 
-        eligible = bool(raw_url) and scraper != "unsupported_web" and vault_unlocked
+        # [GENESIS G2] Ham metin modunda URL gerekmez: manual_text doluysa elverişli
+        _manual_present = bool((req.manual_text or "").strip())
+        eligible = (bool(raw_url) or _manual_present) and (scraper != "unsupported_web" or _manual_present) and (vault_unlocked or _manual_present)
         return {
             "eligible": eligible,
             "url": raw_url,
-            "platform": classified.get("platform", "unknown"),
+            "platform": "manual_text" if _manual_present else classified.get("platform", "unknown"),
             "scraper_type": scraper,
             "sensor_id": classified.get("sensor_id"),
             "cross_platform_enabled": cross_enabled,

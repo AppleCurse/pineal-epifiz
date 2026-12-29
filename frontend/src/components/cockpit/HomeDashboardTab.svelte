@@ -34,6 +34,14 @@
   export let phoneProbeResult: any = null;
 
   export let launchNotice: { tone: 'err' | 'warn' | 'ok'; text: string } | null = null;
+
+  // [GENESIS G2] Ham metin yapıştırma modu — URL yoksa doğrudan analiz
+  export let manualMode: boolean = false;
+  export let manualText: string = '';
+  export let manualBio: string = '';
+  export let setManualMode: (on: boolean) => void = () => {};
+  export let launchManualAnalysis: () => void = () => {};
+  export let isManualProcessing: boolean = false;
   export let platformWarning: string | null = null;
   export let legalNotice: any = null;
 
@@ -469,91 +477,53 @@
 </script>
 
 <div class="home-wrap">
-  <!-- 1. BAŞLANGIÇ REHBERİ (İlk defa kullanan biri için 3 adımlı rehber) -->
-  <section class="card guide-card" aria-label="Başlangıç rehberi">
-    <div class="guide-head">
-      <div class="guide-title-row">
-        <span class="pill pill-ok"><Icon name="help" size={0.85} /> Hızlı Başlangıç (Adım {guideStep}/3)</span>
-        <span class="guide-sub">İlk kez kullanıyorsanız tek tek bu 3 adımı izleyin:</span>
-      </div>
-      <div class="guide-head-actions">
-        <div class="guide-step-dots" role="tablist" aria-label="Rehber adımları">
-          {#each [1, 2, 3] as s}
-            <button
-              type="button"
-              class="step-dot-btn"
-              class:active={guideOpen && guideStep === s}
-              on:click={() => {
-                guideOpen = true;
-                guideStep = s === 1 ? 1 : s === 2 ? 2 : 3;
-              }}
-              aria-label="Adım {s}"
-            >
-              {s}
-            </button>
-          {/each}
+  <!-- 1. KARŞILAMA: Bu site ne işe yarar? (ilk açılışta, kapanana kadar) -->
+  <section class="card guide-card" aria-label="Karşılama">
+    {#if guideOpen}
+      <div class="welcome-hero">
+        <div class="welcome-crest">
+          <Icon name="diamond" size={2.2} />
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" on:click={toggleGuide}>
-          {guideOpen ? 'Rehberi Gizle' : 'Rehberi Göster'}
+        <h2 class="welcome-title">Pineal Epifiz</h2>
+        <p class="welcome-sub">Bir sosyal hesabın görünmeyen katmanlarını ölçen analiz masası.</p>
+        <div class="welcome-body">
+          <p>
+            Burada incelemek istediğiniz kişiyi (profil linki, kullanıcı adı veya telefon)
+            ya da elinizdeki ham metni (gönderi, biyografi, yazışma) girersiniz.
+            Sistem bu veriyi <strong>7 dalga motoru</strong> ile tarar:
+          </p>
+          <ul class="welcome-bullets">
+            <li><strong>Frekans</strong> — ne sıklıkta, hangi saatlerde paylaşır</li>
+            <li><strong>Sismik</strong> — ani sessizlik, patlama, üslup kırılması</li>
+            <li><strong>Boşluk</strong> — hiç açılmayan konular, eksik alanlar</li>
+            <li><strong>Katman</strong> — geçmişte kalmış temalar, kimlik kayması</li>
+            <li><strong>Çekim</strong> — en çok nereye odaklanır (çekirdek tema)</li>
+            <li><strong>Nabız</strong> — ritim imzası, geceleri ne yapar</li>
+            <li><strong>Sentez</strong> — hepsinin tek cümlelik özeti + yaklaşım önerisi</li>
+          </ul>
+          <p>
+            Sonuçlar <strong>Yaşam Kırılması</strong> filtresinden geçer: hedefte son haftalarda
+            büyük bir değişim (iş, ilişki, konum) olmuş mu? Ayrıca <strong>Aspasia</strong>
+            tüm sonuçları sizin için sade dille özetler, sorularınızı yanıtlar.
+          </p>
+          <p class="welcome-note">
+            İnceleme yalnızca <em>18 yaşını doldurmuş</em> ve <em>açık rıza</em> beyanıyla başlar.
+            {#if $vaultLocked}
+              Kasa şu an <strong>kilitli</strong>:
+              <button type="button" class="inline-link" on:click={openSettingsModal}>anahtar ekleyin</button>.
+            {:else}
+              Kasa açık — analiz hazır.
+            {/if}
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary welcome-dismiss" on:click={dismissGuide}>
+          Anladım, Hedefi Gir
         </button>
       </div>
-    </div>
-
-    {#if guideOpen}
-      <div class="guide-stage">
-        {#if guideStep === 1}
-          <div class="guide-step">
-            <span class="step-num">1</span>
-            <div>
-              <strong>Anahtarı ve Kasayı Açın</strong>
-              <p>
-                Sağ üstteki <button type="button" class="inline-link" on:click={openSettingsModal}>Ayarlar</button>
-                düğmesinden yapay zekâ anahtarınızı kaydedin. Şu an kasa:
-                <strong>{$vaultLocked ? 'Kilitli' : 'Açık'}</strong>. (Anahtar olmadan da yerel ücretsiz araçları kullanabilirsiniz.)
-              </p>
-            </div>
-          </div>
-        {:else if guideStep === 2}
-          <div class="guide-step">
-            <span class="step-num">2</span>
-            <div>
-              <strong>Hedefi Yazıp Onay Verin</strong>
-              <p>Aşağıdaki kutuya incelemek istediğiniz profil adresini, kullanıcı adını veya telefonu yazın; 18+ ve KVKK kutusunu işaretleyin.</p>
-            </div>
-          </div>
-        {:else}
-          <div class="guide-step">
-            <span class="step-num">3</span>
-            <div>
-              <strong>Analizi Başlatın ve Odaları Gezin</strong>
-              <p><strong>ANALİZİ BAŞLAT</strong>'a basın. Sonuçlar sağdaki 7 kategoriye canlı akar; soldaki numaralı menüden sohbet, çapraz tarama ve diğer araçları açabilirsiniz.</p>
-            </div>
-          </div>
-        {/if}
-
-        <div class="guide-nav">
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm"
-            disabled={guideStep === 1}
-            on:click={() => { guideStep = guideStep === 3 ? 2 : 1; }}
-          >
-            Önceki
-          </button>
-          {#if guideStep < 3}
-            <button
-              type="button"
-              class="btn btn-primary btn-sm"
-              on:click={() => { guideStep = guideStep === 1 ? 2 : 3; }}
-            >
-              Sonraki
-            </button>
-          {:else}
-            <button type="button" class="btn btn-primary btn-sm" on:click={dismissGuide}>
-              Anladım, Gizle
-            </button>
-          {/if}
-        </div>
+    {:else}
+      <div class="guide-collapsed" on:click={() => guideOpen = true} role="button" tabindex="0">
+        <Icon name="help" size={0.9} />
+        <span>Bu site ne işe yarar? · detayları aç</span>
       </div>
     {/if}
 
@@ -565,6 +535,21 @@
       </div>
     {/if}
   </section>
+
+  <style>
+    .welcome-hero { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+    .welcome-crest { display: flex; justify-content: center; color: var(--accent, #10b981); }
+    .welcome-title { font-family: var(--font-serif, 'Cormorant Garamond', serif); font-size: 1.6rem; text-align: center; margin: 0; }
+    .welcome-sub { text-align: center; color: var(--text-dim, #9ca3af); font-size: 0.9rem; margin: 0; }
+    .welcome-body { font-size: 0.92rem; line-height: 1.55; }
+    .welcome-body p { margin: 6px 0; }
+    .welcome-bullets { list-style: none; padding: 0; margin: 8px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+    .welcome-bullets li { padding-left: 0; }
+    .welcome-note { font-size: 0.82rem; color: var(--text-dim, #9ca3af); border-top: 1px solid var(--border, rgba(255,255,255,.06)); padding-top: 8px; margin-top: 12px; }
+    .welcome-dismiss { align-self: center; margin-top: 4px; }
+    .guide-collapsed { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; color: var(--text-dim, #9ca3af); font-size: 0.85rem; }
+    .guide-collapsed:hover { color: var(--accent, #10b981); }
+  </style>
 
   <!-- 2. ANA HEDEF ANALİZ KARTI -->
   <section class="card hero-card">
@@ -601,25 +586,89 @@
       {/if}
     </div>
 
-    <div class="target-input-row">
-      <div class="target-input-box">
-        <span class="input-prefix"><Icon name="target" size={1.05} /></span>
-        <input
-          type="text"
-          class="target-main-input"
-          bind:value={targetUrl}
-          placeholder="Hedef Profil URL, @kullanıcı veya Telefon (05XX XXX XX XX)..."
-          disabled={$isProcessing || isProbingPhone}
-          on:input={() => { isAdultDeclared = false; phoneConsentGiven = false; }}
-          on:keydown={(e) => {
-            if (e.key === 'Enter') {
-              if (isPhoneInput(targetUrl)) probePhoneAction();
-              else launchAnalysis();
+    <!-- [GENESIS G2] Yazılı Analiz modu: URL yoksa ham metni doğrudan yapıştır -->
+    <div class="mode-toggle-row" data-testid="manual-mode-toggle">
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        class:active={!manualMode}
+        on:click={() => setManualMode(false)}
+      >
+        <Icon name="target" size={0.85} />
+        <span>Profil / Telefon</span>
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        class:active={manualMode}
+        on:click={() => setManualMode(true)}
+        data-testid="manual-text-mode-btn"
+      >
+        <Icon name="file" size={0.85} />
+        <span>Yazılı Analiz (Metni Yapıştır)</span>
+      </button>
+    </div>
+
+    {#if manualMode}
+      <div class="manual-paste-panel" data-testid="manual-paste-panel">
+        <label class="field-label">
+          <span>Biyografi (isteğe bağlı)</span>
+          <input
+            type="text"
+            class="field-input"
+            bind:value={manualBio}
+            placeholder="Hedefin Instagram/X biyografisini buraya yapıştırın..."
+          />
+        </label>
+        <label class="field-label">
+          <span>Gönderiler / Yazışmalar (satır başına bir gönderi)</span>
+          <textarea
+            class="field-textarea"
+            rows="6"
+            bind:value={manualText}
+            placeholder="Buraya gönderi metinlerini veya yazışmaları yapıştırın — her satır bir gönderi olarak alınır."
+          ></textarea>
+        </label>
+        <p class="manual-hint">
+          Bu modda URL, cookie veya API anahtarı gerekmez. 7 dalga motoru
+          ve Yaşam Kırılması doğrudan bu metinlerden çalışır.
+        </p>
+      </div>
+    {:else}
+      <div class="target-input-row">
+        <div class="target-input-box">
+          <span class="input-prefix"><Icon name="target" size={1.05} /></span>
+          <input
+            type="text"
+            class="target-main-input"
+            bind:value={targetUrl}
+            placeholder="Hedef Profil URL, @kullanıcı veya Telefon (05XX XXX XX XX)..."
+            disabled={$isProcessing || isProbingPhone}
+            on:input={() => { 
+            isAdultDeclared = false; phoneConsentGiven = false;
+            // [GENESIS G2] Otomatik algılama: link veya @kullanıcı adı OLMAYAN her metin
+            // (kısa biyografi dahil, tek satır bile olsa) ham metin kabul edilir.
+            const val = targetUrl.trim();
+            const hasLink = /https?:\/\//i.test(val);
+            const hasHandle = /@[a-z0-9_.]+/i.test(val);
+            const isPhone = isPhoneInput(val);
+            const isDomain = /^[a-z0-9.-]+\.(com|net|org|tr|io|dev|co|us|uk|de|fr|nl|at|ch|se|fi|dk|no|pl|es|it|pt|be|ca|au|jp|in|br|mx|ru|ua|kr|nl|ae|sa|sg|my|th|ph|id|vn|nz|hu|cz|ro|bg|hr|sk|si|lt|lv|ee|is|mk|rs|ba|me|al|am|az|ge|kz|mn|kg|tj|tm|uz)$/i.test(val);
+            if (val && !hasLink && !hasHandle && !isPhone && !isDomain) {
+              manualText = val;
+              setManualMode(true);
+              targetUrl = '';
             }
           }}
-        />
+            on:keydown={(e) => {
+              if (e.key === 'Enter') {
+                if (isPhoneInput(targetUrl)) probePhoneAction();
+                else launchAnalysis();
+              }
+            }}
+          />
+        </div>
       </div>
-    </div>
+    {/if}
 
     <div class="launch-controls-row">
       {#if !isPhoneInput(targetUrl)}
@@ -631,11 +680,19 @@
       <button
         type="button"
         class="btn btn-primary launch-main-btn"
-        on:click={launchAnalysis}
-        disabled={$isProcessing || !targetUrl.trim() || !isAdultDeclared}
+        on:click={() => manualMode ? launchManualAnalysis() : launchAnalysis()}
+        disabled={
+          $isProcessing || isManualProcessing ||
+          (manualMode ? !manualText.trim() : !targetUrl.trim()) ||
+          !isAdultDeclared
+        }
+        data-testid={manualMode ? 'manual-launch-btn' : 'url-launch-btn'}
       >
-        <Icon name={$isProcessing ? 'refresh' : 'play'} size={0.9} />
-        <span>{$isProcessing ? 'ANALİZ EDİLİYOR...' : 'ANALİZİ BAŞLAT'}</span>
+        <Icon name={$isProcessing || isManualProcessing ? 'refresh' : 'play'} size={0.9} />
+        <span>
+          {($isProcessing || isManualProcessing) ? 'ANALİZ EDİLİYOR...' :
+           manualMode ? 'YAZILI ANALİZİ BAŞLAT' : 'ANALİZİ BAŞLAT'}
+        </span>
       </button>
 
       {/if}
@@ -2495,5 +2552,51 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+  }
+
+  /* [GENESIS G2] Yazılı analiz modu */
+  .mode-toggle-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .mode-toggle-row .btn-ghost.active {
+    background: var(--accent-dim, rgba(16,185,129,.15));
+    border-color: var(--accent, #10b981);
+    color: var(--text-strong, #fff);
+  }
+  .manual-paste-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: var(--surface-2, #111827);
+    border: 1px solid var(--border, rgba(255,255,255,.08));
+    border-radius: 10px;
+  }
+  .field-textarea {
+    width: 100%;
+    background: var(--surface-1, #0f172a);
+    border: 1px solid var(--border, rgba(255,255,255,.08));
+    border-radius: 6px;
+    color: var(--text, #e5e7eb);
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    padding: 8px 10px;
+    resize: vertical;
+    min-height: 90px;
+  }
+  .field-textarea:focus {
+    outline: none;
+    border-color: var(--accent, #10b981);
+    box-shadow: 0 0 0 2px rgba(16,185,129,.2);
+  }
+  .manual-hint {
+    font-size: 0.78rem;
+    color: var(--text-dim, #9ca3af);
+    line-height: 1.4;
+    margin: 0;
   }
 </style>

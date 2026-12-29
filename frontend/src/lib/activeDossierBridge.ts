@@ -34,7 +34,7 @@ export async function attachFindingToActiveTask(
       body: JSON.stringify({
         client_id: cid,
         evidence_type: finding.evidenceType || 'cross_room_note',
-        value: value.slice(0, 1800),
+        evidence_value: value.slice(0, 1800),
         target_agent: 'all',
         note: finding.sourceLabel,
       }),

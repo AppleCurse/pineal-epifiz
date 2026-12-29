@@ -26,7 +26,8 @@ _EXEMPLAR_LEN = 120
 
 
 def _normalize(text: str) -> str:
-    return " ".join(text.lower().split())
+    folded = str(text or "").replace("İ", "i").replace("I", "ı").lower().replace("\u0307", "")
+    return " ".join(folded.split())
 
 
 def _ngrams(text: str, n: int = _NGRAM_N) -> Counter:
@@ -50,14 +51,7 @@ def _cosine(a: Counter, b: Counter) -> float:
 
 
 def cluster_texts(texts) -> Dict:
-    """Metinleri profil-spesifik temalara kumeler (saf fonksiyon).
-
-    Giris: string listesi (bio + caption'lar). Bos/bosluk/string-disi
-    ogeler elenir (sayiya katilmaz, uydurma ogretmen yok).
-    Cikis: method, threshold, n_texts, n_themes (K), themes
-    [{id, size, members, exemplar}], repetition_score, anomaly_indices,
-    isolated_anomaly_count. n == 0 ise sifir-govdeli sonuc doner (hata yok).
-    """
+    """Metinleri profil-spesifik temalara kumeler (saf fonksiyon)."""
     clean = [t for t in (texts or []) if isinstance(t, str) and t.strip()]
     n = len(clean)
     base = {
@@ -86,7 +80,6 @@ def cluster_texts(texts) -> Dict:
         ra, rb = _find(a), _find(b)
         if ra == rb:
             return
-        # Kucuk index kok olur: birlesme sirasi sonucu degistirmez.
         if rb < ra:
             ra, rb = rb, ra
         parent[rb] = ra
@@ -110,12 +103,27 @@ def cluster_texts(texts) -> Dict:
         }
         for tid, members in enumerate(ordered)
     ]
-    anomalies = sorted(
-        idx for members in ordered if len(members) == 1 for idx in members
-    )
+    # [GENESIS G1.3] Tek metin (n == 1) "grup tekrarı" (birden fazla metin aynı
+    # temada) üretmez; ama TEK metnin KENDİ İÇİNDEKİ tekrar ölçülür: tekrar eden
+    # (en az 2 kez görünen) sözcüklerin toplam token payı. "mükemmel x8" -> 1.0;
+    # "tek bir metin" (hepsi ayrı) -> 0.0.
+    if n == 1:
+        anomalies: List[int] = []
+        words = [w for w in _normalize(clean[0]).split() if w]
+        if words:
+            freq = Counter(words)
+            repeated_tokens = sum(c for w, c in freq.items() if c >= 2)
+            rep_score = round(repeated_tokens / len(words), 3)
+        else:
+            rep_score = 0.0
+    else:
+        anomalies = sorted(
+            idx for members in ordered if len(members) == 1 for idx in members
+        )
+        rep_score = round(len(ordered[0]) / n, 3)
     base["n_themes"] = len(themes)
     base["themes"] = themes
-    base["repetition_score"] = round(len(ordered[0]) / n, 3)
+    base["repetition_score"] = rep_score
     base["anomaly_indices"] = anomalies
     base["isolated_anomaly_count"] = len(anomalies)
     return base

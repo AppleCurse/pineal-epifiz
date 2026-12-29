@@ -82,14 +82,104 @@ MAX_SCENES = 40
 MAX_INDEX_FILES = 500
 
 
-def media_dir() -> Path:
-    """Medya dizini: ``PINEAL_MEDIA_DIR`` ya da ``memory/media``."""
+def base_media_dir() -> Path:
+    """Temel medya kökü: ``PINEAL_MEDIA_DIR`` ya da ``<PINEAL_MEMORY_PATH|memory>/media``."""
     raw = os.getenv("PINEAL_MEDIA_DIR", "").strip()
-    return Path(raw).expanduser() if raw else Path("memory") / "media"
+    if raw:
+        return Path(raw).expanduser()
+    mem_root = os.getenv("PINEAL_MEMORY_PATH", "").strip()
+    return (Path(mem_root).expanduser() if mem_root else Path("memory")) / "media"
+
+
+def media_dir() -> Path:
+    """Operatör-izole medya dizini (çoklu operatörde ``<base>/ops/<namespace>``)."""
+    from agent_core.utils.operator_scope import active_operator_namespace
+
+    base = base_media_dir()
+    namespace = active_operator_namespace()
+    return base / "ops" / namespace if namespace else base
 
 
 def index_path() -> Path:
     return media_dir() / "index.json"
+
+
+#: Ek yerel kök dizinler (``os.pathsep`` ayrımlı). Varsayılan: YOK — yalnız media_dir.
+LOCAL_ROOTS_ENV = "PINEAL_MEDIA_LOCAL_ROOTS"
+MAX_REDIRECTS = 5
+
+
+def allowed_local_roots() -> list[Path]:
+    """Yerel dosya okumaya izin verilen kökler (çözülmüş, gerçek yollar)."""
+    roots = [media_dir()]
+    extra = os.getenv(LOCAL_ROOTS_ENV, "").strip()
+    if extra:
+        roots.extend(Path(part).expanduser() for part in extra.split(os.pathsep) if part.strip())
+    resolved: list[Path] = []
+    for root in roots:
+        try:
+            resolved.append(root.resolve())
+        except Exception:
+            continue
+    return resolved
+
+
+def resolve_local_media(value: str) -> tuple[Path | None, str]:
+    """[GENESIS G0.1] Yerel yolu izinli operatör köklerine hapseder.
+
+    Döner: (yol, sebep). Kök dışı yollar için varlık bilgisi SIZDIRILMAZ:
+    sebep her durumda ``local_path_forbidden`` olur.
+    """
+    from agent_core.utils.operator_scope import active_operator_namespace
+
+    try:
+        candidate = Path(value).expanduser().resolve()
+    except Exception:
+        return None, "local_path_forbidden"
+    if not active_operator_namespace():
+        try:
+            ops_root = (base_media_dir() / "ops").resolve()
+            candidate.relative_to(ops_root)
+            return None, "local_path_forbidden"
+        except ValueError:
+            pass
+    inside = False
+    for root in allowed_local_roots():
+        try:
+            candidate.relative_to(root)
+        except ValueError:
+            continue
+        inside = True
+        break
+    if not inside:
+        return None, "local_path_forbidden"
+    if not candidate.exists() or not candidate.is_file():
+        return None, "not_found"
+    if candidate.suffix.lower() not in MEDIA_EXTENSIONS:
+        return None, "unsupported_extension"
+    return candidate, ""
+
+
+def _url_host(url: str) -> str:
+    rest = url.split("://", 1)[1] if "://" in url else url
+    authority = rest.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
+    authority = authority.rsplit("@", 1)[-1]
+    if authority.startswith("["):
+        return authority[1:].split("]", 1)[0]
+    return authority.split(":", 1)[0]
+
+
+def _url_rejection(url: str) -> str:
+    """URL ağ isteğine uygun değilse sebep; uygunsa ``""``."""
+    scheme = url.split("://", 1)[0].lower() if "://" in url else ""
+    if scheme not in {"http", "https"}:
+        return "unsupported_scheme"
+    host = _url_host(url)
+    if not host:
+        return "invalid_source"
+    if net_hygiene.is_private_host(host, env_name=PRIVATE_ALLOW_ENV):
+        return "private_address_rejected"
+    return ""
 
 
 def _kind_of(path: Path, content_type: str = "") -> str:
@@ -148,10 +238,10 @@ async def fetch_media(source: str, *, timeout: float = 120.0) -> MediaFetch:
     if not value:
         return MediaFetch(available=False, reason="empty_source")
 
-    local = Path(value).expanduser()
     if "://" not in value:
-        if not local.exists() or not local.is_file():
-            return MediaFetch(available=False, reason="not_found")
+        local, reason = resolve_local_media(value)
+        if local is None:
+            return MediaFetch(available=False, reason=reason)
         return MediaFetch(
             available=True,
             source=value,
@@ -162,9 +252,9 @@ async def fetch_media(source: str, *, timeout: float = 120.0) -> MediaFetch:
             tool="local_path",
         )
 
-    host = value.split("://", 1)[1].split("/", 1)[0].split(":")[0]
-    if net_hygiene.is_private_host(host, env_name=PRIVATE_ALLOW_ENV):
-        return MediaFetch(available=False, reason="private_address_rejected")
+    rejection = _url_rejection(value)
+    if rejection:
+        return MediaFetch(available=False, reason=rejection)
 
     target_dir = media_dir()
     try:
@@ -208,25 +298,39 @@ async def fetch_media(source: str, *, timeout: float = 120.0) -> MediaFetch:
         return MediaFetch(available=False, reason="unsupported_extension", source=value)
 
     try:
-        async with open_client(purpose="media", target=str(value)[:200], timeout=timeout, follow_redirects=True) as client:
-            async with client.stream("GET", value) as response:
-                if response.status_code != 200:
-                    return MediaFetch(
-                        available=False, reason=f"http_status:{response.status_code}", source=value
-                    )
-                content_type = response.headers.get("content-type", "")
-                digest = hashlib.sha256()
-                target = target_dir / f"fetch-{hashlib.sha256(value.encode()).hexdigest()[:16]}{suffix}"
-                written = 0
-                with open(target, "wb") as handle:
-                    async for chunk in response.aiter_bytes(65536):
-                        written += len(chunk)
-                        if written > MAX_DOWNLOAD_BYTES:
-                            handle.close()
-                            target.unlink(missing_ok=True)
-                            return MediaFetch(available=False, reason="too_large", source=value)
-                        digest.update(chunk)
-                        handle.write(chunk)
+        async with open_client(purpose="media", target=str(value)[:200], timeout=timeout, follow_redirects=False) as client:
+            current = value
+            for _hop in range(MAX_REDIRECTS + 1):
+                async with client.stream("GET", current) as response:
+                    if response.status_code in {301, 302, 303, 307, 308}:
+                        location = response.headers.get("location", "")
+                        if not location:
+                            return MediaFetch(available=False, reason="redirect_without_location", source=value)
+                        current = str(response.url.join(location))
+                        rejection = _url_rejection(current)
+                        if rejection:
+                            return MediaFetch(available=False, reason=f"redirect_{rejection}", source=value)
+                        continue
+                    if response.status_code != 200:
+                        return MediaFetch(
+                            available=False, reason=f"http_status:{response.status_code}", source=value
+                        )
+                    content_type = response.headers.get("content-type", "")
+                    digest = hashlib.sha256()
+                    target = target_dir / f"fetch-{hashlib.sha256(value.encode()).hexdigest()[:16]}{suffix}"
+                    written = 0
+                    with open(target, "wb") as handle:
+                        async for chunk in response.aiter_bytes(65536):
+                            written += len(chunk)
+                            if written > MAX_DOWNLOAD_BYTES:
+                                handle.close()
+                                target.unlink(missing_ok=True)
+                                return MediaFetch(available=False, reason="too_large", source=value)
+                            digest.update(chunk)
+                            handle.write(chunk)
+                    break
+            else:
+                return MediaFetch(available=False, reason="too_many_redirects", source=value)
     except Exception as exc:
         return MediaFetch(available=False, reason=f"download_failed:{type(exc).__name__}", source=value)
 

@@ -85,6 +85,8 @@ class VisualFrameRecord(BaseModel):
     corroborated_places: list[str] = Field(default_factory=list)
     #: Etiket → kaç BAĞIMSIZ görünümün aynı etiketi verdiği (mutabakat sayısı).
     corroboration_counts: dict[str, int] = Field(default_factory=dict)
+    #: Kare ikinci kademe anlamsal incelemeden geçti mi? False ise yokluk (0.0) YAZILMAZ.
+    corroboration_checked: Optional[bool] = None
     activity_signals: list[str] = Field(default_factory=list)
     lighting: LightingClass = "unknown"
     person_count: Optional[int] = Field(default=None, ge=0)

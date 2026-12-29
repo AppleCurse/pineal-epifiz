@@ -72,7 +72,9 @@
     },
   ];
 
-  const PRIMARY_TAB_IDS = new Set<CockpitTab>(['home', 'cross', 'reports']);
+  // [GENESIS G2] Sekme kalabalığı azaltıldı: yalnızca 4 temel sekme görünür.
+  // Lilith, Site Kontrolü, Medya, Tarayıcı ve Sistem ileri düzey grubuna alındı.
+  const PRIMARY_TAB_IDS = new Set<CockpitTab>(['home', 'cross', 'aspasia', 'reports']);
   const PRIMARY_ITEMS = NAV_ITEMS.filter((item) => PRIMARY_TAB_IDS.has(item.id));
   const ADVANCED_ITEMS = NAV_ITEMS.filter((item) => !PRIMARY_TAB_IDS.has(item.id));
   let advancedOpen = false;
@@ -111,7 +113,7 @@
   <div class="atelier-crest">
     <img src="/atelier/mark.webp" alt="Pineal Epifiz mührü" class="atelier-emblem" width="56" height="56" />
     <div class="crest-copy">
-      <span class="crest-sign">Atelier Épifiz</span>
+      <span class="crest-sign">Pineal Epifiz</span>
       <span class="atelier-kicker crest-kicker">İÇİNDEKİLER</span>
     </div>
   </div>

@@ -90,8 +90,20 @@ class ReportSpeechResult(SpeechResult):
     truncated: bool = False
 
 
-#: Konuşma durumu (C3'te dinleme/araya girme ile birleşecek tek yer).
+#: Konuşma durumu (tek-operatör/root varsayılanı + çoklu-operatör ad alanı izolasyonu).
 _STATE: Dict[str, Any] = {"state": STATE_IDLE, "last": None, "updated_at": 0.0}
+_OPERATOR_STATES: Dict[str, Dict[str, Any]] = {}
+
+
+def _current_state() -> Dict[str, Any]:
+    from agent_core.utils.operator_scope import active_operator_namespace
+
+    ns = active_operator_namespace()
+    if not ns:
+        return _STATE
+    return _OPERATOR_STATES.setdefault(
+        ns, {"state": STATE_IDLE, "last": None, "updated_at": 0.0}
+    )
 
 
 def _flag(name: str) -> bool:
@@ -99,18 +111,20 @@ def _flag(name: str) -> bool:
 
 
 def set_state(state: str, **extra: Any) -> None:
-    """Konuşma durumunu günceller (UI'a WebSocket'ten akar)."""
-    _STATE["state"] = state
-    _STATE["updated_at"] = time.time()
+    """Konuşma durumunu günceller (operatör-izole)."""
+    st = _current_state()
+    st["state"] = state
+    st["updated_at"] = time.time()
     if "last" in extra:
-        _STATE["last"] = extra["last"]
-    _STATE.update({k: v for k, v in extra.items() if k != "last"})
+        st["last"] = extra["last"]
+    st.update({k: v for k, v in extra.items() if k != "last"})
 
 
 def finish_playback(playback_id: str) -> bool:
     """Finish only the currently active playback; stale client events are no-ops."""
-    last = _STATE.get("last") if isinstance(_STATE.get("last"), dict) else {}
-    if _STATE.get("state") != STATE_SPEAKING or last.get("playback_id") != playback_id:
+    st = _current_state()
+    last = st.get("last") if isinstance(st.get("last"), dict) else {}
+    if st.get("state") != STATE_SPEAKING or last.get("playback_id") != playback_id:
         return False
     set_state(STATE_IDLE)
     return True
@@ -256,15 +270,16 @@ def engine_status() -> Dict[str, Any]:
 
 def status() -> Dict[str, Any]:
     """Ses durumunun tamamı: motor + konuşma durumu + son seslendirme."""
+    st = _current_state()
     payload = engine_status()
-    payload["state"] = _STATE.get("state", STATE_IDLE)
-    payload["last"] = _STATE.get("last")
-    payload["last_heard"] = _STATE.get("last_heard")
+    payload["state"] = st.get("state", STATE_IDLE)
+    payload["last"] = st.get("last")
+    payload["last_heard"] = st.get("last_heard")
     #: Araya girme izi: son konuşma KESİLDİ mi, hangi hâldeyken kesildi?
-    payload["interrupted"] = bool(_STATE.get("interrupted", False))
-    payload["interrupted_from"] = _STATE.get("interrupted_from")
+    payload["interrupted"] = bool(st.get("interrupted", False))
+    payload["interrupted_from"] = st.get("interrupted_from")
     payload["known_states"] = list(KNOWN_STATES)
-    payload["updated_at"] = _STATE.get("updated_at", 0.0)
+    payload["updated_at"] = st.get("updated_at", 0.0)
     return payload
 
 
@@ -351,15 +366,16 @@ def start_listening() -> None:
 
 def interrupt() -> None:
     """Araya girme: konuşma KESİLİR ve izi bırakılır (hangi hâlde kesildi)."""
-    cut_from = str(_STATE.get("state") or STATE_IDLE)
+    cut_from = str(_current_state().get("state") or STATE_IDLE)
     set_state(STATE_INTERRUPTED, interrupted=True, interrupted_from=cut_from)
     set_state(STATE_IDLE, interrupted=True, interrupted_from=cut_from)
 
 
 def clear_interrupt() -> None:
     """Araya girme izini temizler (yeni bir konuşma başlarken)."""
-    _STATE.pop("interrupted", None)
-    _STATE.pop("interrupted_from", None)
+    st = _current_state()
+    st.pop("interrupted", None)
+    st.pop("interrupted_from", None)
 
 
 def stop() -> None:

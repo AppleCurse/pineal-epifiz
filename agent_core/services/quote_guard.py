@@ -212,8 +212,10 @@ def guard_report(report: Dict[str, Any], input_data: Dict[str, Any]) -> Tuple[Di
     audit = input_data.get("follower_audit") or {}
     timing = input_data.get("timing_forensics") or {}
     
+    from agent_core.utils.post_normalize import extract_post_texts
+
     source_texts: List[str] = [str(tp.get("bio", ""))]
-    source_texts += [str(p) for p in (tp.get("posts") or [])]
+    source_texts += extract_post_texts(tp.get("posts"))
     source_texts += [str(t) for t in (tp.get("post_times") or [])]
     source_texts += [str(tp.get("username", ""))]
     if tp.get("followers"):
@@ -222,13 +224,13 @@ def guard_report(report: Dict[str, Any], input_data: Dict[str, Any]) -> Tuple[Di
         source_texts.append(f"following {tp.get('following')}")
     if tp.get("post_count"):
         source_texts.append(f"post_count {tp.get('post_count')}")
-        
-    for key in ("detected_objects", "environment_and_places", "activity_signals"):
-        source_texts += [str(x) for x in (visual.get(key) or [])]
-    if visual.get("aesthetic_style"):
-        source_texts.append(str(visual["aesthetic_style"]))
-    if visual.get("visual_evidence_summary"):
-        source_texts.append(str(visual["visual_evidence_summary"]))
+
+    # [GENESIS G1.1] Vision LLM çıktıları (detected_objects, aesthetic_style,
+    # visual_evidence_summary) ham kaynak korpusuna DÂHİL EDİLMEZ: bir LLM'in
+    # ürettiği serbest metin, ikinci bir LLM'in "birebir alıntı" kanıtı olamaz.
+    for frame in (visual.get("frames") or []) if isinstance(visual, dict) else []:
+        if isinstance(frame, dict) and isinstance(frame.get("caption"), str) and frame["caption"].strip():
+            source_texts.append(frame["caption"].strip())
         
     source_texts += [str(e) for e in (audit.get("evidence") or [])]
     if audit.get("verdict"):
