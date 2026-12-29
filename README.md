@@ -265,9 +265,9 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 
 | Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |
 | --- | ---: | ---: | ---: | ---: |
-| Python modülü (agent_core + backend) | 214 | 198 | 205/206 | 175/206 |
+| Python modülü (agent_core + backend) | 214 | 198 | 206/206 | 122/206 |
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
-| Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
+| Yetenek (defterde) | 28 | 28 | 27/28 | 0/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
@@ -275,7 +275,7 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
-Bağlantı kanıtı: ölçülen 741 bağlantının 710 tanesinde iki parça aynı testte birlikte çalıştı.
+Bağlantı kanıtı: ölçülen 753 bağlantının 688 tanesinde iki parça aynı testte birlikte çalıştı.
 
 **Katmanlar ve kim kimi tetikliyor** (oklar tetikleme yönünde, sayı = bağlantı adedi):
 
@@ -367,7 +367,7 @@ flowchart LR
 | PolicyKernel (yetenek kapıları) | `agent_core/capabilities/policy.py` | S1:13 S2:✅ S3:✅ |
 | MinorGate (çocuk kilidi) | `agent_core/safety/minor_gate.py` | S1:5 S2:✅ S3:✅ |
 | Vault (kasa mandalı) | `agent_core/scraper/vault_gate.py` | S1:5 S2:✅ S3:✅ |
-| Rıza defteri | `agent_core/services/consent_ledger.py` | S1:4 S2:✅ S3:✅ |
+| Rıza defteri | `agent_core/services/consent_ledger.py` | S1:4 S2:✅ S3:— |
 | Yetenek koşucusu / defteri | `agent_core/capabilities/runner.py` | S1:12 S2:✅ S3:✅ |
 | İddia kapısı (kanıtsız iddia engeli) | `agent_core/services/claim_decision_gate.py` | S1:4 S2:✅ S3:✅ |
 | Hüküm sentezi | `agent_core/services/verdict_synthesizer.py` | S1:5 S2:✅ S3:✅ |
