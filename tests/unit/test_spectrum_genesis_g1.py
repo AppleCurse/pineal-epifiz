@@ -1,4 +1,4 @@
-﻿"""[GENESIS G1.3] Spektral anlamlılık kapıları: Fisher g FAP + Lomb-Scargle.
+"""[GENESIS G1.3] Spektral anlamlılık kapıları: Fisher g FAP + Lomb-Scargle.
 
 FAZ B · B6'nin üzerine eklenen iki dürüstlük katmanı:
 

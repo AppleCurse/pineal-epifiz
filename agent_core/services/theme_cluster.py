@@ -103,10 +103,17 @@ def cluster_texts(texts) -> Dict:
         }
         for tid, members in enumerate(ordered)
     ]
-    # [GENESIS G1.3] Tek metin (n == 1) ne "tekrar"dır ne de "izole anomali"dir.
+    # [GENESIS G1.3] Tek metin (n == 1) "grup tekrarı" (birden fazla metin aynı
+    # temada) üretmez; ama TEK metnin KENDİ İÇİNDEKİ tekrar ölçülür: aynı sözcüğün
+    # metindeki payı ("mükemmel mükemmel mükemmel" -> ~1.0; çeşitli metin -> düşük).
     if n == 1:
         anomalies: List[int] = []
-        rep_score = 0.0
+        words = [w for w in _normalize(clean[0]).split() if w]
+        if words:
+            freq = Counter(words)
+            rep_score = round(max(freq.values()) / len(words), 3)
+        else:
+            rep_score = 0.0
     else:
         anomalies = sorted(
             idx for members in ordered if len(members) == 1 for idx in members

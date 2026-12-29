@@ -1,4 +1,4 @@
-﻿"""[GENESIS G1.4] Pairwise Pearson korelasyon matrisi — ``_compute_correlation``.
+"""[GENESIS G1.4] Pairwise Pearson korelasyon matrisi — ``_compute_correlation``.
 
 Eski N-yönlü eşzamanlı kesişim (tüm sinyallerde aynı anda ortak zaman damgası)
 seyrek tek bir sinyal eklendiğinde matrisi `None` yapıyor, `RUPTURE_CONFIRMED`

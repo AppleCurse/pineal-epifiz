@@ -1,4 +1,4 @@
-﻿"""[GENESIS G1.5] Beta(K, M-K) FAP kalibrasyonunun yanlış-alarm kontrolü.
+"""[GENESIS G1.5] Beta(K, M-K) FAP kalibrasyonunun yanlış-alarm kontrolü.
 
 Ajan "1 aylık profilde haftalık düzeni yakalar" derse, bu iddia yalnızca
 4 haftada değil — daha KISA ve daha UZUN serilerde de beyaz gürültünün

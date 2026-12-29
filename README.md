@@ -265,13 +265,13 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 
 | Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |
 | --- | ---: | ---: | ---: | ---: |
-| Python modülü (agent_core + backend) | 213 | 198 | 205/205 | 175/205 |
+| Python modülü (agent_core + backend) | 214 | 198 | 205/206 | 175/206 |
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
 | Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
-| Tetikleme kenarı | 947 | — | — | — |
+| Tetikleme kenarı | 951 | — | — | — |
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
@@ -293,7 +293,7 @@ flowchart LR
   kapi["Kapılar (güvenlik/politika) · 14"]
   hafiza["Hafıza katmanları · 8"]
   llm["LLM katmanı · 8"]
-  servis["Servisler · 58"]
+  servis["Servisler · 59"]
   yasam["Yaşam kırılması hattı · 17"]
   aspasia["Aspasia (sohbet) · 4"]
   mcp["MCP / araç köprüsü · 8"]
@@ -331,7 +331,7 @@ flowchart LR
   yetenek -->|12| omurga
   yetenek -->|17| servis
   kapi -->|3| llm
-  kapi -->|3| servis
+  kapi -->|4| servis
   hafiza -->|6| servis
   llm -->|3| kapi
   servis -->|30| kapi

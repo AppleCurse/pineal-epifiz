@@ -1,4 +1,4 @@
-﻿"""[GENESIS G1.4] İki yönlü ikili oran kayması: ``assess_rate_shift``.
+"""[GENESIS G1.4] İki yönlü ikili oran kayması: ``assess_rate_shift``.
 
 ``assess_rate_decline`` yalnızca düşüşü (%80 → %10) yakalıyor; bir seyrek
 sinyalin baskın hâle sıçraması (%20 → %90) görünmezdi. ``assess_rate_shift``

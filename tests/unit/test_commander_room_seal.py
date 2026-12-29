@@ -1,4 +1,4 @@
-﻿"""[GENESIS G1.5] Komutan oda mührü — CWD-bağımsız negatif test.
+"""[GENESIS G1.5] Komutan oda mührü — CWD-bağımsız negatif test.
 
 ``backend.routes.commander.inject_commander_evidence`` "oda mührü" kontrolü,
 kanıtın YALNIZ operatörün KENDİ bellek dizinine (executor.memory.storage_path)
