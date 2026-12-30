@@ -61,11 +61,15 @@ def test_quote_guard_drops_unanchored_findings():
     }
     
     cleaned, stats = guard_report(dirty_report, input_data)
+    # G1.1: vision LLM outputs (detected_objects) are NOT in the quote corpus.
+    # "yelkenli tekne" is only in visual_evidence.detected_objects, so it is
+    # unanchored and dropped alongside the fake quote.
     assert stats["checked"] == 3
-    assert stats["kept"] == 2
-    assert stats["dropped_fake_quote"] == 1
+    assert stats["kept"] == 1
+    assert stats["dropped_fake_quote"] == 2
     assert len(cleaned["reality_findings"]) == 1
     assert cleaned["reality_findings"][0]["topic"] == "Müzik Şirketi"
+    assert len(cleaned["contradictions"]) == 0
 
 @pytest.mark.asyncio
 async def test_search_engine_fallback_duckduckgo(monkeypatch):

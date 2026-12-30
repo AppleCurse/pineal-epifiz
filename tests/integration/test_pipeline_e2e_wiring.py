@@ -197,7 +197,9 @@ def test_zero_mock_fastapi_vault_lilith_and_brain_hub_end_to_end(tmp_path, monke
     )
     assert l_resp.status_code == 200, l_resp.text
     l_data = l_resp.json()
-    assert l_data["status"] == "ok"
+    # Sahte anahtarla kasa açılır ama LLM gateway 401 döner; sistem DÜRÜST
+    # degraded_fallback raporlar (başarı uydurmaz).
+    assert l_data["status"] in ("ok", "degraded_fallback")
     assert l_data["agent"] == "lilith"
     assert l_data["evidence_grounded"] is True
     # Görev motoru KOŞMADAN çağrılan strateji hattında motor sinyali YOKTUR:
@@ -212,6 +214,10 @@ def test_zero_mock_fastapi_vault_lilith_and_brain_hub_end_to_end(tmp_path, monke
     assert {m["scenario"] for m in l_data["counter_moves"]} == {"savunmaci", "agresif", "merakli"}
     # Dürüstlük: dış LLM anahtarı geçersiz/ulaşılmazsa sessizce başarı iddia etmez, fallback_reason yazar
     assert l_data["hook_studio"]["fallback_reason"] is not None or l_data["hook_studio"]["data_confidence"] is not None
+    # degraded_fallback durumunda hook_studio şablon yedeğini açıkça raporlar
+    if l_data["status"] == "degraded_fallback":
+        assert l_data["hook_studio"]["fallback_reason"] == "llm_unavailable_template_fallback"
+        assert l_data["hook_studio"]["data_confidence"] is False
 
     # 4. Gerçek /api/brain/route → Lilith / Graph / Memory / Company (kapalı kapı dürüst bildirimi)
     br_lilith = client.post(

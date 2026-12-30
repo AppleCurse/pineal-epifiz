@@ -533,6 +533,8 @@ class VisualFrameExtractor:
                 frame.corroboration_checked is not False
                 or bool(frame.detected_objects)
                 or bool(frame.environment_and_places)
+                or bool(frame.corroborated_objects)
+                or bool(frame.corroborated_places)
             )
         ]
 
@@ -607,7 +609,8 @@ class VisualFrameExtractor:
             # (corroboration_checked is False ve ölçüm boş) sahte 0.0 yokluk kaydı yazılmaz.
             measured_objects = {_slug_tag(item) for item in frame.detected_objects if _slug_tag(item)}
             measured_places = {_slug_tag(item) for item in frame.environment_and_places if _slug_tag(item)}
-            if frame.corroboration_checked is not False or measured_objects or measured_places:
+            corroborated_present = bool(frame.corroborated_objects) or bool(frame.corroborated_places)
+            if frame.corroboration_checked is not False or measured_objects or measured_places or corroborated_present:
                 objects = measured_objects | self._tags(frame.corroborated_objects)
                 places = measured_places | self._tags(frame.corroborated_places)
                 observations.append(

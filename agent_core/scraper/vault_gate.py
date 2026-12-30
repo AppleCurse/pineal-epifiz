@@ -77,7 +77,7 @@ _KEY_FIELDS = frozenset({
     "serpapi_key",
     "exa_key",
 })
-_PROVIDER_CONTAINERS = frozenset({"providers", "provider_keys"})
+_PROVIDER_CONTAINERS = frozenset({"providers", "provider_keys", "pineal", "vault"})
 _DEV_ENV_NAMES = frozenset({"", "development", "dev", "test", "testing"})
 
 

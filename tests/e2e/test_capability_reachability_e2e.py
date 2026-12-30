@@ -644,6 +644,8 @@ def tools(world, tmp_path, monkeypatch):
     monkeypatch.setenv("PINEAL_TRANSCRIBE_URL", f"{local}/transcribe")
     monkeypatch.setenv("PINEAL_JURY_LOCAL_URL", f"{local}/v1")
     monkeypatch.setenv("PINEAL_JURY_LOCAL_MODELS", "m1,m2,m3")
+    # Yerel medya yetenekleri, geçici dizindeki örnek medyayı okuyabilsin.
+    monkeypatch.setenv("PINEAL_MEDIA_LOCAL_ROOTS", str(tmp_path))
     for name in ("MEDIA", "SPEECH", "REPORT"):
         monkeypatch.setenv(f"PINEAL_{name}_DIR", str(tmp_path / name.lower()))
     harvester = _cli(

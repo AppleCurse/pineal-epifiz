@@ -140,6 +140,8 @@ class KeyEngine:
             pillar_summary=summary,
             rule_trace=rule_trace,
             confidence=conf,
-            machine_note=f"KEY: Sentez tamamlandı · kapsam={active}/6 motor aktif (güçlü={strong_count}, güven={conf:.2f}).",
+            # CRE-17: "güven=" yazılamaz — aktif motor oranı "kapsam=N/6"
+            # olarak raporlanır; güven skoru yalnız confidence alanında taşınır.
+            machine_note=f"KEY: Sentez tamamlandı · kapsam={active}/6 motor aktif (güçlü={strong_count}).",
             evidence_refs=["key:synthesized"],
         )

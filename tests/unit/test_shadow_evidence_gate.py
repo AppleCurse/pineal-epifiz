@@ -131,6 +131,11 @@ async def test_experimental_shadow_api_preserves_unmeasured_trait_nulls(monkeypa
     monkeypatch.setattr(api, "shadow_executor", ShadowExecutor())
     monkeypatch.setitem(api.app.state._state, "minor_cases", {})
 
+    # Open the room vault so _require_vault_open passes (real-key interlock).
+    from backend.api import get_room
+    room = get_room("default")
+    room["vault"]["or_key"] = "sk-or-v1-test-vault-open-1234567890abcdef"
+
     result = await api.shadow_generate({"target_profile": {}})
 
     assert result["data_confidence"] is False
