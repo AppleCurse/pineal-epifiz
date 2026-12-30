@@ -4698,6 +4698,7 @@
     "S1_statik": [
      "tests/integration/test_epistemic_and_consent_honesty.py",
      "tests/integration/test_report_capabilities.py",
+     "tests/integration/test_task_retention.py",
      "tests/integration/test_unified_whole_scenarios.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
      "tests/unit/test_report_factory.py",
