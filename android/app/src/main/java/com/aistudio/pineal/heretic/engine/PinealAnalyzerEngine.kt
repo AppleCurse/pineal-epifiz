@@ -175,7 +175,7 @@ class PinealAnalyzerEngine {
             val currentJsonStr = jsonParser.encodeToString(currentProfile)
 
             val prompt = """
-                Sen Pineal-Gland sisteminin "Bilişsel Keşif (Cognitive Recon Engine)" modülüsün.
+                Sen Pineal Epifiz sisteminin "Bilişsel Keşif (Cognitive Recon Engine)" modülüsün.
                 Bilişsel dilbilim (cognitive linguistics) prensipleriyle profili sürekli analiz eder ve vizyon haritasını netleştirirsin.
                 Sana mevcut statik profil ve GÖZLEMLENEN YENİ VERİ / DAVRANIŞ (Bağlam) verilecektir.
 

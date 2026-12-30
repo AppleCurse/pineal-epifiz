@@ -437,7 +437,7 @@ def test_browser_close_stays_exempt_so_no_zombie_chromium():
 
 
 def test_register_endpoint_refuses_to_claim_approval_when_case_incomplete():
-    """/api/minor/case beyanı kaydeder ama 'izin' VERMEZ: eksikse allowed:false."""
+    """/api/minor/case beyanı kaydeder ama 'izin' VERMEZ: eksikse allowed:false ve oda 451 kilitlenir."""
     cid = _cid()
     try:
         with TestClient(app) as client:
@@ -447,13 +447,13 @@ def test_register_endpoint_refuses_to_claim_approval_when_case_incomplete():
             )
         assert r.status_code == 200, r.text[:200]
         payload = r.json()
-        assert payload["declared"] is False
+        assert payload["declared"] is True
         assert payload["allowed"] is False
         assert payload["reason_code"] == "case_type_not_allowed"
 
         with TestClient(app) as client:
             r2 = client.post("/api/experimental/maigret/scan", json={"username": "x", "client_id": cid})
-        assert r2.status_code != 451
+        assert r2.status_code == 451
     finally:
         _cleanup(cid)
 

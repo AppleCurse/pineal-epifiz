@@ -36,13 +36,30 @@ def test_task_lifecycle_list_and_delete(tmp_path):
         assert found[0]["memory_error_code"] is None
         assert task_id in r.json()["active_tasks"]
 
+        # Türev rapor manifesti + artefakt dosyası oluştur (GERÇEK silinmesi kanıtlanacak)
+        from agent_core.services import report_factory
+        rdir = report_factory.report_dir()
+        rdir.mkdir(parents=True, exist_ok=True)
+        manifest = rdir / f"ret_report_{task_id}.manifest.json"
+        manifest.write_text(json.dumps({
+            "task_id": task_id,
+            "subject": "retention_target",
+            "artifacts": [{"file": "ret_report.pdf"}],
+        }), encoding="utf-8")
+        artifact = rdir / "ret_report.pdf"
+        artifact.write_bytes(b"%PDF-1.4 derived report")
+        assert manifest.exists() and artifact.exists(), "test önkoşulu: türev dosyalar mevcut olmalı"
+
         # Sil
         r = client.delete(f"/api/tasks/{task_id}", params={"client_id": cid})
         assert r.status_code == 200
         body = r.json()
         assert body == {"status": "deleted", "task_id": task_id,
-                        "snapshot_removed": True, "memory_file_deleted": True}
+                        "snapshot_removed": True, "memory_file_deleted": True,
+                        "derived_artifacts_deleted": 2}
         assert not mem.exists(), "kanıt dosyası diskten silinmeli"
+        assert not manifest.exists(), "türev rapor manifesti diskten silinmeli"
+        assert not artifact.exists(), "türev rapor artefaktı diskten silinmeli"
         assert task_id not in room["active_tasks"]
 
         # Tekrar sil → 404 (hata modeliyle)

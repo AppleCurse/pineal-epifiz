@@ -182,7 +182,13 @@ def _tokens(text: str) -> list:
     raw = _TOKEN_RE.findall(text)
     out = []
     for tok in raw:
-        folded = tok.casefold().replace("'", "").replace("’", "")
+        folded = (
+            tok.replace("İ", "i")
+            .casefold()
+            .replace("\u0307", "")
+            .replace("'", "")
+            .replace("’", "")
+        )
         if folded:
             out.append(folded)
     return out
@@ -199,10 +205,22 @@ def _score_languages(text: str, tokens: list, letters: int) -> Dict[str, float]:
         if markers and letters:
             weighted = 0.0
             for ch, weight in markers.items():
-                weighted += text.count(ch) * weight
+                count = text.count(ch)
+                weighted += count * weight
+                # Sadece küçük harf eşleniği, ve o eşlenik başka bir işaret
+                # İLE ÇAKIŞMADAN sayılır: düz Latin 'i' (Unicode U+0069) 'ı'
+                # (U+0131) ile çakıştığı için 'İ'nin küçük harfi 'i' olarak
+                # SAYILMAZ (ayrı işaret, ayrı dil sinyali). 'i' (küçük)
+                # zaten 'ı'nın büyük harfi olarak sayıldıysa tekrar katma.
                 low = ch.lower()
-                if len(low) == 1 and low != ch:
+                if low != ch and low not in markers:
                     weighted += text.count(low) * weight
+                up = ch.upper()
+                if up != ch and up not in markers and not (ch == "ı" or ch == "i"):
+                    # 'ı'.upper() == 'I' (ASCII) → 'I' Latin 'i' ile çakışır;
+                    # 'i'.upper() == 'I' aynı. Bu yüzden 'ı' ve 'i'
+                    # üst harfleri ek sayılmaz.
+                    weighted += text.count(up) * weight
             char_rate = weighted / letters
         scores[lang] = stop_rate + char_rate
     return scores

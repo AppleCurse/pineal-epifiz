@@ -242,9 +242,32 @@ class CanonicalMemory:
         if not os.path.isdir(self.storage_path):
             return purged
 
+        try:
+            from backend.security.principal import current_principal
+            from backend.security.task_ownership import owner_of
+
+            active_principal = current_principal()
+        except Exception:
+            active_principal = None
+            owner_of = None  # type: ignore[assignment]
+
         for fname in sorted(os.listdir(self.storage_path)):
-            if not fname.endswith(".json") or fname == "learnings.json":
+            if (
+                not fname.endswith(".json")
+                or fname == "learnings.json"
+                or fname.startswith("learnings_")
+            ):
                 continue
+            stem = fname[:-5]
+            if stem.endswith("_profile"):
+                stem = stem[:-8]
+            if active_principal is not None and owner_of is not None:
+                task_owner = owner_of(stem)
+                if active_principal != "root":
+                    if task_owner != active_principal:
+                        continue
+                elif task_owner not in (None, "root"):
+                    continue
             fpath = os.path.join(self.storage_path, fname)
             if not os.path.isfile(fpath):
                 continue
@@ -266,9 +289,6 @@ class CanonicalMemory:
             if age_seconds > max_age_seconds:
                 try:
                     os.remove(fpath)
-                    stem = fname[:-5]
-                    if stem.endswith("_profile"):
-                        stem = stem[:-8]
                     if stem and stem not in purged:
                         purged.append(stem)
                 except OSError:

@@ -26,6 +26,7 @@ import math
 from typing import Any, Dict, List
 
 from agent_core.services.theme_cluster import cluster_texts
+from agent_core.utils.post_normalize import extract_post_texts
 
 try:  # GÖREV 2 artığı: piksel ölçümü yalnız PIL varsa (yoksa None+not).
     from PIL import Image as _PILImage
@@ -38,12 +39,10 @@ except ImportError:  # pragma: no cover - ortama bağlı dal
 
 CHANNELS = ("declaration", "staging", "rhythm", "social")
 
-# Ch2 piksel notu: renk doygunlugu HAM JPEG cozumu gerektirir; stdlib'da
-# guvenilir JPEG cozucu YOKTUR (PIL kurulu degil). Olcmeden sayi yazmak
-# uydurma olacagi icin alan None + acik not doner (test-kilitli).
 SATURATION_NOTE = (
-    "PIL kurulu degil; piksel-düzeyi doygunluk olculmedi (None). "
-    "pillow kurulumu sonrasi ~20 satirla etkinlestirilebilir."
+    "PIL kurulu; bu gorsel ozetinde ham piksel karesi verilmedigi icin piksel-düzeyi doygunluk olculmedi (None)."
+    if HAS_PIL
+    else "PIL kurulu degil; piksel-düzeyi doygunluk olculmedi (None)."
 )
 
 
@@ -118,9 +117,9 @@ def _analyze_depth_inner(data: Dict[str, Any]) -> Dict[str, Any]:
 
     # ---- Ch1 beyan ----
     bio = target.get("bio") or ""
-    texts = ([bio] if isinstance(bio, str) and bio.strip() else []) + [
-        p for p in _as_str_list(target.get("posts")) if p.strip()
-    ]
+    texts = ([bio.strip()] if isinstance(bio, str) and bio.strip() else []) + extract_post_texts(
+        target.get("posts")
+    )
     themes = cluster_texts(texts)
     n_texts = themes["n_texts"]
     c1 = 1.0 if n_texts > 0 else 0.0
@@ -171,11 +170,6 @@ def _analyze_depth_inner(data: Dict[str, Any]) -> Dict[str, Any]:
     n_samples = samples if isinstance(samples, int) and samples > 0 else 0
     night_share = _finite_number(timing.get("night_share"))
     traj = _as_dict(timing.get("trajectory"))
-    # [BUGFIX] `ruptures` yoksa (trajectory çıkarılamadı) bu blok TypeError
-    # fırlatıyordu ve analyze_depth'in savunma hattı onu yutup TÜM raporu
-    # "no_evidence" yapıyordu — yani 4 kanallı derinlik motoru sahici
-    # girdilerin çoğunda hiç sonuç üretmiyordu. Listeye indirgenir, sonra
-    # güvenle dolaşılır.
     raw_ruptures = traj.get("ruptures")
     ruptures = raw_ruptures if isinstance(raw_ruptures, list) else []
     n_ruptures = len(ruptures)
@@ -201,12 +195,10 @@ def _analyze_depth_inner(data: Dict[str, Any]) -> Dict[str, Any]:
     er_val = _finite_number(audit.get("engagement_rate"))
     c4 = _clamp01(audit.get("data_completeness")) if audit else 0.0
     if c4 > 0 and er_val is not None:
-        # FollowerAuditReport emits engagement_rate as percentage points
-        # (e.g. 5.0 means 5%), so 10.0 is the documented full-intensity mark.
         i4 = round(min(1.0, max(0.0, er_val) / 10.0), 3)
     else:
         i4 = 0.0
-    coh4 = c4  # olcum butunlugu = tutarlilik olcusu
+    coh4 = c4
     sig4 = {
             "followers": audit.get("follower_count", audit.get("followers")),
             "following": audit.get("following_count", audit.get("following")),
@@ -237,7 +229,9 @@ def _analyze_depth_inner(data: Dict[str, Any]) -> Dict[str, Any]:
                               "post_type_n": len(type_list)}
         return out
     weights = [round(c / total, 3) for c in completeness]
-    confidence = round(sum(w * c for w, c in zip(weights, completeness)), 3)
+    # [GENESIS G1.2] Monotonik kanal güveni: kanıt eklendikçe güven ASLA azalmaz
+    # (eski sum(w*c) = sum(c^2)/sum(c) formülü ikinci kısmi kanal eklendiğinde 1.0 -> 0.833 düşüyordu).
+    confidence = round(total / float(len(CHANNELS)), 3)
     carriers = [name for name, w in zip(CHANNELS, weights) if w > 0]
     reason = f"tasiyici kanallar: {', '.join(carriers)}"
     if c1 == 0:

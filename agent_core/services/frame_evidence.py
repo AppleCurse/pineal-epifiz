@@ -471,6 +471,7 @@ async def collect_frames(
             "has_measurable_background": features.has_background_structure,
             "detected_objects": [],
             "environment_and_places": [],
+            "corroboration_checked": False,
             "lighting": "unknown",
             "visual_stats": features.to_dict(),
             "data_confidence": True,

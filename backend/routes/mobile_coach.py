@@ -46,22 +46,23 @@ def register_mobile_coach_routes(
     *,
     rate_limit: Callable[[str, str], bool],
     rate_identity: Callable[[Request], str],
-    gateway_provider: Callable[[], Any],
+    gateway_provider: Callable[..., Any],
+    require_minor_clearance: Callable[..., Any] | None = None,
+    require_vault_open: Callable[[str], Any] | None = None,
 ) -> None:
-    """``/api/mobile/coach`` ucunu ``app``'e kaydeder.
-
-    ``gateway_provider``: TEK ağ geçidini verir (Aspasia'nın ``LLMGateway``'i).
-    İkinci bir LLM yolu açılmaz — bütçe/kota/ikame telemetrisi aynı yerden akar.
-    """
+    """``/api/mobile/coach`` ucunu ``app``'e kaydeder."""
 
     @app.post("/api/mobile/coach")
     async def mobile_coach(payload: MobileCoachPayload, request: Request):
-        """Koç yanıtı: istem sunucuda kurulur, model gateway'den geçer.
-
-        Dönen ``source``/``model`` alanları kaynağı GİZLEMEZ. Gateway hatası
-        sessizce yutulmaz: istemci hata sınıfını ve sebebini görür, kendi
-        geri düşüşünü (Gemini) açıkça etiketler.
-        """
+        """Koç yanıtı: istem sunucuda kurulur, model oda/tek ağ geçidinden geçer."""
+        if require_minor_clearance is not None:
+            blocked = require_minor_clearance(payload.client_id, subject=payload.user_message)
+            if blocked is not None:
+                return blocked
+        if require_vault_open is not None:
+            locked = require_vault_open(payload.client_id)
+            if locked is not None:
+                return locked
         if not rate_limit(f"mobile_coach:{rate_identity(request)}", "aspasia"):
             return JSONResponse(
                 {"error": {"code": "RATE_LIMITED", "message": "Danışman yoğun; kısa bir mola verin."}},
@@ -74,8 +75,6 @@ def register_mobile_coach_routes(
             sanitize_context,
         )
 
-        # Beyaz liste: istemci "system_prompt"/"instructions" gönderirse modele
-        # ULAŞMAZ. Düşen anahtarlar sessizce yutulmaz — yanıtta raporlanır.
         accepted_context = sanitize_context(payload.profile_context)
         dropped_context = sorted(set(payload.profile_context or {}) - set(accepted_context))
         system_prompt = build_system_prompt(
@@ -87,7 +86,10 @@ def register_mobile_coach_routes(
             payload.user_message, has_image=bool(payload.image_data)
         )
 
-        gateway = gateway_provider()
+        try:
+            gateway = gateway_provider(payload.client_id)
+        except TypeError:
+            gateway = gateway_provider()
         if gateway is None:
             return JSONResponse(
                 {"error": {"code": "GATEWAY_UNAVAILABLE", "message": "Model ağ geçidi yüklenemedi"}},

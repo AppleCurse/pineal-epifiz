@@ -1,4 +1,4 @@
-// Atlas Epifiz — LinkedIn içerik betiği (SAF çekirdek)
+// Pineal Epifiz — LinkedIn içerik betiği (SAF çekirdek)
 //
 // Bu dosya tarayıcıdan BAĞIMSIZDIR: `document`, `chrome`, `fetch` gibi
 // global'lere dokunmaz. Bu yüzden Node ile (eklenti yüklemeden) ölçülebilir:
@@ -15,7 +15,9 @@
 //      uydurma metin değil ham sebep yazılır.
 'use strict';
 
-const BACKEND_URL = 'http://127.0.0.1:8000';
+// [GENESIS G2] Canlı siteye bağlanır; geliştirici yerel sunucusu için
+// PINEAL_BACKEND_URL ortam değişkeni veya aşağıdaki sabit değiştirilebilir.
+const BACKEND_URL = 'https://pinealepifiz.com.tr';
 
 //: Sunucunun `reason` kodları → operatör metni. Listede OLMAYAN sebep
 //: uydurulmaz, HAM gösterilir (bilinmeyen sebebi "kanıt yok" diye yazmak,

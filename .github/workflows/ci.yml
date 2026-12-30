@@ -285,18 +285,22 @@ jobs:
           code=${PIPESTATUS[0]}
           # TEK annotation'da ham log kuyruğu: Actions annotation sayısı adım
           # başına sınırlı, ama annotation METNİ api.github.com'dan okunabilir.
-          blob=$(grep -nE 'error|warning: unused|-->|panicked' /tmp/cargo-check.log \
-                   | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          echo "::error title=cargo-check-failed::${blob}"
+          if [ "$code" -ne 0 ]; then
+            blob=$(grep -nE 'error|warning: unused|-->|panicked' /tmp/cargo-check.log \
+                     | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=cargo-check-failed::${blob}"
+          fi
           exit $code
       - name: Cargo test
         run: |
           set +e
           cargo test --locked 2>&1 | tee /tmp/cargo-test.log
           code=${PIPESTATUS[0]}
-          blob=$(grep -nE 'panicked at|^error|assertion|failures:|FAILED' /tmp/cargo-test.log \
-                   | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          echo "::error title=cargo-test-failed::${blob}"
+          if [ "$code" -ne 0 ]; then
+            blob=$(grep -nE 'panicked at|^error|assertion|failures:|FAILED' /tmp/cargo-test.log \
+                     | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=cargo-test-failed::${blob}"
+          fi
           exit $code
 
   android:

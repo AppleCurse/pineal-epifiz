@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
+from fastapi import Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -112,7 +113,10 @@ def register_report_routes(
     broadcast_log: Callable[[str, str, str], None],
     flag_env: Callable[[str], bool],
     require_vault_open: Callable[[str], Any] | None = None,
+    require_minor_clearance: Callable[..., Any] | None = None,
+    rate_identity: Callable[[ Any], str] | None = None,
 ) -> None:
+
     def _record_package_owner(room: dict, manifest_path: str, artifacts: list[dict[str, Any]]) -> None:
         if manifest_path:
             mname = Path(manifest_path).name
@@ -122,7 +126,6 @@ def register_report_routes(
             apath = str(art.get("path") or "")
             if apath and art.get("available", True):
                 record_new_task(room, f"report_file:{Path(apath).name}", None)
-    """``/api/report/*`` rotalarını kaydeder."""
 
     @app.get("/api/report/status")
     async def api_report_status():
@@ -140,17 +143,22 @@ def register_report_routes(
         }
 
     @app.post("/api/report/build")
-    async def api_report_build(req: ReportBuildPayload):
+    async def api_report_build(req: ReportBuildPayload, request: Request):
         from agent_core.capabilities.base import CapabilityContext
         from agent_core.capabilities.policy import PolicyState
         from agent_core.capabilities.registry import bootstrap
         from agent_core.capabilities.runner import CapabilityRunner
 
+        if require_minor_clearance is not None:
+            blocked = require_minor_clearance(req.client_id, subject=req.subject or req.title)
+            if blocked is not None:
+                return blocked
         if require_vault_open is not None:
             locked = require_vault_open(req.client_id)
             if locked is not None:
                 return locked
-        if not rate_limit(f"report:{req.client_id}", "report"):
+        ident = rate_identity(request) if rate_identity is not None else req.client_id
+        if not rate_limit(f"report:{ident}", "report"):
             return JSONResponse(
                 {"error": {"code": "RATE_LIMITED", "message": "Çok fazla rapor isteği"}},
                 status_code=429,

@@ -41,6 +41,7 @@ DeviationMethod = Literal[
     "z_score",
     "constant_break",
     "rate_decline",
+    "rate_increase",
     "insufficient_baseline",
     "no_baseline",
 ]
@@ -395,32 +396,79 @@ def _remove_outliers(values: list[float]) -> list[float]:
 def _compute_correlation(
     observations: Sequence[SignalObservation], signal_ids: Sequence[str]
 ) -> Optional[np.ndarray]:
-    """Sinyaller arası Pearson matrisi — bağımsızlık iddiasının kanıtı.
+    """Sinyaller arası İKİLİ (pairwise) Pearson matrisi — bağımsızlık iddiasının kanıtı.
 
-    Neden: ``gaze.ear_left`` ile ``gaze.ear_mean`` aynı ölçümün iki adıdır.
-    İkisi birlikte sapınca "iki bağımsız sinyal" değil, "tek eksen" sayılmalı.
+    [GENESIS G1.4] Eski N-yönlü eşzamanlı kesişim (`common & stamps` tüm sinyallerde
+    aynı anda) seyrek tek bir görsel/medya sinyali eklendiğinde diğer tüm sinyal
+    çiftlerinin korelasyon matrisini de `None` yaparak `RUPTURE_CONFIRMED` durumunu
+    matematiksel olarak imkânsızlaştırıyordu. Artık her `(i, j)` çifti kendi ortak
+    gözlem noktalarında (`n >= 10` tam zaman damgası; tam eşleşme yoksa `n >= 10`
+    ortak UTC gün kovası ortalaması) ölçülür; `< 10` ortak noktası olan çiftler
+    dürüstçe `NaN` kalır (0.0 uydurulmaz).
     """
-    if len(signal_ids) < 2:
+    m = len(signal_ids)
+    if m < 2:
         return None
-    series: dict[str, dict[datetime, float]] = {}
+    exact_series: dict[str, dict[datetime, float]] = {}
+    daily_buckets: dict[str, dict[object, list[float]]] = {}
     for obs in observations:
-        series.setdefault(obs.signal_id, {})[obs.timestamp] = obs.value
-    common: Optional[set[datetime]] = None
-    for sid in signal_ids:
-        stamps = set(series.get(sid, {}))
-        common = stamps if common is None else (common & stamps)
-    if not common or len(common) < 10:
+        if math.isnan(obs.value):
+            continue
+        exact_series.setdefault(obs.signal_id, {})[obs.timestamp] = float(obs.value)
+        daily_buckets.setdefault(obs.signal_id, {}).setdefault(obs.timestamp.date(), []).append(float(obs.value))
+
+    daily_series: dict[str, dict[object, float]] = {
+        sid: {day: float(np.mean(vals)) for day, vals in by_day.items()}
+        for sid, by_day in daily_buckets.items()
+    }
+
+    corr = np.full((m, m), np.nan, dtype=float)
+    any_pair_evaluated = False
+
+    def _pair_pearson(xs: np.ndarray, ys: np.ndarray) -> float:
+        if xs.size < 10 or ys.size < 10:
+            return float("nan")
+        sx = float(np.std(xs))
+        sy = float(np.std(ys))
+        if sx < CONSTANT_EPS or sy < CONSTANT_EPS:
+            return float("nan")
+        with np.errstate(invalid="ignore", divide="ignore"):
+            r = float(np.corrcoef(xs, ys)[0, 1])
+        return r
+
+    for i, sid_i in enumerate(signal_ids):
+        vals_i = list(exact_series.get(sid_i, {}).values())
+        if len(vals_i) >= 10 and float(np.std(vals_i)) >= CONSTANT_EPS:
+            corr[i, i] = 1.0
+        for j in range(i + 1, m):
+            sid_j = signal_ids[j]
+            s_i = exact_series.get(sid_i, {})
+            s_j = exact_series.get(sid_j, {})
+            common_ts = sorted(set(s_i) & set(s_j))
+            if len(common_ts) >= 10:
+                any_pair_evaluated = True
+                r_val = _pair_pearson(
+                    np.asarray([s_i[ts] for ts in common_ts], dtype=float),
+                    np.asarray([s_j[ts] for ts in common_ts], dtype=float),
+                )
+            else:
+                d_i = daily_series.get(sid_i, {})
+                d_j = daily_series.get(sid_j, {})
+                common_days = sorted(set(d_i) & set(d_j))
+                if len(common_days) >= 10:
+                    any_pair_evaluated = True
+                    r_val = _pair_pearson(
+                        np.asarray([d_i[day] for day in common_days], dtype=float),
+                        np.asarray([d_j[day] for day in common_days], dtype=float),
+                    )
+                else:
+                    r_val = float("nan")
+            corr[i, j] = r_val
+            corr[j, i] = r_val
+
+    if not any_pair_evaluated:
         return None
-    ordered = sorted(common)
-    matrix = np.asarray([[series[sid][ts] for sid in signal_ids] for ts in ordered], dtype=float)
-    matrix = matrix[~np.isnan(matrix).any(axis=1)]
-    if len(matrix) < 10:
-        return None
-    with np.errstate(invalid="ignore", divide="ignore"):
-        corr = np.corrcoef(matrix, rowvar=False)
-    # NaN KORUNUR: sabit seride korelasyon tanımsızdır. 0.0'a çevirmek
-    # "ilişki yok" uydurmak olurdu (bkz. correlation_between).
-    return np.asarray(corr, dtype=float)
+    return corr
 
 
 # ---------------------------------------------------------------------------

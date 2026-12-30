@@ -183,6 +183,17 @@ def register_commander_routes(
     @app.post("/api/commander/inject")
     async def inject_commander_evidence(payload: CommanderInjectPayload, request: Request):
         """Operatörün bulduğu ikiz hesap veya ek kanıtı doğrudan sisteme mühürler."""
+        if require_minor_clearance is not None:
+            blocked = require_minor_clearance(payload.client_id, subject=payload.evidence_value)
+            if blocked is not None:
+                return blocked
+        if not rate_limit(f"commander_inject:{rate_identity(request)}", "api"):
+            return JSONResponse(
+                {"error": {"code": "RATE_LIMITED", "message": "Çok fazla kanıt enjeksiyonu."}},
+                status_code=429,
+            )
+        # Oda mührünü dosya yazımından ÖNCE doğrula (başka operatörün odasına yazma 403).
+        executor = get_executor(payload.client_id) if get_executor is not None else None
         ev_type = payload.evidence_type.strip()
         val = payload.evidence_value.strip()
         target_agent = payload.target_agent or "all"
@@ -214,21 +225,42 @@ def register_commander_routes(
             )
 
         applied = False
-        if get_executor is not None:
+        if executor is not None:
             try:
-                executor = get_executor(payload.client_id)
                 mem_dir = getattr(getattr(executor, "memory", None), "storage_path", None)
                 if mem_dir:
+                    from agent_core.utils.operator_scope import active_operator_namespace
+
+                    op_ns = active_operator_namespace()
+                    fname = f"learnings_{op_ns}.json" if op_ns else "learnings.json"
                     injector = getattr(executor, "injector", None)
                     if injector is not None and hasattr(injector, "resolve_path"):
                         dest = injector.resolve_path(str(mem_dir))
                     else:
-                        from agent_core.utils.operator_scope import active_operator_namespace
-
-                        op_ns = active_operator_namespace()
-                        fname = f"learnings_{op_ns}.json" if op_ns else "learnings.json"
                         dest = os.path.join(str(mem_dir), fname)
-                    await asyncio.to_thread(_store_evidence, dict(entry), key, dest)
+                    # [GENESIS G1.5] Oda mührü CWD-BAĞIMSIZ: hedef, executor'ın
+                    # kendi storage_path'inden türetilir. `.pineal_memory` sabiti
+                    # yalnız `mem_dir`'in kendi çalışma dizinine göreli olduğu
+                    # varsayımıyla çalışırdı; servis başka dizinden ayağa kalkarsa
+                    # yanlış eşleşme üretilir (kanıt başka operatörün odasına
+                    # yazılabilirdi veya sessizce atılırdı).
+                    # Hedef, operatörün KENDİ bellek dizininin (mem_dir) içinde
+                    # kalmalı: dest'in mutlak yolu mem_dir'ın altında olmalı.
+                    own_room = os.path.abspath(str(mem_dir))
+                    dest_abs = os.path.abspath(dest)
+                    in_own_room = os.path.commonpath([own_room, dest_abs]) == own_room
+                    if in_own_room:
+                        await asyncio.to_thread(_store_evidence, dict(entry), key, dest)
+                    else:
+                        logger.warning(
+                            "Komutan kanıtı oda dışı hedefe YASAKLANDI: dest=%s oda=%s (başka operatörün alanı)",
+                            dest, own_room,
+                        )
+                        return JSONResponse(
+                            {"error": {"code": "OPERATOR_ROOM_MISMATCH",
+                                       "message": "Kanıt başka operatörün odasına yazılamaz."}},
+                            status_code=403,
+                        )
                     applied = True
                 bucket = getattr(executor, "injected_evidence", None)
                 if bucket is None:

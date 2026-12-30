@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Pineal-Gland"
+rootProject.name = "pineal-epifiz"
 include(":app")

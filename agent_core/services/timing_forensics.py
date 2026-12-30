@@ -192,10 +192,35 @@ def analyze_trajectory(
     }
 
 
+def _circular_mean_hour(hours: List[int]) -> float:
+    """Saatlerin (0..23) dairesel ortalaması: gece yarısı (23:00 ve 01:00 -> 00:00) bozulmaz."""
+    sin_sum = sum(math.sin(2.0 * math.pi * h / 24.0) for h in hours)
+    cos_sum = sum(math.cos(2.0 * math.pi * h / 24.0) for h in hours)
+    if abs(sin_sum) <= 1e-12 and abs(cos_sum) <= 1e-12:
+        xs = sorted(hours)
+        n = len(xs)
+        return float(xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2.0)
+    angle = math.atan2(sin_sum / len(hours), cos_sum / len(hours))
+    if angle < 0:
+        angle += 2.0 * math.pi
+    return angle * 24.0 / (2.0 * math.pi)
+
+
 def analyze_timing(post_times: List[str], engagement: Optional[List[Dict]] = None) -> Optional[Dict]:
-    hours = [h for h in (_extract_hour(t) for t in (post_times or [])) if h is not None]
-    if len(hours) < 3:
+    raw_items = list(post_times or [])
+    dated_hours: List[tuple[int, Optional[datetime], int]] = []
+    for idx, raw_t in enumerate(raw_items):
+        dt = _extract_dt(raw_t)
+        h = dt.hour if dt is not None else _extract_hour(raw_t)
+        if h is not None:
+            dated_hours.append((idx, dt, h))
+    if len(dated_hours) < 3:
         return None
+    # Tarih çözülebiliyorsa kronolojik sırala (ters kronolojik kazıyıcı dizilerinde drift işareti ters dönmesin)
+    if all(dt is not None for _, dt, _ in dated_hours):
+        dated_hours.sort(key=lambda item: (item[1], item[0]))  # type: ignore[arg-type]
+    hours = [h for _, _, h in dated_hours]
+
     hist = {f"{h:02d}": 0 for h in range(24)}
     for h in hours:
         hist[f"{h:02d}"] += 1
@@ -203,13 +228,12 @@ def analyze_timing(post_times: List[str], engagement: Optional[List[Dict]] = Non
     evening = sum(1 for h in hours if 20 <= h < 23)
     workday = sum(1 for h in hours if 9 <= h < 18)
 
-    def _median(xs):
-        xs = sorted(xs)
-        n = len(xs)
-        return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
-
     first_half, second_half = hours[: len(hours) // 2], hours[len(hours) // 2:]
-    drift_hours = (_median(second_half) - _median(first_half)) if first_half and second_half else 0
+    drift_hours = (
+        (_circular_mean_hour(second_half) - _circular_mean_hour(first_half))
+        if first_half and second_half
+        else 0.0
+    )
     if drift_hours > 12:
         drift_hours -= 24
     if drift_hours < -12:
@@ -225,7 +249,7 @@ def analyze_timing(post_times: List[str], engagement: Optional[List[Dict]] = Non
         "histogram": {k: v for k, v in hist.items() if v},
         "machine_note": (
             f"{len(hours)} paylaşımdan %{round(night/len(hours)*100)} gece (23:00-05:00) saati, "
-            f"tepe saat {peak}:00, zaman içinde medyan kayma {drift_hours:+.1f} saat. "
+            f"tepe saat {peak}:00, zaman içinde dairesel kayma {drift_hours:+.1f} saat. "
             f"(Bu cümle tamamen aritmetikten üretilmiştir; LLM değildir.)"
         ),
         # GÖREV 2.2: yorunge blogu (legacy anahtarlar birebir korunur).

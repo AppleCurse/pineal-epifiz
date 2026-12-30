@@ -69,11 +69,8 @@ async def _resolve_path(ctx: CapabilityContext) -> tuple[str, str, dict[str, Any
     raw = _source_from(ctx)
     if not raw:
         return "", "invalid_source", {}
-    from pathlib import Path
-
-    local = Path(raw).expanduser()
-    if "://" not in raw and local.exists():
-        return str(local), "", {"tool": "local_path", "source": raw}
+    # [GENESIS G0.1] Yerel yol kısa devresi YOK: tüm yollar fetch_media'nın
+    # kök hapsinden (media_dir + açık izinli kökler) geçer.
     fetched = await media_forensics.fetch_media(raw)
     notes = {
         "tool": fetched.tool,

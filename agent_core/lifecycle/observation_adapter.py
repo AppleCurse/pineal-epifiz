@@ -179,9 +179,19 @@ def _post_timestamp(post: Any, times: Sequence[Any], meta: Sequence[Any], index:
     return None
 
 
-def _post_shortcode(post: Any, meta: Sequence[Any], index: int) -> Optional[str]:
+def _post_shortcode(
+    post: Any,
+    meta: Sequence[Any],
+    index: int,
+    post_ids: Sequence[Any] = (),
+) -> Optional[str]:
     """Gönderinin medya kimliği (varsa) — zamanın matematiksel çapraz kanıtı."""
     candidates: list[Any] = []
+    if index < len(post_ids):
+        raw_pid = post_ids[index]
+        if isinstance(raw_pid, str) and raw_pid.strip():
+            extracted = shortcode_from_url(raw_pid)
+            candidates.append(extracted or raw_pid.strip())
     if isinstance(post, Mapping):
         candidates.extend([post.get("shortcode"), post.get("code")])
         for key in ("url", "post_url", "permalink"):
@@ -193,7 +203,10 @@ def _post_shortcode(post: Any, meta: Sequence[Any], index: int) -> Optional[str]
         candidates.append(meta[index].get("code"))
     for candidate in candidates:
         if isinstance(candidate, str) and candidate.strip():
-            return candidate.strip()
+            val = candidate.strip()
+            # Yalnız geçerli IG base64url shortcode adayları (sayısal post ID değil)
+            if not val.isdigit() and 5 <= len(val) <= 20:
+                return val
     return None
 
 
@@ -221,6 +234,8 @@ def align_platform_posts(
     types = list(raw_types) if isinstance(raw_types, (list, tuple)) else []
     raw_images = target_profile.get("images")
     images = list(raw_images) if isinstance(raw_images, (list, tuple)) else []
+    raw_pids = target_profile.get("post_ids")
+    post_ids = list(raw_pids) if isinstance(raw_pids, (list, tuple)) else []
 
     if times and len(times) != len(raw_posts):
         diagnostics.warn(
@@ -233,6 +248,11 @@ def align_platform_posts(
             f"evidence_types_mismatch: len(post_evidence_types)={len(types)} != len(posts)={len(raw_posts)}"
         )
         return []
+    if post_ids and len(post_ids) != len(raw_posts):
+        diagnostics.warn(
+            f"post_ids_mismatch: len(post_ids)={len(post_ids)} != len(posts)={len(raw_posts)}"
+        )
+        post_ids = []
 
     now_utc = ensure_utc(now or datetime.now(timezone.utc))
     aligned: list[AlignedPost] = []
@@ -252,7 +272,7 @@ def align_platform_posts(
             diagnostics.warn(f"timestamp_in_future[{index}]:{timestamp.isoformat()}")
             continue
 
-        shortcode = _post_shortcode(post, meta, index)
+        shortcode = _post_shortcode(post, meta, index, post_ids)
         if shortcode:
             drift = shortcode_time_drift_hours(timestamp, shortcode)
             if drift is None:
@@ -505,7 +525,18 @@ class VisualFrameExtractor:
             self.place_vocabulary = ()
             return
         cutoff = self.vocabulary_until or (frames[0].observed_at + timedelta(days=self.vocabulary_window_days))
-        discovery = [frame for frame in frames if frame.observed_at <= cutoff]
+        discovery = [
+            frame
+            for frame in frames
+            if frame.observed_at <= cutoff
+            and (
+                frame.corroboration_checked is not False
+                or bool(frame.detected_objects)
+                or bool(frame.environment_and_places)
+                or bool(frame.corroborated_objects)
+                or bool(frame.corroborated_places)
+            )
+        ]
 
         measured_objects = [self._tags(frame.detected_objects) for frame in discovery]
         measured_places = [self._tags(frame.environment_and_places) for frame in discovery]
@@ -573,36 +604,38 @@ class VisualFrameExtractor:
                     if isinstance(raw, (int, float)) and math.isfinite(float(raw)):
                         observations.append(SignalObservation(signal_id, ts, float(raw), ref))
 
-            # 2) Akış ritüelleri: varlık=1.0, YOKLUK=0.0 (yokluk kaydedilmezse ölçülemez).
+            # 2) Akış ritüelleri: varlık=1.0, YOKLUK=0.0 (yalnız içerik taraması yapıldıysa!).
+            # FAIL-CLOSED: Tier-1 piksel karesinde nesne/mekân taraması yapılmamışsa
+            # (corroboration_checked is False ve ölçüm boş) sahte 0.0 yokluk kaydı yazılmaz.
             measured_objects = {_slug_tag(item) for item in frame.detected_objects if _slug_tag(item)}
             measured_places = {_slug_tag(item) for item in frame.environment_and_places if _slug_tag(item)}
-            # Varlık iki kaynaktan okunur (ölçüm + mutabakat); YOKLUK yalnız
-            # iki kaynak da sessizse yazılır.
-            objects = measured_objects | self._tags(frame.corroborated_objects)
-            places = measured_places | self._tags(frame.corroborated_places)
-            observations.append(
-                SignalObservation("visual.object_richness", ts, float(len(objects)), ref)
-            )
-            for tag in self.object_vocabulary:
+            corroborated_present = bool(frame.corroborated_objects) or bool(frame.corroborated_places)
+            if frame.corroboration_checked is not False or measured_objects or measured_places or corroborated_present:
+                objects = measured_objects | self._tags(frame.corroborated_objects)
+                places = measured_places | self._tags(frame.corroborated_places)
                 observations.append(
-                    SignalObservation(
-                        f"ritual.obj.{tag}",
-                        ts,
-                        1.0 if tag in objects else 0.0,
-                        ref,
-                        {"evidence_grade": self.tag_grades.get(tag, "corroborated")},
-                    )
+                    SignalObservation("visual.object_richness", ts, float(len(objects)), ref)
                 )
-            for tag in self.place_vocabulary:
-                observations.append(
-                    SignalObservation(
-                        f"ritual.place.{tag}",
-                        ts,
-                        1.0 if tag in places else 0.0,
-                        ref,
-                        {"evidence_grade": self.tag_grades.get(tag, "corroborated")},
+                for tag in self.object_vocabulary:
+                    observations.append(
+                        SignalObservation(
+                            f"ritual.obj.{tag}",
+                            ts,
+                            1.0 if tag in objects else 0.0,
+                            ref,
+                            {"evidence_grade": self.tag_grades.get(tag, "corroborated")},
+                        )
                     )
-                )
+                for tag in self.place_vocabulary:
+                    observations.append(
+                        SignalObservation(
+                            f"ritual.place.{tag}",
+                            ts,
+                            1.0 if tag in places else 0.0,
+                            ref,
+                            {"evidence_grade": self.tag_grades.get(tag, "corroborated")},
+                        )
+                    )
 
             # 3) Habitat: YALNIZCA gerçek çekim + ölçülebilir arka plan.
             if capture == "camera_incidental" and frame.has_measurable_background:
