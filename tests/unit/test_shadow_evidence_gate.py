@@ -130,6 +130,7 @@ async def test_experimental_shadow_api_preserves_unmeasured_trait_nulls(monkeypa
 
     monkeypatch.setattr(api, "shadow_executor", ShadowExecutor())
     monkeypatch.setitem(api.app.state._state, "minor_cases", {})
+    monkeypatch.setattr(api, "_require_vault_open", lambda *a, **kw: None)
 
     result = await api.shadow_generate({"target_profile": {}})
 

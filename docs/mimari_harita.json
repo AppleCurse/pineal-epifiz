@@ -1744,6 +1744,7 @@
      "tests/integration/test_task_executor_flow.py",
      "tests/lifecycle/test_lifecycle_strata_bridge.py",
      "tests/test_pillar_engines.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
      "tests/unit/test_evidence_hash_and_fallback_gate.py",
      "tests/unit/test_evidence_timeline.py",
@@ -1779,6 +1780,7 @@
      "tests/integration/test_task_executor_flow.py",
      "tests/lifecycle/test_lifecycle_strata_bridge.py",
      "tests/test_pillar_engines.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_pillar_bundle_bridge.py",
      "tests/unit/test_pillar_evidence_adapter.py",
      "tests/unit/test_verifier_dual_mode.py"
@@ -1888,11 +1890,12 @@
     "S1_statik": [
      "tests/lifecycle/test_investigation.py",
      "tests/test_pillar_engines.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_spectrum_faz_b.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_spectrum_faz_b.py tests/test_pillar_engines.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_spectrum_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -1900,14 +1903,16 @@
    "tur": "modul",
    "katman": "motor",
    "dosya": "agent_core/engines/gravity_engine.py",
-   "amac": "GRAVITY narrative attractor engine.",
+   "amac": "GRAVITY narrative attractor engine (engagement + text-density modes).",
    "ek": {
     "uclar": []
    },
    "tetikleyenler": [
     "agent_core.engines.pillar_orchestrator"
    ],
-   "tetikledikleri": [],
+   "tetikledikleri": [
+    "agent_core.engines.void_engine"
+   ],
    "kanit": {
     "S1_statik": [
      "tests/test_pillar_engines.py",
@@ -1934,11 +1939,12 @@
    "kanit": {
     "S1_statik": [
      "tests/integration/test_epistemic_and_consent_honesty.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_final_sweep_honesty.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_final_sweep_honesty.py tests/integration/test_epistemic_and_consent_honesty.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_final_sweep_honesty.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -2027,7 +2033,7 @@
    "tur": "modul",
    "katman": "motor",
    "dosya": "agent_core/engines/spectrum.py",
-   "amac": "FAZ B · B6 — GERÇEK SPEKTRAL ANALİZ (FFT periodogramı).",
+   "amac": "FAZ B · B6 + GENESIS G1.3 — GERÇEK SPEKTRAL ANALİZ (FFT + Lomb-Scargle + Fisher g FAP).",
    "ek": {
     "uclar": []
    },
@@ -2037,11 +2043,12 @@
    "tetikledikleri": [],
    "kanit": {
     "S1_statik": [
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_spectrum_faz_b.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_spectrum_faz_b.py tests/unit/test_wiring_timing.py tests/integration/test_task_executor_flow.py"
+    "dogrula": "pytest -q tests/unit/test_spectrum_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_wiring_timing.py"
    }
   },
   {
@@ -2083,6 +2090,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.engines.gravity_engine",
     "agent_core.engines.pillar_orchestrator",
     "agent_core.engines.strata_engine"
    ],
@@ -2092,13 +2100,14 @@
    "kanit": {
     "S1_statik": [
      "tests/test_pillar_engines.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
      "tests/unit/test_goose_faz1_5_deep_hardening.py",
      "tests/unit/test_p2_strata_void_honesty.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_p2_strata_void_honesty.py tests/unit/test_goose_faz1_5_deep_hardening.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_p2_strata_void_honesty.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -2157,6 +2166,7 @@
      "tests/lifecycle/test_lifecycle_strata_bridge.py",
      "tests/lifecycle/test_rare_event_decline.py",
      "tests/lifecycle/test_semantic_contract.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_frame_evidence.py",
      "tests/unit/test_frame_semantics.py"
     ],
@@ -2226,7 +2236,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_cluster_analyzer.py tests/lifecycle/test_lifecycle_mutations.py tests/lifecycle/test_investigation.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_cluster_analyzer.py tests/lifecycle/test_lifecycle_mutations.py tests/unit/test_deterministic_math_genesis.py"
    }
   },
   {
@@ -2284,7 +2294,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_deviation_detector.py tests/lifecycle/test_lifecycle_mutations.py tests/lifecycle/test_investigation.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_deviation_detector.py tests/lifecycle/test_lifecycle_mutations.py tests/unit/test_deterministic_math_genesis.py"
    }
   },
   {
@@ -2412,7 +2422,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_medium_change.py tests/lifecycle/test_lifecycle_mutations.py tests/lifecycle/test_investigation.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_medium_change.py tests/lifecycle/test_lifecycle_mutations.py tests/unit/test_deterministic_math_genesis.py"
    }
   },
   {
@@ -2440,11 +2450,12 @@
      "tests/lifecycle/test_corroborated_labels.py",
      "tests/lifecycle/test_lifecycle_adapter.py",
      "tests/lifecycle/test_lifecycle_mutations.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_frame_evidence.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_frame_evidence.py tests/lifecycle/test_lifecycle_adapter.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_frame_evidence.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -2507,6 +2518,7 @@
      "tests/lifecycle/test_lifecycle_pipeline.py",
      "tests/lifecycle/test_lifecycle_reference_archetypes.py",
      "tests/lifecycle/test_semantic_contract.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_frame_semantics.py"
     ],
     "S2_calisma_zamani": true,
@@ -2531,11 +2543,12 @@
    ],
    "kanit": {
     "S1_statik": [
-     "tests/lifecycle/test_rare_event_decline.py"
+     "tests/lifecycle/test_rare_event_decline.py",
+     "tests/unit/test_deterministic_math_genesis.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_rare_event_decline.py tests/lifecycle/test_investigation.py tests/integration/test_task_executor_flow.py"
+    "dogrula": "pytest -q tests/lifecycle/test_rare_event_decline.py tests/unit/test_deterministic_math_genesis.py tests/integration/test_task_executor_flow.py"
    }
   },
   {
@@ -2583,7 +2596,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_strata_bridge.py tests/lifecycle/test_investigation.py tests/integration/test_task_executor_flow.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_strata_bridge.py tests/unit/test_deterministic_math_genesis.py tests/integration/test_task_executor_flow.py"
    }
   },
   {
@@ -2881,13 +2894,15 @@
     "backend.api"
    ],
    "tetikledikleri": [
-    "agent_core.services.theme_cluster"
+    "agent_core.services.theme_cluster",
+    "agent_core.utils.post_normalize"
    ],
    "kanit": {
     "S1_statik": [
      "tests/test_system_modules.py",
      "tests/unit/test_dark_nlp_and_shadow.py",
      "tests/unit/test_dark_triad_measurement.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_final_sweep_honesty.py",
      "tests/unit/test_gorev2_artiklar.py",
      "tests/unit/test_gorev2_depth_engine.py",
@@ -3207,11 +3222,12 @@
     "S1_statik": [
      "tests/integration/test_pipeline_e2e_wiring.py",
      "tests/unit/test_change_tracker_faz_b.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_change_tracker_faz_b.py tests/unit/test_m2_deletion_and_operator_isolation.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_change_tracker_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -3666,6 +3682,7 @@
    "kanit": {
     "S1_statik": [
      "tests/unit/test_depth_and_forensics.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_glue_forensics_wiring.py",
      "tests/unit/test_gorev2_depth_engine.py",
      "tests/unit/test_wiring_follower.py"
@@ -3765,12 +3782,13 @@
    "kanit": {
     "S1_statik": [
      "tests/integration/test_pipeline_e2e_wiring.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_graph_faz_b.py",
      "tests/unit/test_terminal_reject_visibility.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_graph_faz_b.py tests/unit/test_terminal_reject_visibility.py tests/unit/test_task_ownership.py"
+    "dogrula": "pytest -q tests/unit/test_graph_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_task_ownership.py"
    }
   },
   {
@@ -3939,6 +3957,7 @@
    "kanit": {
     "S1_statik": [
      "tests/integration/test_language_api_faz_d.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_language_capabilities.py",
      "tests/unit/test_language_detect.py"
     ],
@@ -4563,10 +4582,12 @@
     "agent_core.task_executor"
    ],
    "tetikledikleri": [
-    "agent_core.services.theme_cluster"
+    "agent_core.services.theme_cluster",
+    "agent_core.utils.post_normalize"
    ],
    "kanit": {
     "S1_statik": [
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_gorev2_artiklar.py",
      "tests/unit/test_gorev2_depth_engine.py"
     ],
@@ -4617,13 +4638,15 @@
     "agent_core.task_executor"
    ],
    "tetikledikleri": [
-    "agent_core.services.threshold_calibration"
+    "agent_core.services.threshold_calibration",
+    "agent_core.utils.post_normalize"
    ],
    "kanit": {
     "S1_statik": [
      "tests/unit/test_crawl_enricher.py",
      "tests/unit/test_depth_and_forensics.py",
      "tests/unit/test_depth_verification_trace.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
      "tests/unit/test_threshold_calibration_faz_b.py"
     ],
@@ -5030,11 +5053,12 @@
    "tetikledikleri": [],
    "kanit": {
     "S1_statik": [
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_gorev2_depth_engine.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_gorev2_depth_engine.py tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py"
+    "dogrula": "pytest -q tests/unit/test_gorev2_depth_engine.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -5555,7 +5579,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py"
+    "dogrula": "pytest -q tests/unit/test_uyandir.py tests/unit/test_mcp_server.py tests/e2e/test_smoke.py"
    }
   },
   {
@@ -5581,6 +5605,28 @@
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_optional_deps_probe.py tests/unit/test_uyandir.py tests/e2e/test_smoke.py"
+   }
+  },
+  {
+   "id": "agent_core.utils.post_normalize",
+   "tur": "modul",
+   "katman": "servis",
+   "dosya": "agent_core/utils/post_normalize.py",
+   "amac": "Kanonik gönderi metni normalleştirici (`list[str]` ve `list[dict]` uyumlu).",
+   "ek": {
+    "uclar": []
+   },
+   "tetikleyenler": [
+    "agent_core.psychology.dark_triad",
+    "agent_core.services.psychodynamic_depth",
+    "agent_core.services.quote_guard"
+   ],
+   "tetikledikleri": [],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py"
    }
   },
   {
@@ -6707,6 +6753,7 @@
    "kanit": {
     "S1_statik": [
      "tests/unit/test_brain_hub_gates.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_epistemic_layer.py",
      "tests/unit/test_hook_studio.py",
      "tests/unit/test_wiring_guard.py"
@@ -6953,7 +7000,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_stt_multipart_engine.py tests/integration/test_speech_api_faz_c.py tests/e2e/test_capability_reachability_e2e.py"
+    "dogrula": "pytest -q tests/unit/test_stt_multipart_engine.py tests/integration/test_speech_api_faz_c.py tests/unit/test_security_genesis_p0.py"
    }
   },
   {
@@ -7198,7 +7245,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_brain_hub_gates.py tests/unit/test_room_ownership_idor.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_brain_hub_gates.py tests/unit/test_room_ownership_idor.py tests/unit/test_uyandir.py"
    }
   },
   {
@@ -7435,7 +7482,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_browser_infrastructure_gate.py tests/integration/test_live_fixes_2026_09.py tests/unit/test_live_gate_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_browser_infrastructure_gate.py tests/integration/test_live_fixes_2026_09.py"
    }
   },
   {
@@ -7457,7 +7504,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_terminal_reject_visibility.py tests/unit/test_live_gate_repairs.py tests/e2e/test_cross_stack_runtime.py"
+    "dogrula": "pytest -q tests/unit/test_terminal_reject_visibility.py tests/e2e/test_cross_stack_runtime.py tests/audit/test_boss2_ghost_task_lock.py"
    }
   },
   {
@@ -11362,7 +11409,7 @@
    "kaynak": "agent_core.capabilities.state",
    "hedef": "agent_core.utils.operator_scope",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.capabilities.timeline_bridge",
@@ -11452,6 +11499,12 @@
    "kaynak": "agent_core.engines.gravity_engine",
    "hedef": "agent_core.domain.pillar_wave2_models",
    "tur": "sozlesme",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.engines.gravity_engine",
+   "hedef": "agent_core.engines.void_engine",
+   "tur": "cagirir",
    "baglanti_kanitli": true
   },
   {
@@ -11983,6 +12036,12 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "agent_core.psychology.dark_triad",
+   "hedef": "agent_core.utils.post_normalize",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
    "kaynak": "agent_core.safety",
    "hedef": "agent_core.safety.minor_gate",
    "tur": "cagirir",
@@ -12022,13 +12081,13 @@
    "kaynak": "agent_core.services.canonical_memory",
    "hedef": "backend.security.principal",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.canonical_memory",
    "hedef": "backend.security.task_ownership",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.change_tracker",
@@ -12406,7 +12465,7 @@
    "kaynak": "agent_core.services.media_forensics",
    "hedef": "agent_core.utils.operator_scope",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.memory_crystal",
@@ -12661,6 +12720,12 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "agent_core.services.psychodynamic_depth",
+   "hedef": "agent_core.utils.post_normalize",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
    "kaynak": "agent_core.services.quota_governor",
    "hedef": "agent_core.services.final_routing_policy",
    "tur": "cagirir",
@@ -12675,6 +12740,12 @@
   {
    "kaynak": "agent_core.services.quote_guard",
    "hedef": "agent_core.services.threshold_calibration",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.services.quote_guard",
+   "hedef": "agent_core.utils.post_normalize",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -12868,7 +12939,7 @@
    "kaynak": "agent_core.services.speech",
    "hedef": "agent_core.utils.operator_scope",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "agent_core.services.speech",
@@ -14236,7 +14307,7 @@
    "kaynak": "backend.routes.brain_hub",
    "hedef": "agent_core.capabilities.runner",
    "tur": "cagirir",
-   "baglanti_kanitli": true
+   "baglanti_kanitli": false
   },
   {
    "kaynak": "backend.routes.brain_hub",
@@ -14680,7 +14751,7 @@
    "kaynak": "backend.routes.tasks",
    "hedef": "agent_core.services.media_forensics",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.routes.tasks",
@@ -14692,7 +14763,7 @@
    "kaynak": "backend.routes.tasks",
    "hedef": "agent_core.services.report_factory",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.routes.tasks",
@@ -14776,7 +14847,7 @@
    "kaynak": "backend.security.task_ownership",
    "hedef": "agent_core.safety.minor_gate",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.services.aspasia_state",

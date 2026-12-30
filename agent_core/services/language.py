@@ -206,9 +206,10 @@ def _score_languages(text: str, tokens: list, letters: int) -> Dict[str, float]:
             weighted = 0.0
             for ch, weight in markers.items():
                 weighted += text.count(ch) * weight
-                low = "i" if ch == "İ" else ch.lower()
-                if len(low) == 1 and low != ch and low not in markers:
-                    weighted += text.count(low) * weight
+                if ch != "İ":
+                    low = ch.lower()
+                    if len(low) == 1 and low != ch and low not in markers:
+                        weighted += text.count(low) * weight
                 up = ch.upper()
                 if len(up) == 1 and up != ch and ch != "ı" and up not in markers:
                     weighted += text.count(up) * weight

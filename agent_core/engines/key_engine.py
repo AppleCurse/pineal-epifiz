@@ -34,12 +34,14 @@ class KeyEngine:
             timing_window = "Karma saatler (gündüz ve akşam dengeli)."
             rule_trace.append(f"frequency.night_energy_share={freq.night_energy_share:.3f} in [0.10,0.35] -> Karma")
 
+        seismos_events = int(getattr(seismos, "event_count", 0) or 0)
+        seismos_intensity = float(getattr(seismos, "max_intensity", 0.0) or 0.0)
         tension_parts = (
             ([f"Az ifade edilen alan: {void.top_voids[0]}"] if void.top_voids else [])
             + ([f"Geçmiş tema: {strata.fossils[0].topic}"] if strata.fossils else [])
             + (
-                [f"Sismik kırılma: {seismos.event_count} olay (şiddet={seismos.max_intensity:.2f})"]
-                if seismos.status == EvidenceStatus.OBSERVED and seismos.event_count > 0
+                [f"Sismik kırılma: {seismos_events} olay (şiddet={seismos_intensity:.2f})"]
+                if seismos.status == EvidenceStatus.OBSERVED and seismos_events > 0
                 else []
             )
         )
@@ -55,9 +57,9 @@ class KeyEngine:
             rule_trace.append(f"gravity.dominant_attractor='{dom}' -> gate_key anchored")
 
         walls = [f"Geçmişte kalan '{x.topic}' konusuna doğrudan yüklenmeyin." for x in strata.fossils[:2]]
-        if seismos.status == EvidenceStatus.OBSERVED and seismos.event_count > 0:
+        if seismos.status == EvidenceStatus.OBSERVED and seismos_events > 0:
             walls.append("Ani paylaşım sessizliği/patlaması dönemlerine baskı kurmadan yaklaşın.")
-            rule_trace.append(f"seismos.event_count={seismos.event_count} -> volatility wall added")
+            rule_trace.append(f"seismos.event_count={seismos_events} -> volatility wall added")
         if not walls:
             walls = ["Belirgin sınır tespit edilemedi; dikkatli gözlem sürdürülmeli."]
 
@@ -88,13 +90,13 @@ class KeyEngine:
                 )
             )
             rule_trace.append(f"pulse.rhythm_signature='{pulse.rhythm_signature}' (conf={pulse_conf:.2f})")
-        if seismos.status == EvidenceStatus.OBSERVED and seismos.event_count > 0:
+        if seismos.status == EvidenceStatus.OBSERVED and seismos_events > 0:
             vectors.append(
                 ResonanceVector(
                     dimension="seismic_pacing",
-                    approach=f"Sismik dalgalanma ({seismos.event_count} olay) dikkate alınarak esnek tempo.",
+                    approach=f"Sismik dalgalanma ({seismos_events} olay) dikkate alınarak esnek tempo.",
                     avoid="Sessizlik aralıklarını kişisel algılamayın.",
-                    confidence=min(1.0, max(0.3, float(seismos.max_intensity) / 5.0)),
+                    confidence=min(1.0, max(0.3, seismos_intensity / 5.0)),
                     source_pillars=["seismos"],
                 )
             )
@@ -117,7 +119,7 @@ class KeyEngine:
             else (EvidenceStatus.LOW_POWER if all(x.status in (EvidenceStatus.LOW_POWER, EvidenceStatus.INSUFFICIENT_DATA) for x in reports) and weak_count > 0 else EvidenceStatus.WEAK)
         )
         rule_trace.append(
-            f"status={synthesized_status.value} (strong={strong_count}, weak={weak_count}, conf={conf:.2f})"
+            f"status={synthesized_status.value} (strong={strong_count}, weak={weak_count}, score={conf:.2f})"
         )
 
         summary = {
@@ -125,7 +127,7 @@ class KeyEngine:
             for k, x in zip(names, reports)
         }
         seismos_suffix = (
-            f" · sismik={seismos.event_count}" if seismos.status != EvidenceStatus.INSUFFICIENT_DATA else ""
+            f" · sismik={seismos_events}" if seismos.status != EvidenceStatus.INSUFFICIENT_DATA else ""
         )
         return KeyReport(
             status=synthesized_status,
@@ -140,6 +142,6 @@ class KeyEngine:
             pillar_summary=summary,
             rule_trace=rule_trace,
             confidence=conf,
-            machine_note=f"KEY: Sentez tamamlandı · kapsam={active}/6 motor aktif (güçlü={strong_count}, güven={conf:.2f}).",
+            machine_note=f"KEY: Sentez tamamlandı · kapsam={active}/6 motor aktif (güçlü={strong_count}, ağırlık={conf:.2f}).",
             evidence_refs=["key:synthesized"],
         )

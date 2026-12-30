@@ -828,24 +828,36 @@ class PinealExecutor:
             cur_times = list(base_profile.get("post_times") or [])
             cur_types = list(base_profile.get("post_evidence_types") or [])
             cur_meta = list(base_profile.get("posts_meta") or [])
+            cur_images = list(base_profile.get("images") or [])
+            cur_ids = list(base_profile.get("post_ids") or [])
+            cur_post_types = list(base_profile.get("post_types") or [])
 
             seen: set[tuple[str, str]] = set()
-            merged_rows: list[tuple[str, str, str, Any]] = []
+            merged_rows: list[tuple[str, Any, str, Any, Any, Any, Any]] = []
 
             def _collect_from(
                 posts: list[Any],
                 times: list[Any],
                 ev_types: list[Any],
                 metas: list[Any],
+                images: list[Any],
+                post_ids: list[Any],
+                post_types: list[Any],
             ) -> int:
                 added = 0
-                limit = min(len(posts), len(times))
+                limit = min(max(len(posts), len(images), len(post_ids)), len(times))
                 for idx in range(limit):
-                    p_text = str(posts[idx] or "").strip()
+                    raw_post = posts[idx] if idx < len(posts) else ""
+                    p_text = str(raw_post or "").strip() if not isinstance(raw_post, dict) else str(raw_post.get("caption") or raw_post.get("text") or "").strip()
                     p_time = str(times[idx] or "").strip()
-                    if not p_text or not p_time:
+                    p_img = images[idx] if idx < len(images) else None
+                    p_id = post_ids[idx] if idx < len(post_ids) else None
+                    if not p_time:
                         continue
-                    sig = (p_time, p_text[:160])
+                    if not p_text and not p_img and not p_id:
+                        continue
+                    sig_key = str(p_id or p_img or p_text[:160])
+                    sig = (p_time, sig_key)
                     if sig in seen:
                         continue
                     seen.add(sig)
@@ -855,11 +867,12 @@ class PinealExecutor:
                         else "platform_post"
                     )
                     meta_item = metas[idx] if idx < len(metas) else {}
-                    merged_rows.append((p_time, p_text, ev_t, meta_item))
+                    p_type = post_types[idx] if idx < len(post_types) else None
+                    merged_rows.append((p_time, raw_post, ev_t, meta_item, p_img, p_id, p_type))
                     added += 1
                 return added
 
-            _collect_from(cur_posts, cur_times, cur_types, cur_meta)
+            _collect_from(cur_posts, cur_times, cur_types, cur_meta, cur_images, cur_ids, cur_post_types)
             historical_added = 0
 
             try:
@@ -899,6 +912,9 @@ class PinealExecutor:
                     list(hist_tp.get("post_times") or []),
                     list(hist_tp.get("post_evidence_types") or []),
                     list(hist_tp.get("posts_meta") or []),
+                    list(hist_tp.get("images") or []),
+                    list(hist_tp.get("post_ids") or []),
+                    list(hist_tp.get("post_types") or []),
                 )
 
             if historical_added > 0 and merged_rows:
@@ -907,6 +923,12 @@ class PinealExecutor:
                 base_profile["post_times"] = [r[0] for r in merged_rows]
                 base_profile["post_evidence_types"] = [r[2] for r in merged_rows]
                 base_profile["posts_meta"] = [r[3] for r in merged_rows]
+                if any(r[4] is not None for r in merged_rows):
+                    base_profile["images"] = [r[4] for r in merged_rows]
+                if any(r[5] is not None for r in merged_rows):
+                    base_profile["post_ids"] = [r[5] for r in merged_rows]
+                if any(r[6] is not None for r in merged_rows):
+                    base_profile["post_types"] = [r[6] for r in merged_rows]
                 base_profile["_historical_merged_post_count"] = historical_added
         except Exception as exc:  # noqa: BLE001
             self._log("WARNING", f"[{current_task_id}] BOYLAMSAL BELLEK birleştirilemedi: {exc}")
@@ -1075,14 +1097,15 @@ class PinealExecutor:
             """Kırılmanın dış etkenlerden bağımsız olup olmadığını profil ve kanıt zaman çizgisiyle denetler."""
             profile = input_data.get("target_profile") or {}
             posts = profile.get("posts") or []
-            evidence = status.evidence_chain or []
 
             external_shocks = []
             for post in posts:
                 if isinstance(post, dict):
-                    caption = str(post.get("caption") or "").lower()
-                    if any(term in caption for term in ("evlend", "taşın", "yeni iş", "ayrıl", "hastalık", "kaza")):
-                        external_shocks.append(caption[:50])
+                    caption = str(post.get("caption") or post.get("text") or "").lower()
+                else:
+                    caption = str(post or "").lower()
+                if any(term in caption for term in ("evlend", "taşın", "yeni iş", "ayrıl", "hastalık", "kaza")):
+                    external_shocks.append(caption[:50])
 
             if external_shocks:
                 return ProbeOutcome(
@@ -1090,22 +1113,17 @@ class PinealExecutor:
                     detail=f"dış faktör korelasyonu tespit edildi: {len(external_shocks)} olay (bağımsızlık dış şokla ilişkili)",
                     observations_added=len(external_shocks),
                 )
-            elif len(posts) >= 3 or len(evidence) >= 5:
-                return ProbeOutcome(
-                    status="resolved",
-                    detail="zaman çizelgesinde dış şok izi yok; sapma içsel ve bağımsız dinamik olarak doğrulandı",
-                    observations_added=1,
-                )
             return ProbeOutcome(
                 status="no_new_evidence",
-                detail="bağımsızlık doğrulaması için yeterli profil verisi ve gönderi geçmişi yok",
+                detail="dış etken bağımsızlığı yalnızca metin taramasıyla kanıtlanamaz; kök neden UNKNOWN korunur",
+                observations_added=0,
             )
 
         probes["independence_crosscheck"] = _independence_crosscheck_probe
 
         async def _medium_provenance_audit_probe(question, *, budget_seconds: float) -> ProbeOutcome:
             """Medyadaki üretim biçimini (doğal kamera vs kurgu vs sentetik) classify_media ile denetler."""
-            from agent_core.lifecycle.media_provenance import classify_media
+            from agent_core.lifecycle.media_provenance import classify_media, measure_background
 
             frames = (status.visual_evidence or {}).get("frames") if isinstance(status.visual_evidence, dict) else []
             if not frames:
@@ -1121,7 +1139,9 @@ class PinealExecutor:
                 fid = str(frame.get("frame_id") or "")
                 exif = frame.get("exif") if isinstance(frame.get("exif"), dict) else None
                 cap = str(frame.get("caption") or "")
-                res = classify_media(fid, exif=exif, caption=cap)
+                local_path = frame.get("local_path") or frame.get("image_path")
+                bg = measure_background(str(local_path)) if local_path else None
+                res = classify_media(fid, exif=exif, caption=cap, background=bg)
                 if res.capture_class == "camera_incidental":
                     classified["incidental"] += 1
                 elif res.capture_class in ("camera_staged", "edited_composite"):
@@ -1156,7 +1176,7 @@ class PinealExecutor:
                 input_data["visual_evidence"] = {}
             input_data["visual_evidence"]["frames"] = ordered
             return analyze_life_rupture(
-                input_data.get("target_profile"), visual_evidence=input_data["visual_evidence"],
+                longitudinal_profile, visual_evidence=input_data["visual_evidence"],
                 frequency_map=status.frequency_map, strata_map=status.strata_map,
                 subject_id=str(status.task_id),
             ).model_dump(mode="json")
@@ -1253,6 +1273,9 @@ class PinealExecutor:
             key: payload.get(key)
             for key in (
                 "schema_version", "report_id", "status", "cluster_state",
+                "baseline_window_start", "baseline_window_end",
+                "target_window_start", "target_window_end",
+                "short_horizon_exploratory", "axes",
                 "family_count", "families", "persistence_days",
                 "cluster_window_start", "cluster_window_end",
                 "candidate_signal_count", "confirmed_independent_signal_count",

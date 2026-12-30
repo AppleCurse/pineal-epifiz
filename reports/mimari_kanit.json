@@ -12,11 +12,11 @@
   ]
  },
  "ozet": {
-  "olculen_dugum": 248,
-  "calisma_zamani_kanitli": 248,
-  "uctan_uca_kanitli": 216,
-  "olculen_kenar": 741,
-  "baglanti_kanitli_kenar": 710
+  "olculen_dugum": 249,
+  "calisma_zamani_kanitli": 249,
+  "uctan_uca_kanitli": 217,
+  "olculen_kenar": 753,
+  "baglanti_kanitli_kenar": 721
  },
  "dugumler": {
   "agent_core.agents.authenticity_auditor": {
@@ -530,7 +530,7 @@
    "uctan_uca": true,
    "kanit_dosyalari": [
     "tests/lifecycle/test_lifecycle_cluster_analyzer.py",
-    "tests/lifecycle/test_investigation.py",
+    "tests/unit/test_deterministic_math_genesis.py",
     "tests/integration/test_task_executor_flow.py"
    ]
   },
@@ -539,7 +539,7 @@
    "uctan_uca": true,
    "kanit_dosyalari": [
     "tests/unit/test_wiring_timing.py",
-    "tests/lifecycle/test_investigation.py",
+    "tests/unit/test_deterministic_math_genesis.py",
     "tests/integration/test_task_executor_flow.py"
    ]
   },
@@ -548,7 +548,7 @@
    "uctan_uca": true,
    "kanit_dosyalari": [
     "tests/lifecycle/test_lifecycle_deviation_detector.py",
-    "tests/lifecycle/test_investigation.py",
+    "tests/unit/test_deterministic_math_genesis.py",
     "tests/integration/test_task_executor_flow.py"
    ]
   },
@@ -557,7 +557,7 @@
    "uctan_uca": true,
    "kanit_dosyalari": [
     "tests/unit/test_wiring_timing.py",
-    "tests/lifecycle/test_investigation.py",
+    "tests/unit/test_deterministic_math_genesis.py",
     "tests/integration/test_task_executor_flow.py"
    ]
   },
@@ -593,7 +593,7 @@
    "uctan_uca": true,
    "kanit_dosyalari": [
     "tests/lifecycle/test_lifecycle_medium_change.py",
-    "tests/lifecycle/test_investigation.py",
+    "tests/unit/test_deterministic_math_genesis.py",
     "tests/integration/test_task_executor_flow.py"
    ]
   },
@@ -629,7 +629,7 @@
    "uctan_uca": true,
    "kanit_dosyalari": [
     "tests/lifecycle/test_rare_event_decline.py",
-    "tests/lifecycle/test_investigation.py",
+    "tests/unit/test_deterministic_math_genesis.py",
     "tests/integration/test_task_executor_flow.py"
    ]
   },
@@ -647,7 +647,7 @@
    "uctan_uca": true,
    "kanit_dosyalari": [
     "tests/lifecycle/test_lifecycle_strata_bridge.py",
-    "tests/lifecycle/test_investigation.py",
+    "tests/unit/test_deterministic_math_genesis.py",
     "tests/integration/test_task_executor_flow.py"
    ]
   },
@@ -1460,8 +1460,8 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
-    "tests/unit/test_p0_repairs.py",
-    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
     "tests/e2e/test_smoke.py"
    ]
   },
@@ -1471,6 +1471,15 @@
    "kanit_dosyalari": [
     "tests/unit/test_optional_deps_probe.py",
     "tests/unit/test_uyandir.py",
+    "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.utils.post_normalize": {
+   "calisma_zamani": true,
+   "uctan_uca": true,
+   "kanit_dosyalari": [
+    "tests/unit/test_p0_repairs.py",
+    "tests/unit/test_wiring_api.py",
     "tests/e2e/test_smoke.py"
    ]
   },
@@ -1489,7 +1498,7 @@
    "kanit_dosyalari": [
     "tests/unit/test_wiring_api.py",
     "tests/unit/test_retina_faz_a.py",
-    "tests/e2e/test_capability_reachability_e2e.py"
+    "tests/e2e/test_smoke.py"
    ]
   },
   "agent_core.version": {
@@ -1743,7 +1752,8 @@
    "calisma_zamani": true,
    "uctan_uca": false,
    "kanit_dosyalari": [
-    "tests/unit/test_mobile_coach_bridge.py"
+    "tests/unit/test_mobile_coach_bridge.py",
+    "tests/unit/test_security_genesis_p0.py"
    ]
   },
   "backend.routes.preflight": {
@@ -1776,7 +1786,7 @@
    "uctan_uca": true,
    "kanit_dosyalari": [
     "tests/integration/test_speech_api_faz_c.py",
-    "tests/unit/test_stt_multipart_engine.py",
+    "tests/unit/test_security_genesis_p0.py",
     "tests/e2e/test_capability_reachability_e2e.py"
    ]
   },
@@ -1837,8 +1847,8 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
-    "tests/unit/test_p0_repairs.py",
-    "tests/unit/test_wiring_api.py",
+    "tests/unit/test_uyandir.py",
+    "tests/unit/test_mcp_server.py",
     "tests/e2e/test_smoke.py"
    ]
   },
@@ -1916,7 +1926,6 @@
    "calisma_zamani": true,
    "uctan_uca": false,
    "kanit_dosyalari": [
-    "tests/unit/test_live_gate_repairs.py",
     "tests/unit/test_browser_infrastructure_gate.py",
     "tests/integration/test_live_fixes_2026_09.py"
    ]
@@ -1925,9 +1934,9 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
-    "tests/unit/test_live_gate_repairs.py",
     "tests/unit/test_terminal_reject_visibility.py",
-    "tests/e2e/test_cross_stack_runtime.py"
+    "tests/e2e/test_cross_stack_runtime.py",
+    "tests/audit/test_boss2_ghost_task_lock.py"
    ]
   },
   "backend.services.vault_state": {
@@ -2366,6 +2375,7 @@
   "agent_core.capabilities.runner -> yetenek:voice.stt.local",
   "agent_core.capabilities.runner -> yetenek:voice.tts.local",
   "agent_core.capabilities.state -> agent_core.capabilities.policy",
+  "agent_core.capabilities.state -> agent_core.utils.operator_scope",
   "agent_core.capabilities.timeline_bridge -> agent_core.capabilities.base",
   "agent_core.capabilities.timeline_bridge -> agent_core.domain.evidence_models",
   "agent_core.capabilities.timeline_bridge -> agent_core.services.evidence_timeline",
@@ -2374,6 +2384,7 @@
   "agent_core.engines.frequency_engine -> agent_core.engines.spectrum",
   "agent_core.engines.frequency_engine -> agent_core.services.post_units",
   "agent_core.engines.gravity_engine -> agent_core.domain.pillar_wave2_models",
+  "agent_core.engines.gravity_engine -> agent_core.engines.void_engine",
   "agent_core.engines.key_engine -> agent_core.domain.pillar_wave2_models",
   "agent_core.engines.pillar_orchestrator -> agent_core.domain.pillar_wave2_models",
   "agent_core.engines.pillar_orchestrator -> agent_core.engines.frequency_engine",
@@ -2448,10 +2459,13 @@
   "agent_core.mcp.tools -> agent_core.capabilities.base",
   "agent_core.mcp.tools -> agent_core.capabilities.registry",
   "agent_core.psychology.dark_triad -> agent_core.services.theme_cluster",
+  "agent_core.psychology.dark_triad -> agent_core.utils.post_normalize",
   "agent_core.scraper.run_scraper -> agent_core.scraper.vault_gate",
   "agent_core.scraper.vault_gate -> agent_core.utils.vault_path",
   "agent_core.services.agent_status_tracker -> agent_core.services.redis_bus",
   "agent_core.services.canonical_memory -> agent_core.utils.security",
+  "agent_core.services.canonical_memory -> backend.security.principal",
+  "agent_core.services.canonical_memory -> backend.security.task_ownership",
   "agent_core.services.change_tracker -> agent_core.utils.operator_scope",
   "agent_core.services.claim_aggregator -> agent_core.domain.evidence_models",
   "agent_core.services.claim_aggregator -> agent_core.services.identity_context",
@@ -2510,6 +2524,7 @@
   "agent_core.services.media_forensics -> agent_core.capabilities.egress",
   "agent_core.services.media_forensics -> agent_core.services.language",
   "agent_core.services.media_forensics -> agent_core.services.net_hygiene",
+  "agent_core.services.media_forensics -> agent_core.utils.operator_scope",
   "agent_core.services.memory_crystal -> agent_core.utils.operator_scope",
   "agent_core.services.memory_injector -> agent_core.utils.operator_scope",
   "agent_core.services.message_decision_context -> agent_core.domain.evidence_models",
@@ -2547,9 +2562,11 @@
   "agent_core.services.profile_router -> yetenek:sensor.x.twscrape",
   "agent_core.services.provider_manager -> agent_core.utils.security",
   "agent_core.services.psychodynamic_depth -> agent_core.services.theme_cluster",
+  "agent_core.services.psychodynamic_depth -> agent_core.utils.post_normalize",
   "agent_core.services.quota_governor -> agent_core.services.final_routing_policy",
   "agent_core.services.quota_governor -> agent_core.services.provider_manager",
   "agent_core.services.quote_guard -> agent_core.services.threshold_calibration",
+  "agent_core.services.quote_guard -> agent_core.utils.post_normalize",
   "agent_core.services.report_factory -> agent_core.domain.evidence_models",
   "agent_core.services.report_factory -> agent_core.services.evidence_timeline",
   "agent_core.services.report_factory -> agent_core.utils.operator_scope",
@@ -2580,6 +2597,7 @@
   "agent_core.services.speech -> agent_core.capabilities.policy",
   "agent_core.services.speech -> agent_core.capabilities.registry",
   "agent_core.services.speech -> agent_core.capabilities.runner",
+  "agent_core.services.speech -> agent_core.utils.operator_scope",
   "agent_core.services.speech -> yetenek:voice.report.script",
   "agent_core.services.speech -> yetenek:voice.stt.local",
   "agent_core.services.speech -> yetenek:voice.tts.local",
@@ -2790,7 +2808,6 @@
   "backend.api -> yetenek:verifier.jury.local",
   "backend.checkpoint_store -> agent_core.utils.security",
   "backend.routes.brain_hub -> agent_core.capabilities.registry",
-  "backend.routes.brain_hub -> agent_core.capabilities.runner",
   "backend.routes.brain_hub -> agent_core.capabilities.state",
   "backend.routes.brain_hub -> agent_core.services.graph_builder",
   "backend.routes.brain_hub -> agent_core.utils.security",
@@ -2858,7 +2875,9 @@
   "backend.routes.support -> backend.security.task_ownership",
   "backend.routes.tasks -> agent_core.services.change_tracker",
   "backend.routes.tasks -> agent_core.services.hindsight_memory",
+  "backend.routes.tasks -> agent_core.services.media_forensics",
   "backend.routes.tasks -> agent_core.services.memory_crystal",
+  "backend.routes.tasks -> agent_core.services.report_factory",
   "backend.routes.tasks -> agent_core.services.response_cache",
   "backend.routes.tasks -> agent_core.utils.security",
   "backend.routes.tasks -> backend.security.task_access",
@@ -2869,6 +2888,7 @@
   "backend.routes.websocket -> backend.security.principal",
   "backend.security.scanner_consent -> agent_core.services.consent_ledger",
   "backend.security.task_access -> backend.security.task_ownership",
+  "backend.security.task_ownership -> agent_core.safety.minor_gate",
   "backend.services.aspasia_state -> agent_core.aspasia.interface",
   "backend.services.osint_dossier -> agent_core.domain.channel_status",
   "backend.services.osint_dossier -> agent_core.services.identity_context",

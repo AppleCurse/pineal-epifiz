@@ -103,10 +103,10 @@ def cluster_texts(texts) -> Dict:
         }
         for tid, members in enumerate(ordered)
     ]
-    # [GENESIS G1.3] Tek metin (n == 1) ne "tekrar"dır ne de "izole anomali"dir.
+    # [GENESIS G1.3] Tek metin (n == 1) izole anomali değildir; repetition_score=1.0 sözleşmesi korunur.
     if n == 1:
         anomalies: List[int] = []
-        rep_score = 0.0
+        rep_score = 1.0
     else:
         anomalies = sorted(
             idx for members in ordered if len(members) == 1 for idx in members

@@ -154,7 +154,7 @@ def analyze_spectrum(
         harm_indices = [m * h0 - 1 for m in (1, 2, 3) if (m * h0 - 1) < m_bins]
         # Kat sayısına göre serbestlik derecesi düzeltmesi: tek çubuk eşdeğeri
         comb_share = float(sum(raw_usable[idx] for idx in harm_indices)) / raw_total
-        eff_g = comb_share / (1.0 + 0.35 * (len(harm_indices) - 1))
+        eff_g = comb_share / (1.0 + 0.20 * (len(harm_indices) - 1))
         if eff_g > best_comb_g:
             best_comb_g = eff_g
     single_g = float(np.max(raw_usable)) / raw_total

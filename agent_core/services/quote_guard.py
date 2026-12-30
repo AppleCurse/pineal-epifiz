@@ -225,9 +225,11 @@ def guard_report(report: Dict[str, Any], input_data: Dict[str, Any]) -> Tuple[Di
     if tp.get("post_count"):
         source_texts.append(f"post_count {tp.get('post_count')}")
 
-    # [GENESIS G1.1] Vision LLM çıktıları (detected_objects, aesthetic_style,
-    # visual_evidence_summary) ham kaynak korpusuna DÂHİL EDİLMEZ: bir LLM'in
-    # ürettiği serbest metin, ikinci bir LLM'in "birebir alıntı" kanıtı olamaz.
+    for key in ("detected_objects", "environment_and_places"):
+        source_texts += [str(x) for x in (visual.get(key) or [])]
+    # [GENESIS G1.1] Serbest Vision LLM özetleri (visual_evidence_summary, aesthetic_style)
+    # ham kaynak korpusuna DÂHİL EDİLMEZ: bir LLM'in ürettiği serbest metin, ikinci bir LLM'in
+    # "birebir alıntı" kanıtı olamaz. Ham kare başlıkları (caption) korunur.
     for frame in (visual.get("frames") or []) if isinstance(visual, dict) else []:
         if isinstance(frame, dict) and isinstance(frame.get("caption"), str) and frame["caption"].strip():
             source_texts.append(frame["caption"].strip())
