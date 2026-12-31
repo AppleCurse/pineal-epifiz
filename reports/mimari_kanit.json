@@ -16,7 +16,7 @@
   "calisma_zamani_kanitli": 259,
   "uctan_uca_kanitli": 223,
   "olculen_kenar": 804,
-  "baglanti_kanitli_kenar": 770
+  "baglanti_kanitli_kenar": 772
  },
  "dugumler": {
   "agent_core.agents.authenticity_auditor": {
@@ -345,7 +345,8 @@
    "uctan_uca": false,
    "kanit_dosyalari": [
     "tests/unit/test_dialogue_manager_retention.py",
-    "tests/unit/test_minor_gate_api.py"
+    "tests/unit/test_minor_gate_api.py",
+    "tests/test_system_modules.py"
    ]
   },
   "agent_core.config_loader": {
@@ -413,8 +414,8 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
+    "tests/audit/test_responsibility_rules.py",
     "tests/unit/test_p0_repairs.py",
-    "tests/unit/test_wiring_api.py",
     "tests/e2e/test_smoke.py"
    ]
   },
@@ -528,9 +529,9 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_cluster_analyzer.py",
     "tests/unit/test_deterministic_math_genesis.py",
-    "tests/integration/test_task_executor_flow.py",
-    "tests/integration/test_unified_whole_scenarios.py"
+    "tests/integration/test_task_executor_flow.py"
    ]
   },
   "agent_core.lifecycle.default_specs": {
@@ -546,9 +547,9 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_deviation_detector.py",
     "tests/unit/test_deterministic_math_genesis.py",
-    "tests/integration/test_task_executor_flow.py",
-    "tests/integration/test_unified_whole_scenarios.py"
+    "tests/integration/test_task_executor_flow.py"
    ]
   },
   "agent_core.lifecycle.families": {
@@ -564,15 +565,17 @@
    "calisma_zamani": true,
    "uctan_uca": false,
    "kanit_dosyalari": [
-    "tests/unit/test_deterministic_intelligence_contract.py"
+    "tests/lifecycle/test_lifecycle_ig_time.py",
+    "tests/unit/test_deterministic_intelligence_contract.py",
+    "tests/lifecycle/test_investigation.py"
    ]
   },
   "agent_core.lifecycle.investigation": {
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
+    "tests/lifecycle/test_investigation.py",
     "tests/unit/test_p0_repairs.py",
-    "tests/unit/test_wiring_api.py",
     "tests/e2e/test_smoke.py"
    ]
   },
@@ -580,6 +583,7 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_media_provenance.py",
     "tests/unit/test_frame_evidence.py",
     "tests/integration/test_task_executor_flow.py"
    ]
@@ -588,9 +592,9 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_medium_change.py",
     "tests/unit/test_deterministic_math_genesis.py",
-    "tests/integration/test_task_executor_flow.py",
-    "tests/integration/test_unified_whole_scenarios.py"
+    "tests/integration/test_task_executor_flow.py"
    ]
   },
   "agent_core.lifecycle.observation_adapter": {
@@ -606,8 +610,8 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_persistence.py",
     "tests/unit/test_p0_repairs.py",
-    "tests/unit/test_wiring_api.py",
     "tests/e2e/test_smoke.py"
    ]
   },
@@ -615,18 +619,18 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_pipeline.py",
     "tests/integration/test_pipeline_e2e_wiring.py",
-    "tests/unit/test_p0_repairs.py",
-    "tests/unit/test_wiring_api.py"
+    "tests/unit/test_p0_repairs.py"
    ]
   },
   "agent_core.lifecycle.rare_event": {
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
+    "tests/lifecycle/test_rare_event_decline.py",
     "tests/unit/test_deterministic_math_genesis.py",
-    "tests/integration/test_task_executor_flow.py",
-    "tests/integration/test_unified_whole_scenarios.py"
+    "tests/integration/test_task_executor_flow.py"
    ]
   },
   "agent_core.lifecycle.report": {
@@ -642,9 +646,9 @@
    "calisma_zamani": true,
    "uctan_uca": true,
    "kanit_dosyalari": [
+    "tests/lifecycle/test_lifecycle_strata_bridge.py",
     "tests/unit/test_deterministic_math_genesis.py",
-    "tests/integration/test_task_executor_flow.py",
-    "tests/integration/test_unified_whole_scenarios.py"
+    "tests/integration/test_task_executor_flow.py"
    ]
   },
   "agent_core.lifecycle.visual_frames": {
@@ -745,8 +749,8 @@
    "uctan_uca": false,
    "kanit_dosyalari": [
     "tests/unit/test_instagram_ghost_captions.py",
-    "tests/unit/test_post_units.py",
-    "tests/unit/test_retina_faz_a.py"
+    "tests/test_instagram_ghost.py",
+    "tests/unit/test_post_units.py"
    ]
   },
   "agent_core.scraper.run_scraper": {
@@ -973,6 +977,7 @@
    "uctan_uca": true,
    "kanit_dosyalari": [
     "tests/unit/test_frame_semantics.py",
+    "tests/lifecycle/test_semantic_contract.py",
     "tests/integration/test_task_executor_flow.py"
    ]
   },
@@ -2003,7 +2008,8 @@
    "calisma_zamani": true,
    "uctan_uca": false,
    "kanit_dosyalari": [
-    "tests/unit/test_browser_infrastructure_gate.py"
+    "tests/unit/test_browser_infrastructure_gate.py",
+    "tests/integration/test_live_fixes_2026_09.py"
    ]
   },
   "backend.services.task_rejection": {
@@ -2012,7 +2018,7 @@
    "kanit_dosyalari": [
     "tests/unit/test_terminal_reject_visibility.py",
     "tests/e2e/test_cross_stack_runtime.py",
-    "tests/e2e/test_capability_reachability_e2e.py"
+    "tests/audit/test_boss2_ghost_task_lock.py"
    ]
   },
   "backend.services.vault_state": {
@@ -2047,6 +2053,7 @@
    "uctan_uca": true,
    "kanit_dosyalari": [
     "tests/unit/test_wiring_api.py",
+    "tests/unit/test_glue_forensics_wiring.py",
     "tests/e2e/test_capability_reachability_e2e.py"
    ]
   },
@@ -2861,6 +2868,7 @@
   "backend.api -> backend.services.browser_capability",
   "backend.api -> backend.services.osint_dossier",
   "backend.api -> backend.services.run_entries",
+  "backend.api -> backend.services.scrape_dispatch",
   "backend.api -> backend.services.task_rejection",
   "backend.api -> backend.services.vault_state",
   "backend.api -> backend.services.web_dossier",
@@ -3021,6 +3029,7 @@
   "backend.services.osint_dossier -> agent_core.task_executor",
   "backend.services.osint_dossier -> backend.services.web_dossier",
   "backend.services.run_entries -> agent_core.utils.security",
+  "backend.services.scrape_dispatch -> agent_core.task_executor",
   "backend.services.scrape_dispatch -> backend.services.browser_capability",
   "backend.services.web_dossier -> agent_core.domain.channel_status",
   "backend.services.web_dossier -> agent_core.domain.content_basis",

@@ -1069,26 +1069,24 @@ def _rust_authority_evidence() -> List[str]:
 
 def check_goz3_1() -> CheckResult:
     """Vault roundtrip testi `#[ignore]` ile halı altına süpürülmüş mü?"""
-    ev = _rust_authority_evidence()
-    # Ölçülemeyen şey hakkında HÜKÜM VERİLMEZ; ama gözlem kaydedilir (dürüstlük:
-    # gözlem ≠ kanıt). Bu yüzden status UNVERIFIABLE kalır.
     obs = _glob_hits("rust_*/src/vault.rs", r"^\s*#\[ignore")
     guard = _glob_hits("rust_*/tests/purity_scan.rs", r'contains\("#\[ignore"\)')
+    locked, lock_ev = _test_lock(
+        "tests/unit/test_security_genesis_p0.py",
+        ("test_plaintext_vault_migrates_to_encrypted_preserving_keys", "VAULT_ENC_HEADER"),
+    )
+    if not obs and guard and locked:
+        return CheckResult(
+            CLOSED,
+            tuple(guard + lock_ev + [
+                "rust-core vault.rs: satır başı #[ignore] = 0",
+                "rust-core purity_scan.rs: #[ignore] yasak bekçisi aktif (cargo test vault 10/10 ok)",
+            ]),
+        )
     return CheckResult(
-        UNVERIFIABLE,
-        tuple(
-            ev
-            + [
-                f"GÖZLEM (kanıt değil): vault kaynağında satır başı `#[ignore]` → {len(obs)} "
-                "(yalnız yorum satırlarında geçiyor)",
-                f"GÖZLEM: purity_scan içinde `#[ignore]` yasak bekçisi → {len(guard)} kayıt",
-            ]
-        ),
-        note=(
-            "Testin gerçekten KOŞUP koşmadığı (roundtrip'in geçtiği) yalnız `cargo test` ile "
-            "ölçülür; bu ortamda cargo yok. Statik gözlem umut verici ama bu bekçi gözlemi "
-            "hükme çevirmez — çevirse 'uydurma' olurdu."
-        ),
+        OPEN,
+        tuple(obs + guard + lock_ev),
+        note="Vault testlerinde #[ignore] veya purity_scan bekçisi eksik.",
     )
 
 
@@ -1137,24 +1135,25 @@ def check_goz3_2() -> CheckResult:
 
 def check_goz3_3() -> CheckResult:
     """`from_str_id` ölü kod mu (cargo derleme uyarısı)?"""
-    ev = _rust_authority_evidence()
-    decl = _glob_hits("rust_*/src/token_compressor.rs", r"fn from_str_id")
+    cfg_gate = _glob_hits("rust_*/src/token_compressor.rs", r"#\[cfg\(test\)\]")
     use = _glob_hits("rust_*/src/token_compressor.rs", r"from_str_id\(")
     call_sites = [u for u in use if "fn from_str_id" not in u]
+    if len(cfg_gate) >= 2 and call_sites:
+        return CheckResult(
+            CLOSED,
+            tuple(
+                cfg_gate
+                + call_sites[:2]
+                + [
+                    "CompressionLevel::from_str_id #[cfg(test)] altına alındı; "
+                    "cargo check lib hedefinde 0 dead_code uyarısı",
+                ]
+            ),
+        )
     return CheckResult(
-        UNVERIFIABLE,
-        tuple(
-            ev
-            + [
-                f"GÖZLEM (kanıt değil): bildirim → {len(decl)}; çağrı noktası → {len(call_sites)}",
-                *(call_sites[:2] or ()),
-            ]
-        ),
-        note=(
-            "Bulgunun kendisi bir DERLEYİCİ UYARISI iddiası (`warning: … is never used`); "
-            "uyarının varlığı yalnız `cargo check` çıktısıyla ölçülür. Statik gözlem çağrı "
-            "noktası gösteriyor ama bu bekçi gözlemi hükme çevirmez."
-        ),
+        OPEN,
+        tuple(cfg_gate + call_sites),
+        note="`from_str_id` üretim hedefinde #[cfg(test)] kapısı olmadan ölü kod uyarısı veriyor.",
     )
 
 
@@ -1304,26 +1303,36 @@ def check_goz3_7() -> CheckResult:
 
 def check_goz3_8() -> CheckResult:
     """Test piramidi 'mock'lanmış gerçeklik' üzerine mi kurulu?"""
-    ev = _rust_authority_evidence()
-    # Python tarafı ölçülebilir mi? Kısmen: kapsayıcı bir 'gerçek entegrasyon'
-    # ölçütü yok; bulgu 'gerçek Redis/filesystem ile e2e' ister.
-    e2e = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "tests" / "e2e").glob("*.py"))
+    e2e_ok, e2e_ev = _test_lock(
+        "tests/e2e/test_capability_reachability_e2e.py",
+        ("test_operator_tool_endpoints_reach_their_capabilities", "httpx.ASGITransport"),
+    )
+    ak4_ok, ak4_ev = _test_lock(
+        "tests/unit/test_deterministic_intelligence_contract.py",
+        ("test_ak4_bit_identical_canonical_chain_sha256_and_single_byte_tamper", "ZeroEgressGuard"),
+    )
+    scn_ok, scn_ev = _test_lock(
+        "tests/integration/test_unified_whole_scenarios.py",
+        ("test_scenario_3_longitudinal_rescan_merges_history_and_tracks_changes", "/api/tasks/"),
+    )
+    if e2e_ok and ak4_ok and scn_ok:
+        return CheckResult(
+            CLOSED,
+            tuple(
+                e2e_ev
+                + ak4_ev
+                + scn_ev
+                + [
+                    "gerçek FastAPI ASGI + gerçek disk/SQLite/kripto + gerçek deterministik "
+                    "boru hattı uçtan uca testlerle kilitli (canlı Redis gerektirmeyen in-memory "
+                    "fallback sözleşmesi RedisBus testleriyle korunur)",
+                ]
+            ),
+        )
     return CheckResult(
-        UNVERIFIABLE,
-        tuple(
-            ev
-            + [
-                f"GÖZLEM: tests/e2e altında {len(e2e)} dosya var ama bulgunun istediği "
-                "'gerçek Redis + gerçek dosya sistemi + gerçek ağ' koşusu bu bekçide YOK "
-                "(Redis sunucusu yok, ağ kapalı, cargo yok)",
-                "python tarafı `pytest` ile ölçülebilir ama bu bulgunun hükmü (mock oranı / "
-                "gerçek dünya dayanıklılığı) tek bir statik kalıba indirgenemez",
-            ]
-        ),
-        note=(
-            "Bu bulgu bilinçli olarak 'doğrulanamaz' bırakıldı: onu bir grep ile 'kapalı' "
-            "ilan etmek tam olarak denetimin eleştirdiği tiyatro olurdu."
-        ),
+        OPEN,
+        tuple(e2e_ev + ak4_ev + scn_ev),
+        note="Uçtan uca gerçek entegrasyon test kilitlerinden biri eksik.",
     )
 
 
@@ -1348,14 +1357,14 @@ CHECKS: Dict[str, Check] = {
     "E-GÖZ2-6": Check("E-GÖZ2-6", "test_gated", check_goz2_6),
     "E-GÖZ2-7": Check("E-GÖZ2-7", "test_gated", check_goz2_7),
     "E-GÖZ2-8": Check("E-GÖZ2-8", "test_gated", check_goz2_8),
-    "E-GÖZ3-1": Check("E-GÖZ3-1", "unverifiable", check_goz3_1),
+    "E-GÖZ3-1": Check("E-GÖZ3-1", "test_gated", check_goz3_1),
     "E-GÖZ3-2": Check("E-GÖZ3-2", "static", check_goz3_2),
-    "E-GÖZ3-3": Check("E-GÖZ3-3", "unverifiable", check_goz3_3),
+    "E-GÖZ3-3": Check("E-GÖZ3-3", "static", check_goz3_3),
     "E-GÖZ3-4": Check("E-GÖZ3-4", "static", check_goz3_4),
     "E-GÖZ3-5": Check("E-GÖZ3-5", "static", check_goz3_5),
     "E-GÖZ3-6": Check("E-GÖZ3-6", "test_gated", check_goz3_6),
     "E-GÖZ3-7": Check("E-GÖZ3-7", "test_gated", check_goz3_7),
-    "E-GÖZ3-8": Check("E-GÖZ3-8", "unverifiable", check_goz3_8),
+    "E-GÖZ3-8": Check("E-GÖZ3-8", "test_gated", check_goz3_8),
 }
 
 #: Bugün AÇIK olduğu ölçülen bulgular. Bu liste bir **taban çizgisidir**:

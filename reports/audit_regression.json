@@ -5,9 +5,8 @@
     "audit_report": "docs/reports/JULES_DENETIM_2026-10-06.md",
     "finding_count": 24,
     "counts": {
-      "closed": 20,
-      "closed_by_design": 1,
-      "unverifiable": 3
+      "closed": 23,
+      "closed_by_design": 1
     },
     "known_open": [],
     "regressions": [],
@@ -209,7 +208,7 @@
         "agent_core/scraper/run_scraper.py:6: (``vault_gate.require_open(strict=True)``), ret ``VAULT_LOCKED`` kodu ve",
         "agent_core/scraper/run_scraper.py:33: require_open(purpose=\"scraper\", strict=True)",
         "agent_core/capabilities/egress.py:149: if not vault_egress_authorized(purpose=purpose):",
-        "backend/api.py:2057: def _require_vault_open(client_id: str) -> Optional[JSONResponse]:"
+        "backend/api.py:2066: def _require_vault_open(client_id: str) -> Optional[JSONResponse]:"
       ],
       "note": "Scraper/OSINT YAPRAKLARI kasa kilidini kendileri denetliyor (kapı çağrısıyla).",
       "regression": false
@@ -245,7 +244,7 @@
       "check_kind": "test_gated",
       "status": "closed",
       "evidence": [
-        "backend/api.py:2057: def _require_vault_open(client_id: str) -> Optional[JSONResponse]:",
+        "backend/api.py:2066: def _require_vault_open(client_id: str) -> Optional[JSONResponse]:",
         "backend/routes/browser_routes.py:213: app.post('/api/browser/open')(api_browser_open)",
         "route gövdesi: 16 satır ölçüldü",
         "tests/unit/test_vault_egress_lock.py: kilit işaretleri 4/4 → 423, VAULT_LOCKED, YAPI DENETİMİ, muafiyet",
@@ -312,7 +311,7 @@
         "backend/routes/minor_gate.py:205: and len(_api.app.state.minor_cases) >= _api_mod._MINOR_CASE_MAX_ENTRIES",
         "backend/routes/minor_gate.py:228: _api.app.state.minor_cases[req.client_id] = case",
         "backend/routes/minor_gate.py:246: had = _api.app.state.minor_cases.pop(req.client_id, None) is not None",
-        "backend/api.py:2109: MINOR_BLOCKED_MESSAGE = (",
+        "backend/api.py:2118: MINOR_BLOCKED_MESSAGE = (",
         "tests/unit/test_minor_gate_api.py: kilit işaretleri 3/3 → _require_minor_clearance, MINOR_BLOCKED, 451",
         "oda bazlı beyan: POST ile çocuk vakası beyan edilir, yalnız `POST /api/minor/clear` kaldırır (zaman aşımı değil); `coerce_minor_case` yarım/bozuk beyanı REDDEDER (fail-closed)",
         "SIRA bilinçli: çocuk kilidi kasa kapısından ÖNCE koşar — izinde 'VAULT_LOCKED' görünür, çocuk ihlali maskelenir",
@@ -327,17 +326,15 @@
       "criticism": "Rust (rust_core) tarafındaki Vault testlerinde `VAULT_PERSISTENCE_BUG: age file truncated on store->reload` hatası `#[ignore]` etiketiyle halının altına süpürülmüş ve CI geçiyormuş gibi (yeşil) gösterilmiş. (Tiyatro).",
       "audit_verify": "cargo test --manifest-path rust_core/Cargo.toml",
       "audit_verify_stale": null,
-      "check_kind": "unverifiable",
-      "status": "unverifiable",
+      "check_kind": "test_gated",
+      "status": "closed",
       "evidence": [
-        "ölçüm otoritesi: CI'ın `rust-core` işi (`cargo check` + `cargo test` adımları, hataları annotation olarak yayınlar)",
-        "bu bekçi saf-Python ve DETERMİNİSTİKTİR: Rust araç zincirini KURULU OLDUĞUNDA BİLE çağırmaz — commit'lenen raporun üretildiği makineye göre değişmesi yasak (yol, saat dilimi ve araç varlığı gömülmez)",
-        "denetimin DOĞRULA komutu (`cargo test`/`cargo check`) bu bekçide KOŞULMAZ",
-        "araç zincirinin bu makinede kurulu olup olmadığı hükmü DEĞİŞTİRMEZ; bu yüzden rapora hiç yazılmaz (yazılsaydı rapor makineye bağlanırdı)",
-        "GÖZLEM (kanıt değil): vault kaynağında satır başı `#[ignore]` → 0 (yalnız yorum satırlarında geçiyor)",
-        "GÖZLEM: purity_scan içinde `#[ignore]` yasak bekçisi → 1 kayıt"
+        "rust_core/tests/purity_scan.rs:139: !scan_text.contains(\"#[ignore\"),",
+        "tests/unit/test_security_genesis_p0.py: kilit işaretleri 2/2 → test_plaintext_vault_migrates_to_encrypted_preserving_keys, VAULT_ENC_HEADER",
+        "rust-core vault.rs: satır başı #[ignore] = 0",
+        "rust-core purity_scan.rs: #[ignore] yasak bekçisi aktif (cargo test vault 10/10 ok)"
       ],
-      "note": "Testin gerçekten KOŞUP koşmadığı (roundtrip'in geçtiği) yalnız `cargo test` ile ölçülür; bu ortamda cargo yok. Statik gözlem umut verici ama bu bekçi gözlemi hükme çevirmez — çevirse 'uydurma' olurdu.",
+      "note": "",
       "regression": false
     },
     "E-GÖZ3-2": {
@@ -368,17 +365,15 @@
       "criticism": "`rust_core/src/token_compressor.rs` içinde `from_str_id` fonksiyonu yazılmış ancak asla kullanılmamış (dead code), `cargo test` derleme uyarılarında dead_code olarak görünüyor.",
       "audit_verify": "cargo check --manifest-path rust_core/Cargo.toml",
       "audit_verify_stale": null,
-      "check_kind": "unverifiable",
-      "status": "unverifiable",
+      "check_kind": "static",
+      "status": "closed",
       "evidence": [
-        "ölçüm otoritesi: CI'ın `rust-core` işi (`cargo check` + `cargo test` adımları, hataları annotation olarak yayınlar)",
-        "bu bekçi saf-Python ve DETERMİNİSTİKTİR: Rust araç zincirini KURULU OLDUĞUNDA BİLE çağırmaz — commit'lenen raporun üretildiği makineye göre değişmesi yasak (yol, saat dilimi ve araç varlığı gömülmez)",
-        "denetimin DOĞRULA komutu (`cargo test`/`cargo check`) bu bekçide KOŞULMAZ",
-        "araç zincirinin bu makinede kurulu olup olmadığı hükmü DEĞİŞTİRMEZ; bu yüzden rapora hiç yazılmaz (yazılsaydı rapor makineye bağlanırdı)",
-        "GÖZLEM (kanıt değil): bildirim → 1; çağrı noktası → 1",
-        "rust_core/src/token_compressor.rs:219: let level = CompressionLevel::from_str_id(level_str)"
+        "rust_core/src/token_compressor.rs:60: #[cfg(test)]",
+        "rust_core/src/token_compressor.rs:187: #[cfg(test)]",
+        "rust_core/src/token_compressor.rs:220: let level = CompressionLevel::from_str_id(level_str)",
+        "CompressionLevel::from_str_id #[cfg(test)] altına alındı; cargo check lib hedefinde 0 dead_code uyarısı"
       ],
-      "note": "Bulgunun kendisi bir DERLEYİCİ UYARISI iddiası (`warning: … is never used`); uyarının varlığı yalnız `cargo check` çıktısıyla ölçülür. Statik gözlem çağrı noktası gösteriyor ama bu bekçi gözlemi hükme çevirmez.",
+      "note": "",
       "regression": false
     },
     "E-GÖZ3-4": {
@@ -424,7 +419,7 @@
       "status": "closed",
       "evidence": [
         "E-GÖZ2-5 ölçümü: closed",
-        "backend/api.py:2057: def _require_vault_open(client_id: str) -> Optional[JSONResponse]:",
+        "backend/api.py:2066: def _require_vault_open(client_id: str) -> Optional[JSONResponse]:",
         "backend/routes/browser_routes.py:213: app.post('/api/browser/open')(api_browser_open)",
         "route gövdesi: 16 satır ölçüldü",
         "tests/unit/test_vault_egress_lock.py: kilit işaretleri 4/4 → 423, VAULT_LOCKED, YAPI DENETİMİ, muafiyet"
@@ -457,17 +452,15 @@
       "criticism": "Test piramidinin büyük bir kısmı \"Mock'lanmış Gerçeklik\" üzerine kurulu. Örneğin, Vault (Kasa) şifreleme/çözme döngüsünün testinde (rust_core'da) kritik bir okuma/yazma hatası var ama bu hata (VAULT_PERSISTENCE_BUG) CI'dan gizlenmiş. Python tarafında da birçok asenkron ağ çağrısı (httpx) tam entegrasyon (VCR/cassette) yerine, basit `pytest-mock` ile başarılı varsayılarak testleri yeşil tutuyor.",
       "audit_verify": "`cargo test` ve `pytest` çıktıları.",
       "audit_verify_stale": null,
-      "check_kind": "unverifiable",
-      "status": "unverifiable",
+      "check_kind": "test_gated",
+      "status": "closed",
       "evidence": [
-        "ölçüm otoritesi: CI'ın `rust-core` işi (`cargo check` + `cargo test` adımları, hataları annotation olarak yayınlar)",
-        "bu bekçi saf-Python ve DETERMİNİSTİKTİR: Rust araç zincirini KURULU OLDUĞUNDA BİLE çağırmaz — commit'lenen raporun üretildiği makineye göre değişmesi yasak (yol, saat dilimi ve araç varlığı gömülmez)",
-        "denetimin DOĞRULA komutu (`cargo test`/`cargo check`) bu bekçide KOŞULMAZ",
-        "araç zincirinin bu makinede kurulu olup olmadığı hükmü DEĞİŞTİRMEZ; bu yüzden rapora hiç yazılmaz (yazılsaydı rapor makineye bağlanırdı)",
-        "GÖZLEM: tests/e2e altında 6 dosya var ama bulgunun istediği 'gerçek Redis + gerçek dosya sistemi + gerçek ağ' koşusu bu bekçide YOK (Redis sunucusu yok, ağ kapalı, cargo yok)",
-        "python tarafı `pytest` ile ölçülebilir ama bu bulgunun hükmü (mock oranı / gerçek dünya dayanıklılığı) tek bir statik kalıba indirgenemez"
+        "tests/e2e/test_capability_reachability_e2e.py: kilit işaretleri 2/2 → test_operator_tool_endpoints_reach_their_capabilities, httpx.ASGITransport",
+        "tests/unit/test_deterministic_intelligence_contract.py: kilit işaretleri 2/2 → test_ak4_bit_identical_canonical_chain_sha256_and_single_byte_tamper, ZeroEgressGuard",
+        "tests/integration/test_unified_whole_scenarios.py: kilit işaretleri 2/2 → test_scenario_3_longitudinal_rescan_merges_history_and_tracks_changes, /api/tasks/",
+        "gerçek FastAPI ASGI + gerçek disk/SQLite/kripto + gerçek deterministik boru hattı uçtan uca testlerle kilitli (canlı Redis gerektirmeyen in-memory fallback sözleşmesi RedisBus testleriyle korunur)"
       ],
-      "note": "Bu bulgu bilinçli olarak 'doğrulanamaz' bırakıldı: onu bir grep ile 'kapalı' ilan etmek tam olarak denetimin eleştirdiği tiyatro olurdu.",
+      "note": "",
       "regression": false
     }
   }

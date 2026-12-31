@@ -75,9 +75,9 @@ class InitiatePayload(BaseModel):
 # karar katmanı YARATILMAZ ([009] duplication dersi). Geriye uyumluluk için
 # isimler burada da geçerli.
 from agent_core.services.platform_registry import (
-    effective_scraper_type as _effective_scraper_type,  # noqa: F401
-    scrape_instagram,  # noqa: F401
-    scrape_x,  # noqa: F401
+    effective_scraper_type as _effective_scraper_type,  # noqa: F401 — yeniden ihraç, silme (backend.api)
+    scrape_instagram,  # noqa: F401 — yeniden ihraç, silme (backend.api)
+    scrape_x,  # noqa: F401 — yeniden ihraç, silme (backend.api)
     build_user_context,
 )
 # Geriye uyumluluk re-export'u: Dalga 1 sözleşme testleri bu adı backend.api'den

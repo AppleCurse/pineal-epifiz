@@ -115,4 +115,36 @@ describe('G3 DeterministicWorkbench & LifeRuptureMatrix', () => {
     expect(getByTestId('life-rupture-axes-matrix')).toBeTruthy();
     expect(getByTestId('life-rupture-nonclinical-strip')).toBeTruthy();
   });
+
+  it('enforces AK-5 component line budget (Home* <= 500, legacy tabs <= 900 temporary ceiling)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const cockpitDir = path.resolve(__dirname, '../components/cockpit');
+    const strict500 = [
+      'HomeDashboardTab.svelte',
+      'HomeGuideBanner.svelte',
+      'HomeTargetLauncher.svelte',
+      'HomeAdvisorAndAgents.svelte',
+      'HomeDecisionBrief.svelte',
+      'DeterministicWorkbench.svelte',
+      'LifeRuptureMatrix.svelte',
+    ];
+    for (const file of strict500) {
+      const lines = fs.readFileSync(path.join(cockpitDir, file), 'utf-8').split('\n').length;
+      expect(lines, `${file} exceeds 500 lines (${lines})`).toBeLessThanOrEqual(500);
+    }
+    // 500 hedef, 900 geçici tavan (G5'te 500'e iner).
+    const temp900 = [
+      'SystemToolsTab.svelte',
+      'CrossScanTab.svelte',
+      'MediaVoiceTab.svelte',
+      'SettingsModal.svelte',
+      'ReportsMemoryTab.svelte',
+      'LilithStudioTab.svelte',
+    ];
+    for (const file of temp900) {
+      const lines = fs.readFileSync(path.join(cockpitDir, file), 'utf-8').split('\n').length;
+      expect(lines, `${file} exceeds temporary 900-line ceiling (${lines})`).toBeLessThanOrEqual(900);
+    }
+  });
 });

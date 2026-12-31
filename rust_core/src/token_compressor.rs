@@ -57,6 +57,7 @@ pub enum CompressionLevel {
     Standard,
 }
 
+#[cfg(test)]
 impl CompressionLevel {
     fn from_str_id(s: &str) -> Option<Self> {
         match s {

@@ -196,3 +196,70 @@ def test_report_v2_turkish_unicode_pdf_and_tamper_detection(tmp_path):
     ver_tampered = verify_report_package(manifest_path)
     assert ver_tampered["valid"] is False
     assert ver_tampered["artifacts_ok"] is False
+
+
+@pytest.mark.asyncio
+async def test_ak4_bit_identical_canonical_chain_sha256_and_single_byte_tamper(
+    tmp_path, monkeypatch
+):
+    """[AK-4] Patlayan LLM stub'ı ve kapalı socket altında iki koşumun
+    canonical_chain_sha256 değeri bit-birebir eşit; tek bayt tahrifat
+    verify_report_package()['valid'] == False döndürür."""
+    import json
+    from agent_core.services import llm_gateway as _gw
+    from agent_core.pipeline.deterministic_core import ZeroEgressGuard
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("LLM_STUB_EXPLODED_IN_AK4")
+
+    monkeypatch.setattr(_gw.LLMGateway, "query", _boom, raising=False)
+    monkeypatch.setattr(_gw.LLMGateway, "generate", _boom, raising=False)
+
+    t0 = datetime(2025, 6, 15, 12, 0, tzinfo=timezone.utc)
+    profile = {
+        "username": "ak4_target",
+        "bio": "Şehir içi koşu ve fotoğraf notları.",
+        "followers_count": 850,
+        "following_count": 210,
+        "posts": [f"Sabah koşusu ve kahve #{i}" for i in range(12)],
+        "post_times": [(t0 + timedelta(days=i * 2)).isoformat() for i in range(12)],
+        "posts_meta": [{"like_count": 20 + i, "comment_count": 2} for i in range(12)],
+    }
+
+    with ZeroEgressGuard():
+        r1 = await run_deterministic_intelligence(profile, subject_id="ak4_target", now=t0)
+        r2 = await run_deterministic_intelligence(profile, subject_id="ak4_target", now=t0)
+
+    assert r1 == r2
+    pkg1 = build_report(
+        r1["evidence_chain"],
+        title="AK-4 Determinizm Raporu",
+        subject="ak4_target",
+        formats=("markdown", "pdf"),
+        out_dir=tmp_path / "run1",
+        wave_engines=r1["wave_engines"],
+        life_rupture=r1["life_rupture"],
+    )
+    pkg2 = build_report(
+        r2["evidence_chain"],
+        title="AK-4 Determinizm Raporu",
+        subject="ak4_target",
+        formats=("markdown", "pdf"),
+        out_dir=tmp_path / "run2",
+        wave_engines=r2["wave_engines"],
+        life_rupture=r2["life_rupture"],
+    )
+    m1 = json.loads(Path(pkg1.manifest_path).read_text(encoding="utf-8"))
+    m2 = json.loads(Path(pkg2.manifest_path).read_text(encoding="utf-8"))
+    assert len(m1["canonical_chain_sha256"]) == 64
+    assert m1["canonical_chain_sha256"] == m2["canonical_chain_sha256"]
+
+    assert verify_report_package(pkg1.manifest_path)["valid"] is True
+
+    md_path = Path(pkg1.artifact("markdown").path)
+    raw = md_path.read_bytes()
+    flipped = raw[:-1] + (b"X" if raw[-1:] != b"X" else b"Y")
+    assert len(flipped) == len(raw)
+    md_path.write_bytes(flipped)
+    assert verify_report_package(pkg1.manifest_path)["valid"] is False
+

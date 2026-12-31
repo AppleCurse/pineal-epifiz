@@ -30,11 +30,11 @@ Kartını görmek için: `python scripts/mimari_harita.py nerede <ad>`.
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
 | Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
-| Arayüz dosyası (Svelte/TS) | 35 | 35 | — | — |
+| Arayüz dosyası (Svelte/TS) | 40 | 40 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 86 | — | — | — |
-| Tetikleme kenarı | 1021 | — | — | — |
+| Tetikleme kenarı | 1040 | — | — | — |
 
-Bağlantı kanıtı: ölçülebilen **804** kenarın **770** tanesinin iki ucu aynı testte birlikte yürüdü.
+Bağlantı kanıtı: ölçülebilen **804** kenarın **772** tanesinin iki ucu aynı testte birlikte yürüdü.
 
 ### Hızlı bulucu
 
@@ -62,7 +62,7 @@ Bağlantı kanıtı: ölçülebilen **804** kenarın **770** tanesinin iki ucu a
 | ↳ | `agent_core/capabilities/registry.py` | `osint_investigator`, `capabilities`, `runner`, +18 | S1:19 S2:✅ S3:✅ | `pytest -q tests/unit/test_mcp_tools.py tests/unit/test_mcp_server.py tests/unit/test_uyandir.py` |
 | İddia kapısı (kanıtsız iddia engeli) | `agent_core/services/claim_decision_gate.py` | `autonomous_verifier`, `task_executor` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_claim_decision_gate.py tests/unit/test_epistemic_architecture_p0_p1_p2.py tests/unit/test_wiring_timing.py` |
 | Hüküm sentezi | `agent_core/services/verdict_synthesizer.py` | `aspasia_chief`, `task_executor` | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_verdict_synthesizer_epistemic.py tests/unit/test_goose_faz1_5_deep_hardening.py tests/unit/test_p0_repairs.py` |
-| LLM ağ geçidi | `agent_core/services/llm_gateway.py` | `authenticity_auditor`, `autonomous_verifier`, `lilith_growth`, +13 | S1:67 S2:✅ S3:✅ | `pytest -q tests/unit/test_llm_gateway.py tests/unit/test_llm_gateway_rtk_integration.py tests/e2e/test_smoke.py` |
+| LLM ağ geçidi | `agent_core/services/llm_gateway.py` | `authenticity_auditor`, `autonomous_verifier`, `lilith_growth`, +13 | S1:68 S2:✅ S3:✅ | `pytest -q tests/unit/test_llm_gateway.py tests/unit/test_llm_gateway_rtk_integration.py tests/e2e/test_smoke.py` |
 | Arayüz kökü | `frontend/src/App.svelte` | `main.ts` | S1:6 | `pytest -q tests/unit/test_edge_ws_auth_proxy.py tests/unit/test_status_source_honesty.py` |
 | ↳ | `frontend/src/components/UnifiedPinealCockpit.svelte` | `App.svelte` | S1:7 | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
 
@@ -73,7 +73,7 @@ Sözleşme (veri modeli) kullanımı tetikleme sayılmadığı için çizilmez.
 
 ```mermaid
 flowchart LR
-  ui["Arayüz (Svelte) · 35"]
+  ui["Arayüz (Svelte) · 40"]
   api["API (FastAPI uçları) · 26"]
   guvenlik["HTTP güvenliği · 5"]
   api_servis["API servisleri · 13"]
@@ -139,7 +139,7 @@ flowchart LR
 
 | Katman | Ne yapar | Dosya | S2 kanıtlı |
 | --- | --- | ---: | ---: |
-| Arayüz (Svelte) | Kullanıcının dokunduğu yüzey; yalnız HTTP/WebSocket ile konuşur. | 35 | — |
+| Arayüz (Svelte) | Kullanıcının dokunduğu yüzey; yalnız HTTP/WebSocket ile konuşur. | 40 | — |
 | API (FastAPI uçları) | Her dış istek buradan girer; kasa/rıza/çocuk kilidi burada da uygulanır. | 26 | 26/26 |
 | HTTP güvenliği | Kimlik, hız sınırı, ara katman. | 5 | 5/5 |
 | API servisleri | Uçların kullandığı kazıma/araştırma/durum yardımcıları. | 13 | 13/13 |
@@ -427,10 +427,10 @@ _Uçların kullandığı kazıma/araştırma/durum yardımcıları._
 | `osint_dossier`<br>`backend/services/osint_dossier.py` | Açık kaynak (OSINT) dosyası — ``api.run_mission`` içinden çıkarıldı. | `api` | `instagram_ghost`, `identity_context`, `profile_router`, `task_executor`, +1 | S1:1 S2:✅ S3:— | `pytest -q tests/unit/test_identity_context.py tests/unit/test_wiring_api.py tests/unit/test_search_engine_contract.py` |
 | `run_entries`<br>`backend/services/run_entries.py` | Koşu kaydı (AgentRun) serileştirici — tek SoT. | `api` | `security` | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/unit/test_run_display_contract.py tests/e2e/test_smoke.py` |
 | `scrape_dispatch`<br>`backend/services/scrape_dispatch.py` | Kazıma deneme döngüsü — altyapı farkındalığıyla. | `api` | `instagram_ghost`, `browser_session`, `task_executor`, `browser_capability` | S1:2 S2:✅ S3:— | `pytest -q tests/unit/test_browser_infrastructure_gate.py tests/integration/test_live_fixes_2026_09.py` |
-| `task_rejection`<br>`backend/services/task_rejection.py` | Terminal görev retlerinin KALICI kaydı. | `api` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_terminal_reject_visibility.py tests/e2e/test_cross_stack_runtime.py tests/e2e/test_capability_reachability_e2e.py` |
+| `task_rejection`<br>`backend/services/task_rejection.py` | Terminal görev retlerinin KALICI kaydı. | `api` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_terminal_reject_visibility.py tests/e2e/test_cross_stack_runtime.py tests/audit/test_boss2_ghost_task_lock.py` |
 | `web_dossier`<br>`backend/services/web_dossier.py` | Web dosyası (open-source dossier) — hedef profili ve kanal durumu. | `api`, `osint_dossier`, `x_dispatch` | `yetenek:sensor.x.twscrape` | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_honest_pipeline_integration.py tests/unit/test_wiring_api.py tests/unit/test_identity_context.py` |
 | `web_research`<br>`backend/services/web_research.py` | Yetki verilmiş alternatif: kanıt kaynaklı public-web araması. | `api` | `capabilities`, `adapters_web`, `registry`, `state`, +3 | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_api_monolith_ratchet.py tests/unit/test_alternative_web_research.py tests/unit/test_crawl_enricher.py` |
-| `x_dispatch`<br>`backend/services/x_dispatch.py` | X (Twitter) sensör akışı — ``api.run_mission`` içinden çıkarıldı. | `api` | `instagram_ghost`, `task_executor`, `web_dossier` | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/e2e/test_capability_reachability_e2e.py` |
+| `x_dispatch`<br>`backend/services/x_dispatch.py` | X (Twitter) sensör akışı — ``api.run_mission`` içinden çıkarıldı. | `api` | `instagram_ghost`, `task_executor`, `web_dossier` | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/unit/test_glue_forensics_wiring.py tests/e2e/test_capability_reachability_e2e.py` |
 
 ### Orkestrasyon (6)
 
@@ -557,7 +557,7 @@ _Ağ geçidi, model rotası, maliyet tavanları._
 | Modül | Ne yapar | Kim tetikler | Neyi tetikler | Kanıt | Doğrula |
 | --- | --- | --- | --- | --- | --- |
 | `final_routing_policy`<br>`agent_core/services/final_routing_policy.py` | FINAL-KARAR-MATRIX - production routing policy | `interface`, `llm_gateway`, `quota_governor`, `routed_chat` | — | S1:8 S2:✅ S3:✅ | `pytest -q tests/unit/test_final_routing_policy.py tests/unit/test_llm_gateway.py tests/unit/test_wiring_api.py` |
-| `llm_gateway`<br>`agent_core/services/llm_gateway.py` | LLM ağ geçidi — tüm model trafiğinin TEK kapısı (yetki, maliyet, kanıt, kimlik). | `authenticity_auditor`, `autonomous_verifier`, `lilith_growth`, `mirror_truth`, +12 | `egress`, `final_routing_policy`, `provider_manager`, `quota_governor`, +3 | S1:67 S2:✅ S3:✅ | `pytest -q tests/unit/test_llm_gateway.py tests/unit/test_llm_gateway_rtk_integration.py tests/e2e/test_smoke.py` |
+| `llm_gateway`<br>`agent_core/services/llm_gateway.py` | LLM ağ geçidi — tüm model trafiğinin TEK kapısı (yetki, maliyet, kanıt, kimlik). | `authenticity_auditor`, `autonomous_verifier`, `lilith_growth`, `mirror_truth`, +12 | `egress`, `final_routing_policy`, `provider_manager`, `quota_governor`, +3 | S1:68 S2:✅ S3:✅ | `pytest -q tests/unit/test_llm_gateway.py tests/unit/test_llm_gateway_rtk_integration.py tests/e2e/test_smoke.py` |
 | `provider_manager`<br>`agent_core/services/provider_manager.py` | Provider catalog and tenant-scoped connection management. | `llm_gateway`, `quota_governor`, `routed_chat`, `unified_router` | `security` | S1:8 S2:✅ S3:✅ | `pytest -q tests/unit/test_provider_manager.py tests/unit/test_quota_governor.py tests/unit/test_p0_repairs.py` |
 | `routed_chat`<br>`agent_core/services/routed_chat.py` | Runtime bridge between provider planning and gateway-owned LLM execution. | `api` | `final_routing_policy`, `llm_gateway`, `provider_manager`, `quota_governor`, +1 | S1:3 S2:✅ S3:✅ | `pytest -q tests/unit/test_routed_chat.py tests/unit/test_routing_cost_firewall.py tests/unit/test_wiring_api.py` |
 | `threshold_calibration`<br>`agent_core/services/threshold_calibration.py` | FAZ B · B5 — EŞİK KALİBRASYONU (ölçülmemiş 0.70 biter). | `quote_guard`, `taste_filter`, `forensics_and_memory` | — | S1:2 S2:✅ S3:— | `pytest -q tests/unit/test_threshold_calibration_faz_b.py tests/integration/test_calibration_api_faz_b.py tests/unit/test_crawl_enricher.py` |
@@ -646,11 +646,11 @@ _Zaman serisi taban çizgisi + sapma tespiti._
 | `deviation_detector`<br>`agent_core/lifecycle/deviation_detector.py` | Sapma dedektörü — baseline'a göre sapmayı KANIT kaydına çevirir. | `cluster_analyzer`, `pipeline` | `baseline_builder`, `families`, `medium_change`, `rare_event`, +1 | S1:3 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_deviation_detector.py tests/lifecycle/test_lifecycle_mutations.py tests/unit/test_deterministic_math_genesis.py` |
 | `families`<br>`agent_core/lifecycle/families.py` | Sinyal aileleri — bağımsızlık sayımının tek kaynağı. | `cluster_analyzer`, `deviation_detector`, `pipeline` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_mutations.py tests/lifecycle/test_lifecycle_cluster_analyzer.py tests/unit/test_wiring_timing.py` |
 | `ig_time`<br>`agent_core/lifecycle/ig_time.py` | Instagram medya zamanı — shortcode'dan bağımsız çapraz doğrulama. | `observation_adapter`, `task_executor` | — | S1:2 S2:✅ S3:— | `pytest -q tests/lifecycle/test_lifecycle_ig_time.py tests/lifecycle/test_investigation.py tests/unit/test_deterministic_intelligence_contract.py` |
-| `investigation`<br>`agent_core/lifecycle/investigation.py` | Soruşturma döngüsü — raporun "bilmiyorum"larını kapatmayı DENER, uydurmaz. | `task_executor` | `lifecycle`, `visual_frames` | S1:1 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_investigation.py tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py` |
+| `investigation`<br>`agent_core/lifecycle/investigation.py` | Soruşturma döngüsü — raporun "bilmiyorum"larını kapatmayı DENER, uydurmaz. | `task_executor` | `lifecycle`, `visual_frames` | S1:1 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_investigation.py tests/unit/test_p0_repairs.py tests/e2e/test_smoke.py` |
 | `media_provenance`<br>`agent_core/lifecycle/media_provenance.py` | Medya kökeni kapısı — "kurgu mu, sızıntı mı?" sorusunun tek cevap yeri. | `observation_adapter`, `visual_frames`, `frame_evidence`, `task_executor` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_media_provenance.py tests/lifecycle/test_investigation.py tests/unit/test_frame_evidence.py` |
 | `medium_change`<br>`agent_core/lifecycle/medium_change.py` | Üretim biçimi değişimi — karıştırıcı etkenin ÖLÇÜLMESİ (tahmini değil). | `cluster_analyzer`, `deviation_detector`, `pipeline` | `baseline_builder` | S1:3 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_medium_change.py tests/lifecycle/test_lifecycle_mutations.py tests/unit/test_deterministic_math_genesis.py` |
 | `observation_adapter`<br>`agent_core/lifecycle/observation_adapter.py` | Gözlem adaptörü — mevcut Pineal verisini TARİHLİ sinyal serisine çevirir. | `pipeline` | `frequency_engine`, `baseline_builder`, `ig_time`, `media_provenance`, +1 | S1:6 S2:✅ S3:✅ | `pytest -q tests/unit/test_frame_evidence.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py` |
-| `persistence`<br>`agent_core/lifecycle/persistence.py` | Kalıcılık ölçümü — "iki uç nokta" yanılsamasının kapatıldığı yer. | `cluster_analyzer`, `pipeline` | `baseline_builder` | S1:1 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_persistence.py tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py` |
+| `persistence`<br>`agent_core/lifecycle/persistence.py` | Kalıcılık ölçümü — "iki uç nokta" yanılsamasının kapatıldığı yer. | `cluster_analyzer`, `pipeline` | `baseline_builder` | S1:1 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_persistence.py tests/unit/test_p0_repairs.py tests/e2e/test_smoke.py` |
 | `pipeline`<br>`agent_core/lifecycle/pipeline.py` | Boylamsal hattın orkestratörü — veriden mühürlü rapora tek çağrı. | `lifecycle`, `deterministic_core`, `frame_semantics`, `task_executor` | `baseline_builder`, `cluster_analyzer`, `default_specs`, `deviation_detector`, +7 | S1:8 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_pipeline.py tests/unit/test_frame_semantics.py tests/integration/test_pipeline_e2e_wiring.py` |
 | `rare_event`<br>`agent_core/lifecycle/rare_event.py` | Seyrek/ikili sinyalde ORAN düşüşü — "yavaş ölen ritüel" kaybolmasın. | `deviation_detector` | `baseline_builder` | S1:2 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_rare_event_decline.py tests/unit/test_deterministic_math_genesis.py tests/integration/test_task_executor_flow.py` |
 | `report`<br>`agent_core/lifecycle/report.py` | Yaşam kırılması raporu — mühürlenebilir, tiplenmiş çıktı sözleşmesi. | `lifecycle`, `pipeline` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_semantic_contract.py tests/lifecycle/test_lifecycle_pipeline.py tests/unit/test_p0_repairs.py` |
@@ -710,16 +710,16 @@ _Pydantic modelleri; herkes kullanır, kimseyi tetiklemez._
 | `task_execution_state`<br>`agent_core/domain/task_execution_state.py` | Isolated task lifecycle projection and conservative route-completion policy. | 2 modül kullanır | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_sprint2_task_state.py tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py` |
 | `schemas.telemetry`<br>`agent_core/schemas/telemetry.py` | Telemetri olay şeması — arayüze akan olayların TİPLİ sözleşmesi. | 3 modül kullanır | — | S1:5 | `pytest -q tests/unit/test_task_lifecycle.py tests/unit/test_security_hardening.py` |
 
-## 7 · Arayüz (35 dosya)
+## 7 · Arayüz (40 dosya)
 
 `http` kenarları arayüz dosyasında geçen `/api/...` yollarının FastAPI rota tablosuyla eşleşmesidir.
 
 | Dosya | Kim içerir | Çağırdığı API modülleri | İçerdikleri | Kanıt | Doğrula |
 | --- | --- | --- | --- | --- | --- |
 | `frontend/src/App.svelte` | `main.ts` | `vault_and_agents` | `Icon.svelte`, `SupportPanel.svelte`, `UnifiedPinealCockpit.svelte`, `NeuralTelemetryBoard.svelte`, +2 | S1:6 | `pytest -q tests/unit/test_edge_ws_auth_proxy.py tests/unit/test_status_source_honesty.py` |
-| `frontend/src/components/Icon.svelte` | `App.svelte`, `UnifiedPinealCockpit.svelte`, `AspasiaChatTab.svelte`, +16 | — | — | S1:dolaylı | `cd frontend && npx vitest run deterministic-cockpit.test.ts modern-cockpit.test.ts` |
+| `frontend/src/components/Icon.svelte` | `App.svelte`, `UnifiedPinealCockpit.svelte`, `AspasiaChatTab.svelte`, +20 | — | — | S1:dolaylı | `cd frontend && npx vitest run deterministic-cockpit.test.ts modern-cockpit.test.ts` |
 | `frontend/src/components/SupportPanel.svelte` | `App.svelte` | `api`, `forensics_and_memory`, `support`, `tasks` | `store.ts` | S1:2 | `cd frontend && npx vitest run support-resolution.test.ts` |
-| `frontend/src/components/TaskEvidence.svelte` | `UnifiedPinealCockpit.svelte`, `HomeDashboardTab.svelte` | — | — | S1:1 | `cd frontend && npx vitest run task-evidence.test.ts` |
+| `frontend/src/components/TaskEvidence.svelte` | `UnifiedPinealCockpit.svelte`, `HomeDecisionBrief.svelte` | — | — | S1:1 | `cd frontend && npx vitest run task-evidence.test.ts` |
 | `frontend/src/components/UnifiedPinealCockpit.svelte` | `App.svelte` | `api`, `brain_hub`, `commander`, `experimental_routes`, +9 | `Icon.svelte`, `TaskEvidence.svelte`, `AspasiaChatTab.svelte`, `BrowserControlTab.svelte`, +19 | S1:7 | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
 | `frontend/src/components/cockpit/AspasiaChatTab.svelte` | `UnifiedPinealCockpit.svelte` | `experimental_routes`, `routes.minor_gate`, `routes.mobile_coach` | `Icon.svelte`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
 | `frontend/src/components/cockpit/BrowserControlTab.svelte` | `UnifiedPinealCockpit.svelte` | `browser_routes` | `Icon.svelte`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
@@ -728,11 +728,15 @@ _Pydantic modelleri; herkes kullanır, kimseyi tetiklemez._
 | `frontend/src/components/cockpit/CompanyTab.svelte` | `UnifiedPinealCockpit.svelte` | `company` | `Icon.svelte`, `channelStatus.ts`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
 | `frontend/src/components/cockpit/CrossScanTab.svelte` | `UnifiedPinealCockpit.svelte` | `brain_hub`, `commander`, `experimental_routes` | `Icon.svelte`, `activeDossierBridge.ts`, `channelStatus.ts`, `store.ts` | S1:1 | `cd frontend && npx vitest run phase-zero-regression.test.ts` |
 | `frontend/src/components/cockpit/DemoAndTermsModal.svelte` | `UnifiedPinealCockpit.svelte` | — | `Icon.svelte` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
-| `frontend/src/components/cockpit/DeterministicWorkbench.svelte` | `HomeDashboardTab.svelte` | `deterministic`, `reports` | `Icon.svelte`, `store.ts` | S1:1 | `cd frontend && npx vitest run deterministic-cockpit.test.ts` |
+| `frontend/src/components/cockpit/DeterministicWorkbench.svelte` | `HomeTargetLauncher.svelte` | `deterministic`, `reports` | `Icon.svelte`, `store.ts` | S1:1 | `cd frontend && npx vitest run deterministic-cockpit.test.ts` |
 | `frontend/src/components/cockpit/HistoryReportModal.svelte` | `UnifiedPinealCockpit.svelte` | `reports` | `Icon.svelte`, `theme.ts`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
-| `frontend/src/components/cockpit/HomeDashboardTab.svelte` | `UnifiedPinealCockpit.svelte` | — | `Icon.svelte`, `TaskEvidence.svelte`, `DeterministicWorkbench.svelte`, `LifeRuptureMatrix.svelte`, +5 | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
+| `frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte` | `HomeDashboardTab.svelte` | — | `Icon.svelte`, `channelStatus.ts`, `taskRunStatus.ts`, `theme.ts`, +1 | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
+| `frontend/src/components/cockpit/HomeDashboardTab.svelte` | `UnifiedPinealCockpit.svelte` | — | `Icon.svelte`, `HomeAdvisorAndAgents.svelte`, `HomeDecisionBrief.svelte`, `HomeGuideBanner.svelte`, +4 | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
+| `frontend/src/components/cockpit/HomeDecisionBrief.svelte` | `HomeDashboardTab.svelte` | — | `Icon.svelte`, `TaskEvidence.svelte`, `LifeRuptureMatrix.svelte`, `channelStatus.ts`, +4 | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
+| `frontend/src/components/cockpit/HomeGuideBanner.svelte` | `HomeDashboardTab.svelte` | — | `Icon.svelte`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
+| `frontend/src/components/cockpit/HomeTargetLauncher.svelte` | `HomeDashboardTab.svelte` | — | `Icon.svelte`, `DeterministicWorkbench.svelte`, `theme.ts`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
 | `frontend/src/components/cockpit/JuryConsensusPanel.svelte` | `SystemToolsTab.svelte` | — | `Icon.svelte`, `activeDossierBridge.ts`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
-| `frontend/src/components/cockpit/LifeRuptureMatrix.svelte` | `HomeDashboardTab.svelte` | — | `epistemic.ts` | S1:1 | `cd frontend && npx vitest run deterministic-cockpit.test.ts` |
+| `frontend/src/components/cockpit/LifeRuptureMatrix.svelte` | `HomeDecisionBrief.svelte` | — | `epistemic.ts` | S1:1 | `cd frontend && npx vitest run deterministic-cockpit.test.ts` |
 | `frontend/src/components/cockpit/LilithStudioTab.svelte` | `UnifiedPinealCockpit.svelte` | `hook_studio`, `lilith` | `Icon.svelte`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
 | `frontend/src/components/cockpit/MediaVoiceTab.svelte` | `UnifiedPinealCockpit.svelte` | `forensics_and_memory` | `Icon.svelte`, `activeDossierBridge.ts`, `channelStatus.ts`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
 | `frontend/src/components/cockpit/ReportsMemoryTab.svelte` | `UnifiedPinealCockpit.svelte` | `api`, `forensics_and_memory`, `public_demo`, `reports`, +2 | `Icon.svelte`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
@@ -740,17 +744,18 @@ _Pydantic modelleri; herkes kullanır, kimseyi tetiklemez._
 | `frontend/src/components/cockpit/SystemToolsTab.svelte` | `UnifiedPinealCockpit.svelte` | `api`, `brain_hub`, `experimental_routes`, `forensics_and_memory`, +3 | `Icon.svelte`, `JuryConsensusPanel.svelte`, `channelStatus.ts`, `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
 | `frontend/src/components/visualizers/NeuralTelemetryBoard.svelte` | `App.svelte` | — | `Icon.svelte`, `channelStatus.ts` | S1:1 | `cd frontend && npx vitest run neural-telemetry-board.test.ts` |
 | `frontend/src/lib/activeDossierBridge.ts` | `CrossScanTab.svelte`, `JuryConsensusPanel.svelte`, `MediaVoiceTab.svelte` | `commander` | `store.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
-| `frontend/src/lib/channelStatus.ts` | `CompanyTab.svelte`, `CrossScanTab.svelte`, `HomeDashboardTab.svelte`, +3 | — | — | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts neural-telemetry-board.test.ts` |
+| `frontend/src/lib/channelStatus.ts` | `CompanyTab.svelte`, `CrossScanTab.svelte`, `HomeAdvisorAndAgents.svelte`, +4 | — | — | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts neural-telemetry-board.test.ts` |
 | `frontend/src/lib/consoleAudio.ts` | `UnifiedPinealCockpit.svelte`, `CockpitHeader.svelte` | — | — | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
-| `frontend/src/lib/epistemic.ts` | `HomeDashboardTab.svelte`, `LifeRuptureMatrix.svelte` | — | — | S1:1 | `cd frontend && npx vitest run deterministic-cockpit.test.ts` |
+| `frontend/src/lib/decisionBrief.ts` | `HomeDashboardTab.svelte`, `HomeDecisionBrief.svelte` | — | `epistemic.ts` | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
+| `frontend/src/lib/epistemic.ts` | `HomeDecisionBrief.svelte`, `LifeRuptureMatrix.svelte`, `decisionBrief.ts` | — | — | S1:1 | `cd frontend && npx vitest run deterministic-cockpit.test.ts` |
 | `frontend/src/lib/evidence.ts` | `UnifiedPinealCockpit.svelte` | — | — | S1:1 | `cd frontend && npx vitest run evidence.test.ts` |
-| `frontend/src/lib/taskRunStatus.ts` | `UnifiedPinealCockpit.svelte`, `HomeDashboardTab.svelte` | — | — | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
+| `frontend/src/lib/taskRunStatus.ts` | `UnifiedPinealCockpit.svelte`, `HomeAdvisorAndAgents.svelte`, `HomeDashboardTab.svelte` | — | — | S1:dolaylı | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
 | `frontend/src/lib/tauriBridge.ts` | `UnifiedPinealCockpit.svelte`, `main.ts` | — | `version.ts` | S1:1 | `pytest -q tests/unit/test_version_identity.py` |
 | `frontend/src/lib/telemetry.ts` | `App.svelte`, `UnifiedPinealCockpit.svelte`, `CockpitHeader.svelte` | `api`, `forensics_and_memory`, `routes.telemetry` | `store.ts` | S1:2 | `cd frontend && npx vitest run phase-zero-regression.test.ts` |
-| `frontend/src/lib/theme.ts` | `UnifiedPinealCockpit.svelte`, `CockpitHeader.svelte`, `CockpitSidebar.svelte`, +2 | — | — | S1:2 | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
+| `frontend/src/lib/theme.ts` | `UnifiedPinealCockpit.svelte`, `CockpitHeader.svelte`, `CockpitSidebar.svelte`, +4 | — | — | S1:2 | `cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts` |
 | `frontend/src/lib/version.ts` | `CockpitSidebar.svelte`, `tauriBridge.ts`, `main.ts` | — | — | S1:1 | `pytest -q tests/unit/test_version_identity.py` |
 | `frontend/src/main.ts` | — | — | `App.svelte`, `tauriBridge.ts`, `version.ts` | S1:1 | `pytest -q tests/unit/test_version_identity.py` |
-| `frontend/src/store.ts` | `App.svelte`, `SupportPanel.svelte`, `UnifiedPinealCockpit.svelte`, +15 | `api`, `forensics_and_memory`, `support`, `tasks` | — | S1:8 | `cd frontend && npx vitest run task-evidence.test.ts modern-cockpit.test.ts` |
+| `frontend/src/store.ts` | `App.svelte`, `SupportPanel.svelte`, `UnifiedPinealCockpit.svelte`, +19 | `api`, `forensics_and_memory`, `support`, `tasks` | — | S1:8 | `cd frontend && npx vitest run task-evidence.test.ts modern-cockpit.test.ts` |
 
 ## 8 · Kurallar (yeni bir parça eklerken)
 

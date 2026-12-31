@@ -2377,7 +2377,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_investigation.py tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py"
+    "dogrula": "pytest -q tests/lifecycle/test_investigation.py tests/unit/test_p0_repairs.py tests/e2e/test_smoke.py"
    }
   },
   {
@@ -2489,7 +2489,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_persistence.py tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_persistence.py tests/unit/test_p0_repairs.py tests/e2e/test_smoke.py"
    }
   },
   {
@@ -4100,6 +4100,7 @@
      "tests/unit/test_cognitive_profiler.py",
      "tests/unit/test_concurrent_spend_cap.py",
      "tests/unit/test_dark_nlp_and_shadow.py",
+     "tests/unit/test_deterministic_intelligence_contract.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
      "tests/unit/test_epistemic_layer.py",
      "tests/unit/test_final_spec_compliance.py",
@@ -7944,7 +7945,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_terminal_reject_visibility.py tests/e2e/test_cross_stack_runtime.py tests/e2e/test_capability_reachability_e2e.py"
+    "dogrula": "pytest -q tests/unit/test_terminal_reject_visibility.py tests/e2e/test_cross_stack_runtime.py tests/audit/test_boss2_ghost_task_lock.py"
    }
   },
   {
@@ -8044,7 +8045,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/e2e/test_capability_reachability_e2e.py"
+    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_glue_forensics_wiring.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -8111,7 +8112,11 @@
     "frontend/src/components/cockpit/DemoAndTermsModal.svelte",
     "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/components/cockpit/HistoryReportModal.svelte",
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
     "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+    "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+    "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
     "frontend/src/components/cockpit/JuryConsensusPanel.svelte",
     "frontend/src/components/cockpit/LilithStudioTab.svelte",
     "frontend/src/components/cockpit/MediaVoiceTab.svelte",
@@ -8164,7 +8169,7 @@
    "ek": {},
    "tetikleyenler": [
     "frontend/src/components/UnifiedPinealCockpit.svelte",
-    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte"
    ],
    "tetikledikleri": [],
    "kanit": {
@@ -8462,7 +8467,7 @@
    "amac": "",
    "ek": {},
    "tetikleyenler": [
-    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+    "frontend/src/components/cockpit/HomeTargetLauncher.svelte"
    ],
    "tetikledikleri": [
     "backend.routes.deterministic",
@@ -8513,11 +8518,45 @@
    }
   },
   {
+   "id": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "amac": "Danışman Seçimi & Hızlı Sohbet",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/unit/test_frontend_agent_model_contract.py",
+     "tests/unit/test_status_source_honesty.py",
+     "tests/unit/test_wiring_guard.py"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/components/Icon.svelte",
+    "frontend/src/lib/channelStatus.ts",
+    "frontend/src/lib/taskRunStatus.ts",
+    "frontend/src/lib/theme.ts",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
    "id": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
    "tur": "ui",
    "katman": "ui",
    "dosya": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
-   "amac": "1. BAŞLANGIÇ REHBERİ (İlk defa kullanan biri için 3 adımlı rehber)",
+   "amac": "4. AÇILIR KAPANIR CANLI VERİ AKIŞI",
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
@@ -8534,12 +8573,112 @@
    ],
    "tetikledikleri": [
     "frontend/src/components/Icon.svelte",
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+    "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+    "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+    "frontend/src/lib/decisionBrief.ts",
+    "frontend/src/lib/taskRunStatus.ts",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "amac": "BÖLÜM 1: NE BİLİYORUZ?",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/unit/test_frontend_agent_model_contract.py",
+     "tests/unit/test_status_source_honesty.py",
+     "tests/unit/test_wiring_guard.py"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/components/Icon.svelte",
     "frontend/src/components/TaskEvidence.svelte",
-    "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
     "frontend/src/lib/channelStatus.ts",
+    "frontend/src/lib/decisionBrief.ts",
     "frontend/src/lib/epistemic.ts",
-    "frontend/src/lib/taskRunStatus.ts",
+    "frontend/src/lib/theme.ts",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+   "amac": "",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/unit/test_frontend_agent_model_contract.py",
+     "tests/unit/test_status_source_honesty.py",
+     "tests/unit/test_wiring_guard.py"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/components/Icon.svelte",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "amac": "2. ANA HEDEF ANALİZ KARTI",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/unit/test_frontend_agent_model_contract.py",
+     "tests/unit/test_status_source_honesty.py",
+     "tests/unit/test_wiring_guard.py"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/components/Icon.svelte",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/lib/theme.ts",
     "frontend/src/store.ts"
    ],
@@ -8590,7 +8729,7 @@
    "amac": "",
    "ek": {},
    "tetikleyenler": [
-    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte"
    ],
    "tetikledikleri": [
     "frontend/src/lib/epistemic.ts"
@@ -8855,7 +8994,8 @@
    "tetikleyenler": [
     "frontend/src/components/cockpit/CompanyTab.svelte",
     "frontend/src/components/cockpit/CrossScanTab.svelte",
-    "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
     "frontend/src/components/cockpit/MediaVoiceTab.svelte",
     "frontend/src/components/cockpit/SystemToolsTab.svelte",
     "frontend/src/components/visualizers/NeuralTelemetryBoard.svelte"
@@ -8898,6 +9038,37 @@
    }
   },
   {
+   "id": "frontend/src/lib/decisionBrief.ts",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/lib/decisionBrief.ts",
+   "amac": "",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/unit/test_frontend_agent_model_contract.py",
+     "tests/unit/test_status_source_honesty.py",
+     "tests/unit/test_wiring_guard.py"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/lib/epistemic.ts"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
    "id": "frontend/src/lib/epistemic.ts",
    "tur": "ui",
    "katman": "ui",
@@ -8905,8 +9076,9 @@
    "amac": "============================================================",
    "ek": {},
    "tetikleyenler": [
-    "frontend/src/components/cockpit/HomeDashboardTab.svelte",
-    "frontend/src/components/cockpit/LifeRuptureMatrix.svelte"
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+    "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+    "frontend/src/lib/decisionBrief.ts"
    ],
    "tetikledikleri": [],
    "kanit": {
@@ -8957,6 +9129,7 @@
    },
    "tetikleyenler": [
     "frontend/src/components/UnifiedPinealCockpit.svelte",
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
     "frontend/src/components/cockpit/HomeDashboardTab.svelte"
    ],
    "tetikledikleri": [],
@@ -9030,7 +9203,9 @@
     "frontend/src/components/cockpit/CockpitHeader.svelte",
     "frontend/src/components/cockpit/CockpitSidebar.svelte",
     "frontend/src/components/cockpit/HistoryReportModal.svelte",
-    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+    "frontend/src/components/cockpit/HomeTargetLauncher.svelte"
    ],
    "tetikledikleri": [],
    "kanit": {
@@ -9105,7 +9280,11 @@
     "frontend/src/components/cockpit/CrossScanTab.svelte",
     "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/components/cockpit/HistoryReportModal.svelte",
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
     "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+    "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+    "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
     "frontend/src/components/cockpit/JuryConsensusPanel.svelte",
     "frontend/src/components/cockpit/LilithStudioTab.svelte",
     "frontend/src/components/cockpit/MediaVoiceTab.svelte",
@@ -14646,7 +14825,7 @@
    "kaynak": "backend.api",
    "hedef": "backend.services.scrape_dispatch",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.api",
@@ -15732,7 +15911,7 @@
    "kaynak": "backend.services.scrape_dispatch",
    "hedef": "agent_core.task_executor",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.services.scrape_dispatch",
@@ -16323,6 +16502,36 @@
    "baglanti_kanitli": false
   },
   {
+   "kaynak": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "hedef": "frontend/src/lib/channelStatus.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "hedef": "frontend/src/lib/taskRunStatus.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "hedef": "frontend/src/lib/theme.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
    "hedef": "frontend/src/components/Icon.svelte",
    "tur": "icerir",
@@ -16330,31 +16539,31 @@
   },
   {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
-   "hedef": "frontend/src/components/TaskEvidence.svelte",
+   "hedef": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
   {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
-   "hedef": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "hedef": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
   {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
-   "hedef": "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+   "hedef": "frontend/src/components/cockpit/HomeGuideBanner.svelte",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
   {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
-   "hedef": "frontend/src/lib/channelStatus.ts",
+   "hedef": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
   {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
-   "hedef": "frontend/src/lib/epistemic.ts",
+   "hedef": "frontend/src/lib/decisionBrief.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
@@ -16366,12 +16575,90 @@
   },
   {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/components/TaskEvidence.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/lib/channelStatus.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/lib/decisionBrief.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/lib/epistemic.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
    "hedef": "frontend/src/lib/theme.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
   {
-   "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "hedef": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "hedef": "frontend/src/lib/theme.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
    "hedef": "frontend/src/store.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
@@ -16595,6 +16882,12 @@
   {
    "kaynak": "frontend/src/lib/activeDossierBridge.ts",
    "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/lib/decisionBrief.ts",
+   "hedef": "frontend/src/lib/epistemic.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
   },

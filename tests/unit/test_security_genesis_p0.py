@@ -363,3 +363,32 @@ def test_vault_aes_gcm_seal_and_hmac_ledger_tamper_detection_and_task_delete_pur
     assert not rep_manifest.exists()
     assert not rep_md.exists()
     assert not task_media.exists()
+
+
+def test_plaintext_vault_migrates_to_encrypted_preserving_keys(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """[Blocker 4] Düz metin .pineal_vault.json dosyası olan mevcut operatör,
+    PINEAL_VAULT_PASSPHRASE ile kasayı yüklediğinde otomatik AES-256-GCM
+    zarfına geçer ve tüm anahtarlar korunur."""
+    from agent_core.utils.vault_path import VAULT_ENC_HEADER, read_vault_dict
+
+    vault_path = tmp_path / ".pineal_vault.json"
+    legacy_payload = {
+        "or_key": "sk-or-v1-" + "a" * 48,
+        "providers": {"gemini": {"api_key": "AIzaSyTestLegacyKey12345"}},
+    }
+    vault_path.write_text(json.dumps(legacy_payload), encoding="utf-8")
+    monkeypatch.setenv("PINEAL_VAULT_PASSPHRASE", "migration-passphrase-2026")
+
+    loaded = api._load_vault(str(vault_path))
+    assert loaded == legacy_payload
+
+    on_disk = json.loads(vault_path.read_text(encoding="utf-8"))
+    assert on_disk.get("__pineal_vault_enc__") == VAULT_ENC_HEADER
+    assert "AIzaSyTestLegacyKey12345" not in vault_path.read_text(encoding="utf-8")
+
+    decrypted, status = read_vault_dict(str(vault_path))
+    assert status == "ok_encrypted"
+    assert decrypted == legacy_payload
+

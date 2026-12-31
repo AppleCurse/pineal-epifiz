@@ -932,10 +932,19 @@ VAULT_FILE = default_vault_file()
 
 
 def _load_vault(vault_file: str = VAULT_FILE) -> dict:
-    """[AUDIT P0-3 · GENESIS G0.6] Kasayı symlink reddi + AES-256-GCM desteğiyle dict olarak okur."""
-    from agent_core.utils.vault_path import read_vault_dict
+    """[AUDIT P0-3 · GENESIS G0.6] Kasayı symlink reddi + AES-256-GCM desteğiyle dict olarak okur.
 
-    data, _status = read_vault_dict(vault_file)
+    Düz metin kasa dosyası mevcutsa ve PINEAL_VAULT_PASSPHRASE ayarlıysa
+    ilk yüklemede otomatik olarak AES-256-GCM zarfına geçirir (anahtarlar korunur).
+    """
+    from agent_core.utils.vault_path import read_vault_dict, seal_vault_file
+
+    data, status = read_vault_dict(vault_file)
+    if status == "ok_plaintext" and data and os.getenv("PINEAL_VAULT_PASSPHRASE", "").strip():
+        try:
+            seal_vault_file(data, vault_file)
+        except Exception as exc:
+            logger.warning("VAULT_MIGRATION_DEFERRED: %s (%s)", vault_file, type(exc).__name__)
     return dict(data) if isinstance(data, dict) else {}
 
 

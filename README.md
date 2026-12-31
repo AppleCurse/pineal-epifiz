@@ -194,9 +194,9 @@ Tarayıcıda `http://localhost:8000` adresini açıp üst bardaki **Ayarlar / Ka
 
 ---
 
-## 11 · API yüzeyi (89 HTTP ucu + 1 WebSocket)
+## 11 · API yüzeyi (88 HTTP ucu + 1 WebSocket)
 
-> Teknik referans sayımı: `backend.api.app.routes` içinde **89** yol+metot çifti (**86** benzersiz yol) ve canlı akış için `WS /ws/{client_id}` bulunur.
+> Teknik referans sayımı: `backend.api.app.routes` içinde **88** yol+metot çifti (**86** benzersiz yol) ve canlı akış için `WS /ws/{client_id}` bulunur.
 
 | Alan | Başlıca Uçlar | Gerçek Davranış |
 |---|---|---|
@@ -269,19 +269,19 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
 | Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
-| Arayüz dosyası (Svelte/TS) | 35 | 35 | — | — |
+| Arayüz dosyası (Svelte/TS) | 40 | 40 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 86 | — | — | — |
-| Tetikleme kenarı | 1021 | — | — | — |
+| Tetikleme kenarı | 1040 | — | — | — |
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
-Bağlantı kanıtı: ölçülen 804 bağlantının 770 tanesinde iki parça aynı testte birlikte çalıştı.
+Bağlantı kanıtı: ölçülen 804 bağlantının 772 tanesinde iki parça aynı testte birlikte çalıştı.
 
 **Katmanlar ve kim kimi tetikliyor** (oklar tetikleme yönünde, sayı = bağlantı adedi):
 
 ```mermaid
 flowchart LR
-  ui["Arayüz (Svelte) · 35"]
+  ui["Arayüz (Svelte) · 40"]
   api["API (FastAPI uçları) · 26"]
   guvenlik["HTTP güvenliği · 5"]
   api_servis["API servisleri · 13"]
@@ -374,7 +374,7 @@ flowchart LR
 | Yetenek koşucusu / defteri | `agent_core/capabilities/runner.py` | S1:12 S2:✅ S3:✅ |
 | İddia kapısı (kanıtsız iddia engeli) | `agent_core/services/claim_decision_gate.py` | S1:4 S2:✅ S3:✅ |
 | Hüküm sentezi | `agent_core/services/verdict_synthesizer.py` | S1:5 S2:✅ S3:✅ |
-| LLM ağ geçidi | `agent_core/services/llm_gateway.py` | S1:67 S2:✅ S3:✅ |
+| LLM ağ geçidi | `agent_core/services/llm_gateway.py` | S1:68 S2:✅ S3:✅ |
 | Arayüz kökü | `frontend/src/App.svelte` | S1:6 |
 
 Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle yeniden doğrula:
@@ -399,7 +399,7 @@ Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle ye
 | `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-887 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+893 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
 **İlgili Belgeler:** [docs/MIMARI_HARITA.md](docs/MIMARI_HARITA.md) (koddan üretilen kanıt haritası: nerede · kim tetikler · nasıl kanıtlı) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)

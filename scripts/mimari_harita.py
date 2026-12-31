@@ -1280,12 +1280,38 @@ def to_readme_block(graph: Graph, report: Dict[str, Any]) -> str:
     return "\n".join(L)
 
 
+def _app_http_route_counts() -> Tuple[int, int]:
+    from backend.api import app
+
+    pairs = []
+    for route in app.routes:
+        path = getattr(route, "path", "")
+        if path.startswith("/api") or path.startswith("/v1") or path == "/health":
+            pairs.append((path, tuple(sorted(getattr(route, "methods", ())))))
+    return len(pairs), len({p for p, _ in pairs})
+
+
 def readme_with_block(text: str, block: str) -> str:
     if README_START not in text or README_END not in text:
         raise SystemExit(f"README.md'de harita işaretleri yok: {README_START} … {README_END}")
     head, rest = text.split(README_START, 1)
     _old, tail = rest.split(README_END, 1)
-    return head + block + tail
+    updated = head + block + tail
+    try:
+        pairs_count, unique_count = _app_http_route_counts()
+        updated = re.sub(
+            r"(## 11 · API yüzeyi \()\d+( HTTP ucu \+ 1 WebSocket\))",
+            rf"\g<1>{pairs_count}\g<2>",
+            updated,
+        )
+        updated = re.sub(
+            r"(> Teknik referans sayımı: `backend\.api\.app\.routes` içinde \*\*)\d+(\*\* yol\+metot çifti \(\*\*)\d+(\*\* benzersiz yol\))",
+            rf"\g<1>{pairs_count}\g<2>{unique_count}\g<3>",
+            updated,
+        )
+    except Exception:
+        pass
+    return updated
 
 
 def to_markdown(graph: Graph, report: Dict[str, Any]) -> str:
@@ -1524,7 +1550,7 @@ def render(graph: Graph, report: Dict[str, Any]) -> Tuple[str, str]:
 def run_full_suite_with_contexts(cov_file: str) -> int:
     env = dict(os.environ, COVERAGE_FILE=cov_file, PYTHONPATH=str(REPO))
     cmd = [
-        sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--timeout=300",
+        sys.executable, "-m", "pytest", "-n", "auto", "-q", "-p", "no:cacheprovider", "--timeout=300",
         "--cov=agent_core", "--cov=backend", "--cov-context=test", "--cov-report=",
     ]
     print("koşuluyor:", " ".join(cmd), file=sys.stderr)
