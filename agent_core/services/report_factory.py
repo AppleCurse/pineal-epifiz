@@ -24,6 +24,7 @@ Yalan söylenmez; manifest de bunu açıkça yazar.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -40,16 +41,18 @@ from agent_core.services.evidence_timeline import build_evidence_timeline
 
 __all__ = [
     "GATE",
+    "MANIFEST_SCHEMA",
     "ReportArtifact",
     "ReportPackage",
     "report_dir",
     "availability",
     "slugify",
     "build_report",
+    "verify_report_package",
 ]
 
 GATE = "ENABLE_REPORT_FACTORY"
-MANIFEST_SCHEMA = "pineal.report.v1"
+MANIFEST_SCHEMA = "pineal.report.v2"
 
 _FORMATS = ("markdown", "pdf", "diagram", "video")
 
@@ -221,6 +224,8 @@ def render_markdown(
     entries: list[Any],
     stats: dict[str, Any],
     channels: list[dict[str, Any]] | None = None,
+    wave_engines: dict[str, Any] | None = None,
+    life_rupture: dict[str, Any] | None = None,
 ) -> str:
     raw_observations = [e for e in entries if _epistemic_badge(e) == "GÖZLEM"]
     computed = [e for e in entries if _epistemic_badge(e) == "ÖLÇÜM"]
@@ -269,9 +274,37 @@ def render_markdown(
         "",
         f"- **Karar Durumu:** {readiness}",
         "",
-        "## Kanıt çizelgesi",
-        "",
     ]
+
+    if isinstance(wave_engines, dict) and wave_engines:
+        head += ["## 4. Yedi Dalga Motoru Özeti", ""]
+        for name in ("frequency", "seismos", "void", "strata", "gravity", "pulse", "key"):
+            row = wave_engines.get(name)
+            if isinstance(row, dict):
+                st = row.get("status", "INSUFFICIENT_DATA")
+                note = row.get("machine_note") or ""
+                head.append(f"- **{name.upper()}** (`{st}`): {note}")
+        head.append("")
+
+    if isinstance(life_rupture, dict) and life_rupture:
+        head += [
+            "## 5. Yaşam Kırılması (7 Eksen Matrisi)",
+            "",
+            f"- **Durum:** `{life_rupture.get('status', 'UNKNOWN')}` · "
+            f"**Kök Neden:** `{life_rupture.get('root_cause', 'UNKNOWN')}` · "
+            f"**Bağımsız Aile:** {life_rupture.get('family_count', 0)}",
+        ]
+        axes = life_rupture.get("axes")
+        if isinstance(axes, list):
+            for ax in axes:
+                if isinstance(ax, dict):
+                    head.append(
+                        f"  - `{ax.get('axis', '?')}`: {ax.get('status', '?')} "
+                        f"(sinyal={ax.get('signal_count', 0)}, sapma={ax.get('deviating_count', 0)})"
+                    )
+        head.append("")
+
+    head += ["## Kanıt çizelgesi", ""]
     body = [_line_text(entry) for entry in entries] or ["- (kanıt satırı yok)"]
     lines = head + body
     # [P0 · DENETİM 2026-10-16] Koşmayan kanallar raporda da listelenir:
@@ -293,19 +326,43 @@ def render_markdown(
 
 
 # ------------------------------------------------------------------- PDF
+_TTF_REGULAR = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+_TTF_BOLD = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+
+
+def _register_pdf_fonts() -> tuple[str, str]:
+    try:
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+
+        if _TTF_REGULAR.is_file():
+            if "PinealSans" not in pdfmetrics.getRegisteredFontNames():
+                pdfmetrics.registerFont(TTFont("PinealSans", str(_TTF_REGULAR)))
+            bold_name = "PinealSans"
+            if _TTF_BOLD.is_file():
+                if "PinealSans-Bold" not in pdfmetrics.getRegisteredFontNames():
+                    pdfmetrics.registerFont(TTFont("PinealSans-Bold", str(_TTF_BOLD)))
+                bold_name = "PinealSans-Bold"
+            return "PinealSans", bold_name
+    except Exception:
+        pass
+    return "Helvetica", "Helvetica-Bold"
+
+
 def _write_pdf(path: Path, title: str, subject: str, created_at: str, entries: list[Any]) -> None:
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import mm
     from reportlab.pdfgen import canvas
 
+    font_regular, font_bold = _register_pdf_fonts()
     width, height = A4
     pdf = canvas.Canvas(str(path), pagesize=A4)
     pdf.setTitle(title)
     y = height - 25 * mm
-    pdf.setFont("Helvetica-Bold", 16)
+    pdf.setFont(font_bold, 16)
     pdf.drawString(20 * mm, y, title[:90])
     y -= 8 * mm
-    pdf.setFont("Helvetica", 9)
+    pdf.setFont(font_regular, 9)
     pdf.drawString(20 * mm, y, f"Hedef: {(subject or '-')[:80]} · Üretim: {created_at}")
     y -= 4 * mm
     pdf.drawString(20 * mm, y, f"Kanıt satırı: {len(entries)} · içerik kanıt kaydından aynen taşınır")
@@ -313,18 +370,18 @@ def _write_pdf(path: Path, title: str, subject: str, created_at: str, entries: l
     obs_count = sum(1 for e in entries if getattr(e, "epistemic_type", "") == "observation")
     inf_count = sum(1 for e in entries if getattr(e, "epistemic_type", "") == "inference")
     abs_count = sum(1 for e in entries if getattr(e, "epistemic_type", "") == "absence")
-    pdf.setFont("Helvetica-Bold", 10)
-    pdf.drawString(20 * mm, y, "1. Ne biliyoruz? · 2. Hangi kanitla? · 3. Hangi adim?")
+    pdf.setFont(font_bold, 10)
+    pdf.drawString(20 * mm, y, "1. Ne biliyoruz? · 2. Hangi kanıtla? · 3. Hangi adım?")
     y -= 4 * mm
-    pdf.setFont("Helvetica", 9)
+    pdf.setFont(font_regular, 9)
     pdf.drawString(
         20 * mm,
         y,
-        f"Gozlem: {obs_count} · Olasi Yorum: {inf_count} · Eksik Kanit: {abs_count}",
+        f"Gözlem: {obs_count} · Olası Yorum: {inf_count} · Eksik Kanıt: {abs_count}",
     )
     y -= 7 * mm
 
-    pdf.setFont("Helvetica", 9)
+    pdf.setFont(font_regular, 9)
     for entry in entries:
         when = entry.timeline_at.strftime("%Y-%m-%d %H:%M") if entry.timeline_at else "tarihsiz"
         header = f"[{when}] ({entry.epistemic_type}) {entry.source_engine}"
@@ -348,7 +405,7 @@ def _write_pdf(path: Path, title: str, subject: str, created_at: str, entries: l
         y -= 3 * mm
         if y < 25 * mm:
             pdf.showPage()
-            pdf.setFont("Helvetica", 9)
+            pdf.setFont(font_regular, 9)
             y = height - 20 * mm
     pdf.showPage()
     pdf.save()
@@ -442,6 +499,21 @@ def _write_video(path: Path, title: str, entries: list[Any], *, tmp: Path) -> tu
 
 
 # ------------------------------------------------------------------- paket
+def _report_hmac_key() -> bytes:
+    raw = (
+        os.getenv("PINEAL_AUDIT_HMAC_KEY", "").strip()
+        or os.getenv("PINEAL_LEDGER_HMAC_KEY", "").strip()
+        or "pineal-default-audit-hmac-v1"
+    )
+    return raw.encode("utf-8")
+
+
+def _compute_hmac_signature(payload: dict[str, Any]) -> str:
+    body = {k: v for k, v in payload.items() if k != "attestation"}
+    canonical = _canonical_json(body).encode("utf-8")
+    return hmac.new(_report_hmac_key(), canonical, hashlib.sha256).hexdigest()
+
+
 def _manifest_payload(
     *,
     title: str,
@@ -450,6 +522,8 @@ def _manifest_payload(
     entries: list[Any],
     stats: dict[str, Any],
     artifacts: list[ReportArtifact],
+    canonical_chain_sha256: str,
+    content_manifest_sha256: str,
 ) -> dict[str, Any]:
     return {
         "schema": MANIFEST_SCHEMA,
@@ -457,6 +531,8 @@ def _manifest_payload(
         "subject": subject,
         "created_at": created_at,
         "evidence_ids": [entry.evidence_id for entry in entries],
+        "canonical_chain_sha256": canonical_chain_sha256,
+        "content_manifest_sha256": content_manifest_sha256,
         "epistemic_counts": stats.get("epistemic_counts", {}),
         "rejected_item_count": stats.get("rejected_item_count", 0),
         "excluded_strategy_count": stats.get("excluded_strategy_count", 0),
@@ -467,7 +543,8 @@ def _manifest_payload(
         ],
         "fidelity": (
             "Yalnız kanonik kanıt zaman çizelgesinden üretildi; içerik uydurulmadı. "
-            "manifest_sha256 bir bütünlük mührüdür, kriptografik imza DEĞİLDİR."
+            "manifest_sha256 bir bütünlük mührüdür, kriptografik imza DEĞİLDİR; "
+            "attestation alanı HMAC-SHA256 doğrulama imzası taşır."
         ),
     }
 
@@ -485,6 +562,8 @@ def build_report(
     out_dir: Path | None = None,
     created_at: datetime | None = None,
     channels: list[dict[str, Any]] | None = None,
+    wave_engines: dict[str, Any] | None = None,
+    life_rupture: dict[str, Any] | None = None,
 ) -> ReportPackage:
     """Kanıt satırlarından rapor paketi üretir (markdown + istenen formatlar).
 
@@ -542,10 +621,19 @@ def build_report(
             )
         )
 
-    # markdown: her zaman
+    # markdown: her zaman (tek .md per build)
     markdown_path = target_dir / f"{stem}.md"
     markdown_path.write_text(
-        render_markdown(clean_title, subject, created, entries, stats, channels=channels),
+        render_markdown(
+            clean_title,
+            subject,
+            created,
+            entries,
+            stats,
+            channels=channels,
+            wave_engines=wave_engines,
+            life_rupture=life_rupture,
+        ),
         encoding="utf-8",
     )
     _record("markdown", markdown_path)
@@ -593,6 +681,31 @@ def build_report(
             finally:
                 shutil.rmtree(tmp_dir, ignore_errors=True)
 
+    canonical_chain_sha = hashlib.sha256(
+        _canonical_json({
+            "entries": [
+                {
+                    "evidence_id": e.evidence_id,
+                    "epistemic_type": e.epistemic_type,
+                    "source_engine": e.source_engine,
+                    "content": e.content,
+                    "provenance_refs": list(e.provenance_refs or []),
+                }
+                for e in entries
+            ]
+        }).encode("utf-8")
+    ).hexdigest()
+    content_manifest_sha = hashlib.sha256(
+        _canonical_json({
+            "evidence_ids": [e.evidence_id for e in entries],
+            "artifacts": [
+                {"name": a.name, "sha256": a.sha256, "bytes": a.bytes}
+                for a in artifacts
+                if a.available
+            ],
+        }).encode("utf-8")
+    ).hexdigest()
+
     payload = _manifest_payload(
         title=clean_title,
         subject=subject,
@@ -600,9 +713,17 @@ def build_report(
         entries=entries,
         stats=stats,
         artifacts=artifacts,
+        canonical_chain_sha256=canonical_chain_sha,
+        content_manifest_sha256=content_manifest_sha,
     )
-    manifest_sha = hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()
-    sealed = {**payload, "manifest_sha256": manifest_sha}
+    attestation = {
+        "algorithm": "HMAC-SHA256",
+        "key_id": "pineal-audit-v1",
+        "signature": _compute_hmac_signature(payload),
+    }
+    body_with_att = {**payload, "attestation": attestation}
+    manifest_sha = hashlib.sha256(_canonical_json(body_with_att).encode("utf-8")).hexdigest()
+    sealed = {**body_with_att, "manifest_sha256": manifest_sha}
     manifest_path = target_dir / f"{stem}.manifest.json"
     manifest_path.write_text(
         json.dumps(sealed, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
@@ -618,9 +739,85 @@ def build_report(
         manifest_path=str(manifest_path),
         manifest_sha256=manifest_sha,
         notes={
+            "schema": MANIFEST_SCHEMA,
+            "canonical_chain_sha256": canonical_chain_sha,
+            "content_manifest_sha256": content_manifest_sha,
+            "attestation": attestation,
             "rejected_item_count": timeline.rejected_item_count,
             "excluded_strategy_count": timeline.excluded_strategy_count,
             "epistemic_counts": stats["epistemic_counts"],
             "unavailable": {a.name: a.reason for a in artifacts if not a.available},
         },
     )
+
+
+def verify_report_package(manifest_path: Path | str) -> dict[str, Any]:
+    """Manifest SHA-256, HMAC-SHA256 imzası ve disk üzerindeki tüm eser özetlerini doğrular."""
+    mpath = Path(manifest_path)
+    errors: list[str] = []
+    if not mpath.is_file():
+        return {
+            "valid": False,
+            "manifest_sha256_ok": False,
+            "hmac_ok": False,
+            "artifacts_ok": False,
+            "errors": ["manifest_not_found"],
+        }
+    try:
+        data = json.loads(mpath.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("manifest_not_dict")
+    except Exception as exc:
+        return {
+            "valid": False,
+            "manifest_sha256_ok": False,
+            "hmac_ok": False,
+            "artifacts_ok": False,
+            "errors": [f"manifest_invalid_json:{type(exc).__name__}"],
+        }
+
+    recorded_sha = str(data.get("manifest_sha256") or "")
+    body_for_sha = {k: v for k, v in data.items() if k != "manifest_sha256"}
+    expected_sha = hashlib.sha256(_canonical_json(body_for_sha).encode("utf-8")).hexdigest()
+    manifest_sha_ok = bool(recorded_sha) and hmac.compare_digest(recorded_sha, expected_sha)
+    if not manifest_sha_ok:
+        errors.append("manifest_sha256_mismatch")
+
+    att = data.get("attestation")
+    if isinstance(att, dict) and att.get("algorithm") == "HMAC-SHA256":
+        sig = str(att.get("signature") or "")
+        body_for_hmac = {k: v for k, v in data.items() if k not in ("manifest_sha256", "attestation")}
+        expected_sig = _compute_hmac_signature(body_for_hmac)
+        hmac_ok = bool(sig) and hmac.compare_digest(sig, expected_sig)
+        if not hmac_ok:
+            errors.append("hmac_signature_mismatch")
+    else:
+        # v1 manifest geriye dönük uyumluluk
+        hmac_ok = data.get("schema") == "pineal.report.v1"
+        if not hmac_ok:
+            errors.append("attestation_missing")
+
+    artifacts_ok = True
+    for art in data.get("artifacts") or []:
+        if not isinstance(art, dict):
+            continue
+        fname = str(art.get("file") or "")
+        expected_art_sha = str(art.get("sha256") or "")
+        fpath = mpath.parent / fname
+        if not fname or not fpath.is_file():
+            artifacts_ok = False
+            errors.append(f"artifact_missing:{fname}")
+            continue
+        actual_sha = _sha256_file(fpath)
+        if not expected_art_sha or not hmac.compare_digest(actual_sha, expected_art_sha):
+            artifacts_ok = False
+            errors.append(f"artifact_sha256_mismatch:{fname}")
+
+    return {
+        "valid": manifest_sha_ok and hmac_ok and artifacts_ok and not errors,
+        "schema": data.get("schema") or "",
+        "manifest_sha256_ok": manifest_sha_ok,
+        "hmac_ok": hmac_ok,
+        "artifacts_ok": artifacts_ok,
+        "errors": errors,
+    }

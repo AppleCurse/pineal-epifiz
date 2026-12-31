@@ -1957,6 +1957,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.task_executor"
    ],
    "tetikledikleri": [
@@ -2343,7 +2344,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_ig_time.py tests/lifecycle/test_investigation.py tests/lifecycle/test_lifecycle_adapter.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_ig_time.py tests/lifecycle/test_investigation.py tests/unit/test_deterministic_intelligence_contract.py"
    }
   },
   {
@@ -2494,6 +2495,7 @@
    },
    "tetikleyenler": [
     "agent_core.lifecycle",
+    "agent_core.pipeline.deterministic_core",
     "agent_core.services.frame_semantics",
     "agent_core.task_executor"
    ],
@@ -2881,6 +2883,38 @@
    }
   },
   {
+   "id": "agent_core.pipeline.deterministic_core",
+   "tur": "modul",
+   "katman": "servis",
+   "dosya": "agent_core/pipeline/deterministic_core.py",
+   "amac": "GENESIS G2.1 — Pineal Deterministic Intelligence çekirdeği (0 LLM, 0 dış ağ).",
+   "ek": {
+    "uclar": []
+   },
+   "tetikleyenler": [
+    "backend.routes.deterministic"
+   ],
+   "tetikledikleri": [
+    "agent_core.engines.pillar_orchestrator",
+    "agent_core.lifecycle.pipeline",
+    "agent_core.services.change_tracker",
+    "agent_core.services.follower_audit",
+    "agent_core.services.graph_builder",
+    "agent_core.services.psychodynamic_depth",
+    "agent_core.services.theme_cluster",
+    "agent_core.services.timing_forensics",
+    "agent_core.utils.post_normalize"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "tests/unit/test_deterministic_intelligence_contract.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": false,
+    "dogrula": "pytest -q tests/unit/test_deterministic_intelligence_contract.py"
+   }
+  },
+  {
    "id": "agent_core.psychology.dark_triad",
    "tur": "modul",
    "katman": "servis",
@@ -3133,6 +3167,28 @@
    }
   },
   {
+   "id": "agent_core.services.archive_ingestion",
+   "tur": "modul",
+   "katman": "servis",
+   "dosya": "agent_core/services/archive_ingestion.py",
+   "amac": "GENESIS G2.2 — Sosyal medya arşiv içe aktarma (Instagram JSON, X/Twitter tweets.js, CSV/JSONL).",
+   "ek": {
+    "uclar": []
+   },
+   "tetikleyenler": [
+    "backend.routes.deterministic"
+   ],
+   "tetikledikleri": [],
+   "kanit": {
+    "S1_statik": [
+     "tests/unit/test_deterministic_intelligence_contract.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": false,
+    "dogrula": "pytest -q tests/unit/test_deterministic_intelligence_contract.py"
+   }
+  },
+  {
    "id": "agent_core.services.browser_session",
    "tur": "modul",
    "katman": "servis",
@@ -3211,6 +3267,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.task_executor",
     "backend.api",
     "backend.routes.tasks"
@@ -3676,6 +3733,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.task_executor"
    ],
    "tetikledikleri": [],
@@ -3775,6 +3833,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "backend.api",
     "backend.routes.brain_hub"
    ],
@@ -4579,6 +4638,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.task_executor"
    ],
    "tetikledikleri": [
@@ -4691,6 +4751,7 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.adapters_report_factory",
+    "backend.routes.deterministic",
     "backend.routes.reports",
     "backend.routes.tasks"
    ],
@@ -4706,6 +4767,7 @@
      "tests/integration/test_epistemic_and_consent_honesty.py",
      "tests/integration/test_report_capabilities.py",
      "tests/integration/test_unified_whole_scenarios.py",
+     "tests/unit/test_deterministic_intelligence_contract.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
      "tests/unit/test_report_factory.py",
      "tests/unit/test_report_operator_isolation.py",
@@ -5047,6 +5109,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.psychology.dark_triad",
     "agent_core.services.psychodynamic_depth"
    ],
@@ -5123,6 +5186,7 @@
    },
    "tetikleyenler": [
     "agent_core.agents.pattern_interrupt",
+    "agent_core.pipeline.deterministic_core",
     "agent_core.task_executor"
    ],
    "tetikledikleri": [],
@@ -5617,6 +5681,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.psychology.dark_triad",
     "agent_core.services.psychodynamic_depth",
     "agent_core.services.quote_guard"
@@ -6389,6 +6454,7 @@
     "backend.routes.brain_hub",
     "backend.routes.commander",
     "backend.routes.company",
+    "backend.routes.deterministic",
     "backend.routes.hook_studio",
     "backend.routes.language",
     "backend.routes.lilith",
@@ -6473,6 +6539,7 @@
      "tests/unit/test_consolidation_faz1_5.py",
      "tests/unit/test_crawl_enricher.py",
      "tests/unit/test_dependency_health.py",
+     "tests/unit/test_deterministic_intelligence_contract.py",
      "tests/unit/test_dialogue_session_scope.py",
      "tests/unit/test_dockerfile_contract.py",
      "tests/unit/test_experimental_engine_contract.py",
@@ -6727,6 +6794,35 @@
    }
   },
   {
+   "id": "backend.routes.deterministic",
+   "tur": "modul",
+   "katman": "api",
+   "dosya": "backend/routes/deterministic.py",
+   "amac": "GENESIS G2.2 — Pineal Deterministic Intelligence API rotası.",
+   "ek": {
+    "uclar": [
+     "POST /api/analyze/deterministic"
+    ]
+   },
+   "tetikleyenler": [
+    "backend.api"
+   ],
+   "tetikledikleri": [
+    "agent_core.pipeline.deterministic_core",
+    "agent_core.services.archive_ingestion",
+    "agent_core.services.report_factory",
+    "backend.security.task_access"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "tests/unit/test_deterministic_intelligence_contract.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": false,
+    "dogrula": "pytest -q tests/unit/test_deterministic_intelligence_contract.py"
+   }
+  },
+  {
    "id": "backend.routes.hook_studio",
    "tur": "modul",
    "katman": "api",
@@ -6942,6 +7038,7 @@
      "GET /api/report/file/{filename}",
      "GET /api/report/list",
      "GET /api/report/status",
+     "GET /api/report/verify/{manifest_name}",
      "POST /api/report/build"
     ]
    },
@@ -6968,6 +7065,7 @@
     "S1_statik": [
      "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_report_capabilities.py",
+     "tests/unit/test_deterministic_intelligence_contract.py",
      "tests/unit/test_live_gate_repairs.py",
      "tests/unit/test_public_showcase.py",
      "tests/unit/test_report_operator_isolation.py",
@@ -7238,6 +7336,7 @@
    "kanit": {
     "S1_statik": [
      "tests/unit/test_brain_hub_gates.py",
+     "tests/unit/test_deterministic_intelligence_contract.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
      "tests/unit/test_report_operator_isolation.py",
      "tests/unit/test_room_ownership_idor.py",
@@ -7283,6 +7382,7 @@
    },
    "tetikleyenler": [
     "backend.api",
+    "backend.routes.deterministic",
     "backend.routes.reports",
     "backend.routes.support",
     "backend.routes.tasks"
@@ -12030,6 +12130,66 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.domain.evidence_models",
+   "tur": "sozlesme",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.engines.pillar_orchestrator",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.lifecycle.pipeline",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.change_tracker",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.follower_audit",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.graph_builder",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.psychodynamic_depth",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.theme_cluster",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.timing_forensics",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.utils.post_normalize",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
    "kaynak": "agent_core.psychology.dark_triad",
    "hedef": "agent_core.services.theme_cluster",
    "tur": "cagirir",
@@ -14071,6 +14231,12 @@
   },
   {
    "kaynak": "backend.api",
+   "hedef": "backend.routes.deterministic",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.api",
    "hedef": "backend.routes.hook_studio",
    "tur": "cagirir",
    "baglanti_kanitli": true
@@ -14307,7 +14473,7 @@
    "kaynak": "backend.routes.brain_hub",
    "hedef": "agent_core.capabilities.runner",
    "tur": "cagirir",
-   "baglanti_kanitli": false
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.routes.brain_hub",
@@ -14463,6 +14629,30 @@
    "kaynak": "backend.routes.company",
    "hedef": "yetenek:sensor.company.seo",
    "tur": "id_ile_cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.deterministic",
+   "hedef": "agent_core.pipeline.deterministic_core",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.deterministic",
+   "hedef": "agent_core.services.archive_ingestion",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.deterministic",
+   "hedef": "agent_core.services.report_factory",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.deterministic",
+   "hedef": "backend.security.task_access",
+   "tur": "cagirir",
    "baglanti_kanitli": true
   },
   {
@@ -16563,6 +16753,12 @@
   },
   {
    "yontem": "POST",
+   "yol": "/api/analyze/deterministic",
+   "modul": "backend.routes.deterministic",
+   "isleyici": "analyze_deterministic"
+  },
+  {
+   "yontem": "POST",
    "yol": "/api/aspasia/chat",
    "modul": "backend.api",
    "isleyici": "aspasia_chat"
@@ -16926,6 +17122,12 @@
    "yol": "/api/report/status",
    "modul": "backend.routes.reports",
    "isleyici": "api_report_status"
+  },
+  {
+   "yontem": "GET",
+   "yol": "/api/report/verify/{manifest_name}",
+   "modul": "backend.routes.reports",
+   "isleyici": "api_report_verify"
   },
   {
    "yontem": "POST",

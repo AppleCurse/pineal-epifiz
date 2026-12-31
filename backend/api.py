@@ -5674,6 +5674,18 @@ register_report_routes(
     rate_identity=_rate_identity,
 )
 
+from backend.routes.deterministic import register_deterministic_routes  # noqa: E402
+
+register_deterministic_routes(
+    app,
+    get_room=get_room,
+    rate_limit=rate_limit,
+    rate_identity=_rate_identity,
+    require_minor_clearance=lambda cid, subject="": _require_minor_clearance(cid, subject=subject),
+    require_subject_consent=_require_subject_consent,
+    implicit_operator_room=_implicit_operator_room,
+)
+
 register_preflight_routes(
     app,
     get_room=get_room,

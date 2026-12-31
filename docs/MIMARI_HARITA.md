@@ -26,15 +26,15 @@ Kartını görmek için: `python scripts/mimari_harita.py nerede <ad>`.
 
 | Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |
 | --- | ---: | ---: | ---: | ---: |
-| Python modülü (agent_core + backend) | 214 | 198 | 206/206 | 176/206 |
+| Python modülü (agent_core + backend) | 217 | 201 | 209/209 | 176/209 |
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
 | Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
-| HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
-| Tetikleme kenarı | 951 | — | — | — |
+| HTTP/WebSocket ucu (FastAPI rota tablosu) | 86 | — | — | — |
+| Tetikleme kenarı | 965 | — | — | — |
 
-Bağlantı kanıtı: ölçülebilen **753** kenarın **721** tanesinin iki ucu aynı testte birlikte yürüdü.
+Bağlantı kanıtı: ölçülebilen **768** kenarın **736** tanesinin iki ucu aynı testte birlikte yürüdü.
 
 ### Hızlı bulucu
 
@@ -44,7 +44,7 @@ Bağlantı kanıtı: ölçülebilen **753** kenarın **721** tanesinin iki ucu a
 | Rota seçimi (hangi ajan koşar) | `agent_core/services/cognitive_router.py` | `interface`, `task_executor` | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_router_readiness.py tests/unit/test_osint_execution_ownership.py tests/unit/test_wiring_api.py` |
 | MemoryCrystal (kristal hafıza) | `agent_core/services/memory_crystal.py` | `task_executor`, `api`, `brain_hub`, +1 | S1:6 S2:✅ S3:✅ | `pytest -q tests/unit/test_memory_crystal_faz_b.py tests/integration/test_memory_crystal_api_faz_b.py tests/integration/test_holistic_e2e.py` |
 | HindsightMemory (geriye dönük hafıza) | `agent_core/services/hindsight_memory.py` | `task_executor`, `tasks` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_hindsight_memory.py tests/unit/test_dependency_health.py tests/unit/test_p0_repairs.py` |
-| ChangeTracker (değişim izleme) | `agent_core/services/change_tracker.py` | `task_executor`, `api`, `tasks` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_change_tracker_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py` |
+| ChangeTracker (değişim izleme) | `agent_core/services/change_tracker.py` | `deterministic_core`, `task_executor`, `api`, +1 | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_change_tracker_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py` |
 | Kanonik hafıza | `agent_core/services/canonical_memory.py` | `hindsight_memory`, `task_executor` | S1:19 S2:✅ S3:✅ | `pytest -q tests/unit/test_canonical_memory_recovery.py tests/unit/test_canonical_memory_conflicts.py tests/e2e/test_smoke.py` |
 | PolicyKernel (yetenek kapıları) | `agent_core/capabilities/policy.py` | `capabilities`, `registry`, `runner`, +13 | S1:13 S2:✅ S3:✅ | `pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_wiring_guard.py tests/unit/test_mcp_server.py` |
 | ↳ | `vault` kapısı · `agent_core/capabilities/policy.py` | — | S1:8 | `pytest -q tests/unit/test_retina_faz_a.py tests/unit/test_company_capabilities.py` |
@@ -74,7 +74,7 @@ Sözleşme (veri modeli) kullanımı tetikleme sayılmadığı için çizilmez.
 ```mermaid
 flowchart LR
   ui["Arayüz (Svelte) · 33"]
-  api["API (FastAPI uçları) · 18"]
+  api["API (FastAPI uçları) · 19"]
   guvenlik["HTTP güvenliği · 5"]
   api_servis["API servisleri · 13"]
   orkestrasyon["Orkestrasyon · 6"]
@@ -85,7 +85,7 @@ flowchart LR
   kapi["Kapılar (güvenlik/politika) · 14"]
   hafiza["Hafıza katmanları · 8"]
   llm["LLM katmanı · 8"]
-  servis["Servisler · 59"]
+  servis["Servisler · 61"]
   yasam["Yaşam kırılması hattı · 17"]
   aspasia["Aspasia (sohbet) · 4"]
   mcp["MCP / araç köprüsü · 8"]
@@ -95,14 +95,14 @@ flowchart LR
   api -->|3| ajan
   api -->|14| api_servis
   api -->|4| aspasia
-  api -->|14| guvenlik
+  api -->|15| guvenlik
   api -->|9| hafiza
   api -->|15| kapi
   api -->|7| llm
   api -->|5| mcp
   api -->|24| omurga
   api -->|4| orkestrasyon
-  api -->|38| servis
+  api -->|41| servis
   guvenlik -->|3| kapi
   api_servis -->|3| orkestrasyon
   api_servis -->|3| sensor
@@ -126,8 +126,11 @@ flowchart LR
   kapi -->|4| servis
   hafiza -->|6| servis
   llm -->|3| kapi
+  servis -->|3| hafiza
   servis -->|30| kapi
+  servis -->|3| motor
   servis -->|19| omurga
+  servis -->|3| yasam
   aspasia -->|3| llm
   aspasia -->|4| servis
   mcp -->|5| kapi
@@ -137,7 +140,7 @@ flowchart LR
 | Katman | Ne yapar | Dosya | S2 kanıtlı |
 | --- | --- | ---: | ---: |
 | Arayüz (Svelte) | Kullanıcının dokunduğu yüzey; yalnız HTTP/WebSocket ile konuşur. | 33 | — |
-| API (FastAPI uçları) | Her dış istek buradan girer; kasa/rıza/çocuk kilidi burada da uygulanır. | 18 | 18/18 |
+| API (FastAPI uçları) | Her dış istek buradan girer; kasa/rıza/çocuk kilidi burada da uygulanır. | 19 | 19/19 |
 | HTTP güvenliği | Kimlik, hız sınırı, ara katman. | 5 | 5/5 |
 | API servisleri | Uçların kullandığı kazıma/araştırma/durum yardımcıları. | 13 | 13/13 |
 | Orkestrasyon | Görev durum makinesi, rota, karar; ajanları sırayla tetikler. | 6 | 6/6 |
@@ -148,7 +151,7 @@ flowchart LR
 | Kapılar (güvenlik/politika) | Kasa, rıza, bütçe, hız, çocuk kilidi, ENABLE_* bayrakları. | 14 | 13/13 |
 | Hafıza katmanları | Görev hafızası, kristal, değişim izleme, anlamsal hafıza, önbellek. | 8 | 8/8 |
 | LLM katmanı | Ağ geçidi, model rotası, maliyet tavanları. | 8 | 8/8 |
-| Servisler | Alan servisleri (kanıt, kimlik, medya, rapor…). | 59 | 59/59 |
+| Servisler | Alan servisleri (kanıt, kimlik, medya, rapor…). | 61 | 61/61 |
 | Yaşam kırılması hattı | Zaman serisi taban çizgisi + sapma tespiti. | 17 | 16/16 |
 | Aspasia (sohbet) | Gözlemci persona; telemetri özeti + sohbet, karar verici değildir. | 4 | 4/4 |
 | MCP / araç köprüsü | Defterdeki yetenekleri MCP araçları olarak sunar. | 8 | 6/6 |
@@ -362,23 +365,24 @@ HTTP katmanında aynı kapılar uç girişinde de uygulanır (`backend/api.py`: 
 
 Tetikleyen/tetiklediği sütunları sözleşme (veri modeli) kullanımını içermez.
 
-### API (FastAPI uçları) (18)
+### API (FastAPI uçları) (19)
 
 _Her dış istek buradan girer; kasa/rıza/çocuk kilidi burada da uygulanır._
 
 | Modül | Ne yapar | Kim tetikler | Neyi tetikler | Kanıt | Doğrula |
 | --- | --- | --- | --- | --- | --- |
-| `api`<br>`backend/api.py` | FastAPI yüzeyi — HTTP, WS ve OpenAI-uyumlu uçların TEK montaj noktası. · **54 uç** | `speech_state`, `web_research`, `App.svelte`, `SupportPanel.svelte`, +9 | `aspasia_chief`, `interface`, `capabilities`, `base`, +85 | S1:95 S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/unit/test_minor_gate_api.py tests/e2e/test_smoke.py` |
+| `api`<br>`backend/api.py` | FastAPI yüzeyi — HTTP, WS ve OpenAI-uyumlu uçların TEK montaj noktası. · **54 uç** | `speech_state`, `web_research`, `App.svelte`, `SupportPanel.svelte`, +9 | `aspasia_chief`, `interface`, `capabilities`, `base`, +86 | S1:96 S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/unit/test_minor_gate_api.py tests/e2e/test_smoke.py` |
 | `brain_hub`<br>`backend/routes/brain_hub.py` | Birleşik Beyin Yönlendirici & 2-Profil Yetenek Merkezi — ``/api/brain/*``. · **2 uç** | `api`, `UnifiedPinealCockpit.svelte`, `CrossScanTab.svelte`, `SystemToolsTab.svelte` | `capabilities`, `base`, `registry`, `runner`, +10 | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_brain_hub_gates.py tests/unit/test_wiring_guard.py tests/unit/test_live_gate_repairs.py` |
 | `commander`<br>`backend/routes/commander.py` | Komutan & Ajan Konseyi Modülü — POST /api/commander/dispatch & POST /api/commander/inject · **3 uç** | `api`, `hook_studio`, `UnifiedPinealCockpit.svelte`, `CrossScanTab.svelte`, +1 | `capabilities`, `base`, `registry`, `runner`, +3 | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_commander_evidence_store.py tests/unit/test_hook_studio.py tests/e2e/test_capability_reachability_e2e.py` |
 | `company`<br>`backend/routes/company.py` | Kurum hedefi uçları — ``/api/company/*`` (status · scan). · **2 uç** | `api`, `CompanyTab.svelte` | `capabilities`, `base`, `policy`, `registry`, +5 | S1:5 S2:✅ S3:✅ | `pytest -q tests/integration/test_company_api_faz_d.py tests/unit/test_wiring_guard.py tests/unit/test_live_gate_repairs.py` |
+| `deterministic`<br>`backend/routes/deterministic.py` | GENESIS G2.2 — Pineal Deterministic Intelligence API rotası. · **1 uç** | `api` | `deterministic_core`, `archive_ingestion`, `report_factory`, `task_access` | S1:1 S2:✅ S3:— | `pytest -q tests/unit/test_deterministic_intelligence_contract.py` |
 | `hook_studio`<br>`backend/routes/hook_studio.py` | İlk Temas & Etkileme Kancası Stüdyosu — ``POST /api/hook/generate``. · **2 uç** | `api`, `lilith`, `LilithStudioTab.svelte` | `confidence`, `epistemic`, `llm_gateway`, `uncertainty_engine`, +1 | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_hook_studio.py tests/unit/test_wiring_guard.py tests/unit/test_brain_hub_gates.py` |
 | `routes.language`<br>`backend/routes/language.py` | Dil hattı uçları — ``/api/language/*`` (status · detect · translate). · **3 uç** | `api`, `SystemToolsTab.svelte` | `base`, `policy`, `registry`, `runner`, +4 | S1:4 S2:✅ S3:✅ | `pytest -q tests/integration/test_language_api_faz_d.py tests/integration/test_language_transport_contract.py tests/e2e/test_capability_reachability_e2e.py` |
 | `lilith`<br>`backend/routes/lilith.py` | Birleşik LILITH Strateji & Karşı-Hamle Hattı — ``POST /api/lilith/strategy``. · **1 uç** | `api`, `brain_hub`, `UnifiedPinealCockpit.svelte`, `LilithStudioTab.svelte` | `lilith_growth`, `llm_gateway`, `neuro_signals`, `shadow_executor`, +1 | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_guard.py tests/integration/test_pipeline_e2e_wiring.py` |
 | `routes.mobile_coach`<br>`backend/routes/mobile_coach.py` | Mobil danışman (koç) köprüsü — ``POST /api/mobile/coach``. · **1 uç** | `api`, `AspasiaChatTab.svelte` | `aspasia.mobile_coach` | S1:3 S2:✅ S3:— | `pytest -q tests/unit/test_mobile_coach_bridge.py tests/unit/test_security_genesis_p0.py` |
 | `preflight`<br>`backend/routes/preflight.py` | Hedef ön-kontrol (preflight) uç noktası: ``POST /api/target/preflight``. · **2 uç** | `api`, `UnifiedPinealCockpit.svelte` | `state`, `platform_registry`, `alternative_authorization` | S1:7 S2:✅ S3:✅ | `pytest -q tests/unit/test_stage2_routes.py tests/unit/test_minor_gate_api.py tests/e2e/test_capability_reachability_e2e.py` |
 | `public_demo`<br>`backend/routes/public_demo.py` | Herkese açık (token'sız) salt-okunur uçlar: 2 örnek analiz raporu + yasal uyarı. · **3 uç** | `api`, `UnifiedPinealCockpit.svelte`, `ReportsMemoryTab.svelte` | `legal` | S1:1 S2:✅ S3:— | `pytest -q tests/unit/test_public_showcase.py` |
-| `reports`<br>`backend/routes/reports.py` | Rapor fabrikası uç noktaları: durum, üretim, geçmiş ve dosya indirme. · **4 uç** | `api`, `UnifiedPinealCockpit.svelte`, `HistoryReportModal.svelte`, `ReportsMemoryTab.svelte` | `base`, `policy`, `registry`, `runner`, +7 | S1:7 S2:✅ S3:✅ | `pytest -q tests/unit/test_stage2_routes.py tests/unit/test_public_showcase.py tests/unit/test_live_gate_repairs.py` |
+| `reports`<br>`backend/routes/reports.py` | Rapor fabrikası uç noktaları: durum, üretim, geçmiş ve dosya indirme. · **5 uç** | `api`, `UnifiedPinealCockpit.svelte`, `HistoryReportModal.svelte`, `ReportsMemoryTab.svelte` | `base`, `policy`, `registry`, `runner`, +7 | S1:8 S2:✅ S3:✅ | `pytest -q tests/unit/test_stage2_routes.py tests/unit/test_public_showcase.py tests/unit/test_live_gate_repairs.py` |
 | `routes.speech`<br>`backend/routes/speech.py` | Authenticated speech API routes; speech generation remains local-first. | `api` | `services.speech` | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_stt_multipart_engine.py tests/integration/test_speech_api_faz_c.py tests/unit/test_security_genesis_p0.py` |
 | `speech_audio`<br>`backend/routes/speech_audio.py` | Private, time-bounded playback endpoint for generated TTS WAV files. | `api` | `adapters_voice`, `security` | S1:— S2:✅ S3:— | `pytest -q tests/unit/test_speech_operator_isolation.py tests/integration/test_speech_api_faz_c.py` |
 | `speech_state`<br>`backend/routes/speech_state.py` | Small route helper for identity-bound speech playback state transitions. | `api` | `adapters_voice`, `services.speech`, `api` | S1:1 S2:✅ S3:✅ | `pytest -q tests/integration/test_speech_api_faz_c.py tests/unit/test_wiring_api.py tests/unit/test_graph_faz_b.py` |
@@ -394,9 +398,9 @@ _Kimlik, hız sınırı, ara katman._
 | Modül | Ne yapar | Kim tetikler | Neyi tetikler | Kanıt | Doğrula |
 | --- | --- | --- | --- | --- | --- |
 | `body_size_limit`<br>`backend/middleware/body_size_limit.py` | İstek gövdesi tavanı (body size limit) middleware'i. | `api` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_api_monolith_ratchet.py tests/unit/test_body_size_limit.py tests/unit/test_wiring_api.py` |
-| `principal`<br>`backend/security/principal.py` | Operatör kimliği (principal) ve oda sahipliği mührü. | `canonical_memory`, `operator_scope`, `api`, `brain_hub`, +1 | — | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_brain_hub_gates.py tests/unit/test_room_ownership_idor.py tests/unit/test_uyandir.py` |
+| `principal`<br>`backend/security/principal.py` | Operatör kimliği (principal) ve oda sahipliği mührü. | `canonical_memory`, `operator_scope`, `api`, `brain_hub`, +1 | — | S1:6 S2:✅ S3:✅ | `pytest -q tests/unit/test_brain_hub_gates.py tests/unit/test_room_ownership_idor.py tests/unit/test_uyandir.py` |
 | `scanner_consent`<br>`backend/security/scanner_consent.py` | Fail-closed consent recording before personal-data scanner egress. | `api` | `consent_ledger` | S1:1 S2:✅ S3:— | `pytest -q tests/unit/test_scanner_consent_phase_one.py tests/unit/test_holehe_scanner.py tests/unit/test_maigret_scanner.py` |
-| `task_access`<br>`backend/security/task_access.py` | Görev sahipliği UYGULAMA yardımcıları. | `api`, `reports`, `support`, `tasks` | `task_ownership` | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_stage2_routes.py tests/unit/test_task_ownership.py tests/e2e/test_capability_reachability_e2e.py` |
+| `task_access`<br>`backend/security/task_access.py` | Görev sahipliği UYGULAMA yardımcıları. | `api`, `deterministic`, `reports`, `support`, +1 | `task_ownership` | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_stage2_routes.py tests/unit/test_task_ownership.py tests/e2e/test_capability_reachability_e2e.py` |
 | `task_ownership`<br>`backend/security/task_ownership.py` | GÖREV SAHİPLİĞİ — kanıt deposu oda başına ayrışmıyordu; bu modül kapatır. | `canonical_memory`, `task_executor`, `api`, `brain_hub`, +4 | `safety`, `minor_gate` | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_task_ownership.py tests/unit/test_security_genesis_p0.py tests/unit/test_wiring_api.py` |
 
 ### API servisleri (13)
@@ -464,7 +468,7 @@ _LLM'siz ölçüm: 7 sütun, anahtar, belirsizlik._
 | `frequency_engine`<br>`agent_core/engines/frequency_engine.py` | FREQUENCY temporal waveform engine. | `pillar_orchestrator`, `seismos_engine`, `strata_engine`, `observation_adapter`, +4 | `spectrum`, `post_units` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_spectrum_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py` |
 | `gravity_engine`<br>`agent_core/engines/gravity_engine.py` | GRAVITY narrative attractor engine (engagement + text-density modes). | `pillar_orchestrator` | `void_engine` | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_forensic_closers_vault_rack_gravity_carrier.py tests/test_pillar_engines.py tests/unit/test_p0_repairs.py` |
 | `key_engine`<br>`agent_core/engines/key_engine.py` | KEY transparent rule-based synthesis. | `pillar_orchestrator` | — | S1:3 S2:✅ S3:✅ | `pytest -q tests/unit/test_final_sweep_honesty.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py` |
-| `pillar_orchestrator`<br>`agent_core/engines/pillar_orchestrator.py` | Two-phase asynchronous 7-Pillar orchestrator. | `task_executor` | `frequency_engine`, `gravity_engine`, `key_engine`, `pulse_engine`, +3 | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_engine_determinism.py tests/unit/test_pillar_failure_policy.py tests/unit/test_p0_repairs.py` |
+| `pillar_orchestrator`<br>`agent_core/engines/pillar_orchestrator.py` | Two-phase asynchronous 7-Pillar orchestrator. | `deterministic_core`, `task_executor` | `frequency_engine`, `gravity_engine`, `key_engine`, `pulse_engine`, +3 | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_engine_determinism.py tests/unit/test_pillar_failure_policy.py tests/unit/test_p0_repairs.py` |
 | `pulse_engine`<br>`agent_core/engines/pulse_engine.py` | PULSE digital body-language metrics. | `pillar_orchestrator` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/test_pillar_engines.py tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py` |
 | `seismos_engine`<br>`agent_core/engines/seismos_engine.py` | SEISMOS behavioral fracture detector. | `pillar_orchestrator` | `frequency_engine` | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_epistemic_architecture_p0_p1_p2.py tests/test_pillar_engines.py tests/unit/test_p0_repairs.py` |
 | `spectrum`<br>`agent_core/engines/spectrum.py` | FAZ B · B6 + GENESIS G1.3 — GERÇEK SPEKTRAL ANALİZ (FFT + Lomb-Scargle + Fisher g FAP). | `frequency_engine` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_spectrum_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_wiring_timing.py` |
@@ -529,8 +533,8 @@ _Görev hafızası, kristal, değişim izleme, anlamsal hafıza, önbellek._
 | Modül | Ne yapar | Kim tetikler | Neyi tetikler | Kanıt | Doğrula |
 | --- | --- | --- | --- | --- | --- |
 | `canonical_memory`<br>`agent_core/services/canonical_memory.py` | Kanonik kanıt deposu — bozulmada FAIL-CLOSED davranan tek kaynak. | `hindsight_memory`, `task_executor` | `security`, `principal`, `task_ownership` | S1:19 S2:✅ S3:✅ | `pytest -q tests/unit/test_canonical_memory_recovery.py tests/unit/test_canonical_memory_conflicts.py tests/e2e/test_smoke.py` |
-| `change_tracker`<br>`agent_core/services/change_tracker.py` | FAZ B · B7 — DEĞİŞİM İZLEME. | `task_executor`, `api`, `tasks` | `operator_scope` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_change_tracker_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py` |
-| `graph_builder`<br>`agent_core/services/graph_builder.py` | FAZ B · B4 — GERÇEK İLİŞKİ GRAFI (kanıttan). | `api`, `brain_hub` | — | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_graph_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_task_ownership.py` |
+| `change_tracker`<br>`agent_core/services/change_tracker.py` | FAZ B · B7 — DEĞİŞİM İZLEME. | `deterministic_core`, `task_executor`, `api`, `tasks` | `operator_scope` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_change_tracker_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py` |
+| `graph_builder`<br>`agent_core/services/graph_builder.py` | FAZ B · B4 — GERÇEK İLİŞKİ GRAFI (kanıttan). | `deterministic_core`, `api`, `brain_hub` | — | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_graph_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_task_ownership.py` |
 | `hindsight_memory`<br>`agent_core/services/hindsight_memory.py` | HindsightMemory — CanonicalMemory'nin anlamsal arama genişletmesi. | `task_executor`, `tasks` | `canonical_memory`, `operator_scope` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_hindsight_memory.py tests/unit/test_dependency_health.py tests/unit/test_p0_repairs.py` |
 | `memory_crystal`<br>`agent_core/services/memory_crystal.py` | FAZ B · B2/B3 — HAFIZA KRİSTALİ: hedefin geçmişi TEK YERDE, geri çağrılabilir. | `task_executor`, `api`, `brain_hub`, `tasks` | `operator_scope` | S1:6 S2:✅ S3:✅ | `pytest -q tests/unit/test_memory_crystal_faz_b.py tests/integration/test_memory_crystal_api_faz_b.py tests/integration/test_holistic_e2e.py` |
 | `memory_injector`<br>`agent_core/services/memory_injector.py` | Bellek enjektörü — operatör kurallarını (dealbreakers) prompt'a taşır. | `task_executor` | `operator_scope` | S1:3 S2:✅ S3:✅ | `pytest -q tests/unit/test_memory_injector.py tests/unit/test_m2_deletion_and_operator_isolation.py tests/unit/test_p0_repairs.py` |
@@ -552,7 +556,7 @@ _Ağ geçidi, model rotası, maliyet tavanları._
 | `token_optimizer`<br>`agent_core/services/token_optimizer.py` | Bounded, fail-open compression for LLM tool output. | `api` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_token_optimizer.py tests/e2e/test_openai_compatibility.py` |
 | `unified_router`<br>`agent_core/services/unified_router.py` | Explainable multi-provider route planning and resilience state. | `routed_chat`, `api` | `provider_manager` | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_unified_router.py tests/unit/test_routed_chat.py tests/unit/test_wiring_api.py` |
 
-### Servisler (59)
+### Servisler (61)
 
 _Alan servisleri (kanıt, kimlik, medya, rapor…)._
 
@@ -560,7 +564,9 @@ _Alan servisleri (kanıt, kimlik, medya, rapor…)._
 | --- | --- | --- | --- | --- | --- |
 | `config_loader`<br>`agent_core/config_loader.py` | Karar konfigürasyonu yükleyicisi — eşikler kod içine GÖMÜLMEZ. | `decision_engine`, `uncertainty_engine`, `task_executor` | — | S1:6 S2:✅ S3:✅ | `pytest -q tests/unit/test_config_contract.py tests/unit/test_decision_engine.py tests/unit/test_p0_repairs.py` |
 | `dark_nlp`<br>`agent_core/nlp/dark_nlp.py` | Dil kalıpları motoru — gömülü komut ve varsayım (presupposition) üretimi. | `shadow_executor` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_dark_nlp_and_shadow.py tests/unit/test_wiring_timing.py tests/e2e/test_capability_reachability_e2e.py` |
+| `deterministic_core`<br>`agent_core/pipeline/deterministic_core.py` | GENESIS G2.1 — Pineal Deterministic Intelligence çekirdeği (0 LLM, 0 dış ağ). | `deterministic` | `pillar_orchestrator`, `pipeline`, `change_tracker`, `follower_audit`, +5 | S1:1 S2:✅ S3:— | `pytest -q tests/unit/test_deterministic_intelligence_contract.py` |
 | `dark_triad`<br>`agent_core/psychology/dark_triad.py` | Karanlik uclu: Kanıt ve psikodinamik derinlik tabanlı ölçüm gövdesi. | `shadow_executor`, `api` | `theme_cluster`, `post_normalize` | S1:8 S2:✅ S3:✅ | `pytest -q tests/unit/test_dark_triad_measurement.py tests/unit/test_gorev2_artiklar.py tests/unit/test_wiring_timing.py` |
+| `archive_ingestion`<br>`agent_core/services/archive_ingestion.py` | GENESIS G2.2 — Sosyal medya arşiv içe aktarma (Instagram JSON, X/Twitter tweets.js, CSV/JSONL). | `deterministic` | — | S1:1 S2:✅ S3:— | `pytest -q tests/unit/test_deterministic_intelligence_contract.py` |
 | `browser_session`<br>`agent_core/services/browser_session.py` | Canlı kazıyıcı tarayıcısı — kokpit LCD'sinden görülen gerçek Chromium. | `api`, `scrape_dispatch` | — | S1:2 S2:✅ S3:— | `pytest -q tests/unit/test_minor_gate_api.py tests/unit/test_vault_egress_lock.py tests/unit/test_vault_manual_lock.py` |
 | `claim_aggregator`<br>`agent_core/services/claim_aggregator.py` | Cross-Agent Canonical Claim Aggregator & Conflict Gate (P1/P2). | `upstream_findings`, `task_executor` | `identity_context` | S1:3 S2:✅ S3:✅ | `pytest -q tests/unit/test_claim_aggregator.py tests/unit/test_goose_faz1_5_deep_hardening.py tests/unit/test_p0_repairs.py` |
 | `company_recon`<br>`agent_core/services/company_recon.py` | FAZ D · D6 — KURUM HEDEFİ: şirket/kurum/alan adı hedefleme. | `adapters_company`, `brain_hub`, `company` | `egress`, `net_hygiene` | S1:3 S2:✅ S3:✅ | `pytest -q tests/unit/test_company_recon.py tests/unit/test_company_capabilities.py tests/unit/test_uyandir.py` |
@@ -572,7 +578,7 @@ _Alan servisleri (kanıt, kimlik, medya, rapor…)._
 | `dependency_health`<br>`agent_core/services/dependency_health.py` | Startup dependency classification for production health gates. | `api` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_dependency_health.py tests/unit/test_live_gate_repairs.py tests/unit/test_wiring_api.py` |
 | `epistemic`<br>`agent_core/services/epistemic.py` | Kanıt taşıyan çıkarımların güven filtresi. LLM'e sorulmaz, SAYILIR. | `hook_studio` | `confidence`, `uncertainty_engine` | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_epistemic_layer.py tests/unit/test_hook_studio.py tests/integration/test_pipeline_e2e_wiring.py` |
 | `evidence_timeline`<br>`agent_core/services/evidence_timeline.py` | Type-gated, neutral ordering for canonical pillar evidence. | `timeline_bridge`, `deviation_detector`, `pipeline`, `report_factory`, +1 | — | S1:8 S2:✅ S3:✅ | `pytest -q tests/unit/test_evidence_timeline.py tests/unit/test_claim_sampling_models.py tests/unit/test_p0_repairs.py` |
-| `follower_audit`<br>`agent_core/services/follower_audit.py` | Takipçi/kitle denetimi — saf deterministik aritmetik (LLM'siz). | `task_executor` | — | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_follower.py tests/unit/test_depth_and_forensics.py tests/unit/test_p0_repairs.py` |
+| `follower_audit`<br>`agent_core/services/follower_audit.py` | Takipçi/kitle denetimi — saf deterministik aritmetik (LLM'siz). | `deterministic_core`, `task_executor` | — | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_follower.py tests/unit/test_depth_and_forensics.py tests/unit/test_p0_repairs.py` |
 | `frame_consensus`<br>`agent_core/services/frame_consensus.py` | Etiket mutabakatı — tek model iddiası ölçüm DEĞİLDİR; iki BAĞIMSIZ model aynı | `task_executor` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_frame_consensus.py tests/integration/test_task_executor_flow.py` |
 | `frame_evidence`<br>`agent_core/services/frame_evidence.py` | Tarihli kare kanıtı — havuzlanmış görsel özetin yerini alan hat. | `task_executor` | `frequency_engine`, `media_provenance` | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_frame_evidence.py tests/lifecycle/test_investigation.py tests/integration/test_task_executor_flow.py` |
 | `frame_semantics`<br>`agent_core/services/frame_semantics.py` | İkinci kademe: KARE SEMANTİĞİ — çıkarım üretir, ÖLÇÜM üretmez. | `task_executor` | `pipeline` | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_frame_semantics.py tests/lifecycle/test_semantic_contract.py tests/integration/test_task_executor_flow.py` |
@@ -594,17 +600,17 @@ _Alan servisleri (kanıt, kimlik, medya, rapor…)._
 | `post_units`<br>`agent_core/services/post_units.py` | Multimodal PostUnit & SamplingWindow builder (P1). | `target_psyche_profiler`, `frequency_engine`, `strata_engine`, `void_engine`, +2 | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_post_units.py tests/unit/test_epistemic_architecture_p0_p1_p2.py tests/unit/test_p0_repairs.py` |
 | `profile_deep_scan`<br>`agent_core/services/profile_deep_scan.py` | P1 · PROFİL DERİNLEŞTİRME — bulunan profilleri yeteneklerle gerçekten kazı. | `deep_profile_resolver` | `capabilities`, `base`, `registry`, `runner`, +4 | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/unit/test_consent_gate_wiring.py tests/e2e/test_capability_reachability_e2e.py` |
 | `profile_router`<br>`agent_core/services/profile_router.py` | P1 · PROFİL YÖNLENDİRME — bulunan URL → doğru yetenek. | `interface`, `deep_profile_resolver`, `deep_url_cables`, `platform_registry`, +2 | `platform_registry`, `yetenek:extractor.identity.socid`, `yetenek:sensor.ig.instagrapi`, `yetenek:sensor.x.twscrape` | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_cross_platform_targets.py tests/unit/test_wiring_api.py tests/unit/test_stage2_routes.py` |
-| `psychodynamic_depth`<br>`agent_core/services/psychodynamic_depth.py` | GÖREV 2.3 + 2.4 — 4 kanalli capraz-gerilim motoru + epistemik kapi. | `task_executor` | `theme_cluster`, `post_normalize` | S1:3 S2:✅ S3:✅ | `pytest -q tests/unit/test_gorev2_artiklar.py tests/unit/test_gorev2_depth_engine.py tests/unit/test_p0_repairs.py` |
-| `report_factory`<br>`agent_core/services/report_factory.py` | FAZ D · D5 — RAPOR FABRİKASI: kanıt bağlantılı, hash'li rapor paketi. | `adapters_report_factory`, `reports`, `tasks` | `evidence_timeline`, `operator_scope`, `optional_deps`, `yetenek:analyzer.media.frames`, +1 | S1:7 S2:✅ S3:✅ | `pytest -q tests/unit/test_report_factory.py tests/unit/test_stage2_routes.py tests/unit/test_uyandir.py` |
+| `psychodynamic_depth`<br>`agent_core/services/psychodynamic_depth.py` | GÖREV 2.3 + 2.4 — 4 kanalli capraz-gerilim motoru + epistemik kapi. | `deterministic_core`, `task_executor` | `theme_cluster`, `post_normalize` | S1:3 S2:✅ S3:✅ | `pytest -q tests/unit/test_gorev2_artiklar.py tests/unit/test_gorev2_depth_engine.py tests/unit/test_p0_repairs.py` |
+| `report_factory`<br>`agent_core/services/report_factory.py` | FAZ D · D5 — RAPOR FABRİKASI: kanıt bağlantılı, hash'li rapor paketi. | `adapters_report_factory`, `deterministic`, `reports`, `tasks` | `evidence_timeline`, `operator_scope`, `optional_deps`, `yetenek:analyzer.media.frames`, +1 | S1:8 S2:✅ S3:✅ | `pytest -q tests/unit/test_report_factory.py tests/unit/test_stage2_routes.py tests/unit/test_uyandir.py` |
 | `runtime_status`<br>`agent_core/services/runtime_status.py` | Canonical, machine-readable status for non-Python repository components. | `api` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_rust_runtime_status.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py` |
 | `search_engine`<br>`agent_core/services/search_engine.py` | Çok kaynaklı arama ve doğrulama motoru (Tavily + SerpAPI + Exa + DuckDuckGo/SearXNG). | `task_executor` | `capabilities`, `base`, `egress`, `registry`, +5 | S1:13 S2:✅ S3:✅ | `pytest -q tests/unit/test_search_engine_contract.py tests/unit/test_crawl_enricher.py tests/unit/test_p0_repairs.py` |
 | `socid_enricher`<br>`agent_core/services/socid_enricher.py` | socid-extractor entegrasyonu — profil URL'sinden yapılandırılmış kimlik kaydı. | `adapters_osint`, `api`, `web_research` | `egress`, `osint_normalizer`, `security` | S1:7 S2:✅ S3:✅ | `pytest -q tests/unit/test_socid_enricher.py tests/unit/test_minor_gate_api.py tests/unit/test_crawl_enricher.py` |
 | `services.speech`<br>`agent_core/services/speech.py` | FAZ C · C2 — SES SERVİSİ: Aspasia konuşur (tek geçit = Capability Spine). | `routes.speech`, `speech_state` | `adapters_voice`, `base`, `policy`, `registry`, +5 | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_speech_faz_c.py tests/unit/test_speech_report_faz_c.py tests/e2e/test_capability_reachability_e2e.py` |
 | `stealth_provider`<br>`agent_core/services/stealth_provider.py` | STEALTH_PROVIDER seçici — playwright_stealth \| invisible \| cloak \| none (FAZ 5). | `platform_registry`, `api` | `optional_deps` | S1:1 S2:✅ S3:— | `pytest -q tests/unit/test_stealth_provider.py tests/unit/test_consolidation_faz1_5.py` |
 | `taste_filter`<br>`agent_core/services/taste_filter.py` | FAZ C · C1 — JENERİK YANIT FİLTRESİ ("laf salatası düşer"). | `aspasia_chief`, `api` | `threshold_calibration` | S1:2 S2:✅ S3:— | `pytest -q tests/unit/test_taste_filter_faz_c.py tests/integration/test_taste_filter_api_faz_c.py tests/unit/test_aspasia_promotion.py` |
-| `theme_cluster`<br>`agent_core/services/theme_cluster.py` | GÖREV 2.1 — Denetimsiz semantik kumeleme: profil-spesifik temalar. | `dark_triad`, `psychodynamic_depth` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_gorev2_depth_engine.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py` |
+| `theme_cluster`<br>`agent_core/services/theme_cluster.py` | GÖREV 2.1 — Denetimsiz semantik kumeleme: profil-spesifik temalar. | `deterministic_core`, `dark_triad`, `psychodynamic_depth` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_gorev2_depth_engine.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py` |
 | `tier2_evidence_adapter`<br>`agent_core/services/tier2_evidence_adapter.py` | Narrow canonicalization for semantically explicit agent-output fields. | `autonomous_verifier`, `task_executor` | — | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_tier2_evidence_adapter.py tests/unit/test_goose_faz1_5_deep_hardening.py tests/unit/test_p0_repairs.py` |
-| `timing_forensics`<br>`agent_core/services/timing_forensics.py` | Zaman forensigi: legacy dagilim olcumleri + GÖREV 2.2 yorunge motoru. | `pattern_interrupt`, `task_executor` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_depth_and_forensics.py tests/unit/test_gorev2_depth_engine.py tests/unit/test_p0_repairs.py` |
+| `timing_forensics`<br>`agent_core/services/timing_forensics.py` | Zaman forensigi: legacy dagilim olcumleri + GÖREV 2.2 yorunge motoru. | `pattern_interrupt`, `deterministic_core`, `task_executor` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_depth_and_forensics.py tests/unit/test_gorev2_depth_engine.py tests/unit/test_p0_repairs.py` |
 | `translation`<br>`agent_core/services/translation.py` | FAZ D · D4 — ÇEVİRİ: ses ve dinlemeyle AYNI kural — metin makineden çıkmaz. | `adapters_language`, `routes.language` | `egress`, `services.language` | S1:2 S2:✅ S3:✅ | `pytest -q tests/unit/test_translation_local.py tests/unit/test_language_capabilities.py tests/unit/test_uyandir.py` |
 | `uncertainty_engine`<br>`agent_core/services/uncertainty_engine.py` | Belirsizlik motoru — veri kalitesini ayrıştırarak puanlar. | `decision_engine`, `epistemic`, `task_executor`, `hook_studio` | `config_loader`, `confidence` | S1:13 S2:✅ S3:✅ | `pytest -q tests/unit/test_uncertainty_engine.py tests/unit/test_p0_repairs.py tests/e2e/test_smoke.py` |
 | `upstream_findings`<br>`agent_core/services/upstream_findings.py` | Type-gated upstream findings & verified identity context for agent prompts. | `authenticity_auditor`, `depth_analyst`, `human_behavior`, `mirror_truth`, +4 | `claim_aggregator`, `identity_context` | S1:5 S2:✅ S3:✅ | `pytest -q tests/unit/test_claim_aggregator.py tests/unit/test_upstream_verification_channel.py tests/unit/test_p0_repairs.py` |
@@ -612,7 +618,7 @@ _Alan servisleri (kanıt, kimlik, medya, rapor…)._
 | `vision_analyzer`<br>`agent_core/services/vision_analyzer.py` | Görsel kanıt analizcisi — çoklu modlu (vision) inceleme, doğrulamalı indirme. | `task_executor` | `egress`, `llm_gateway`, `security` | S1:4 S2:✅ S3:✅ | `pytest -q tests/unit/test_vision_analyzer.py tests/unit/test_vision_analyzer_gate.py tests/e2e/test_smoke.py` |
 | `operator_scope`<br>`agent_core/utils/operator_scope.py` | Operatör kapsam yardımcısı — paylaşımlı hafıza ve önbelleği operatöre göre ayırır. | `adapters_voice`, `state`, `change_tracker`, `hindsight_memory`, +8 | `principal` | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_uyandir.py tests/unit/test_mcp_server.py tests/e2e/test_smoke.py` |
 | `optional_deps`<br>`agent_core/utils/optional_deps.py` | İsteğe bağlı bağımlılık yoklaması — TEK KAYNAK. | `adapters_osint`, `crawl_enricher`, `report_factory`, `stealth_provider` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_optional_deps_probe.py tests/unit/test_uyandir.py tests/e2e/test_smoke.py` |
-| `post_normalize`<br>`agent_core/utils/post_normalize.py` | Kanonik gönderi metni normalleştirici (`list[str]` ve `list[dict]` uyumlu). | `dark_triad`, `psychodynamic_depth`, `quote_guard` | — | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py` |
+| `post_normalize`<br>`agent_core/utils/post_normalize.py` | Kanonik gönderi metni normalleştirici (`list[str]` ve `list[dict]` uyumlu). | `deterministic_core`, `dark_triad`, `psychodynamic_depth`, `quote_guard` | — | S1:— S2:✅ S3:✅ | `pytest -q tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py` |
 | `security`<br>`agent_core/utils/security.py` | Shared production security primitives. | `human_behavior`, `aspasia_chief`, `adapters_sensors`, `adapters_web`, +17 | `egress`, `operator_scope` | S1:11 S2:✅ S3:✅ | `pytest -q tests/unit/test_security_hardening.py tests/unit/test_security_isolation.py tests/e2e/test_smoke.py` |
 | `vault_path`<br>`agent_core/utils/vault_path.py` | Kasa dosyası yolunun TEK çözüm kuralı (P1-33). | `vault_gate`, `api` | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_security_genesis_p0.py tests/unit/test_wiring_api.py tests/unit/test_retina_faz_a.py` |
 | `version`<br>`agent_core/version.py` | Depo sürümünün TEK KAYNAĞI: kök dizindeki ``VERSION`` dosyası. | `server`, `api` | — | S1:1 S2:✅ S3:— | `pytest -q tests/unit/test_version_identity.py tests/unit/test_mcp_server.py tests/integration/test_mcp_api_status_faz_d.py` |
@@ -630,13 +636,13 @@ _Zaman serisi taban çizgisi + sapma tespiti._
 | `default_specs`<br>`agent_core/lifecycle/default_specs.py` | Varsayılan sinyal semantiği — toleransın TEK beyan yeri. | `pipeline` | `baseline_builder` | S1:4 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_baseline.py tests/lifecycle/test_rare_event_decline.py tests/unit/test_wiring_timing.py` |
 | `deviation_detector`<br>`agent_core/lifecycle/deviation_detector.py` | Sapma dedektörü — baseline'a göre sapmayı KANIT kaydına çevirir. | `cluster_analyzer`, `pipeline` | `baseline_builder`, `families`, `medium_change`, `rare_event`, +1 | S1:3 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_deviation_detector.py tests/lifecycle/test_lifecycle_mutations.py tests/unit/test_deterministic_math_genesis.py` |
 | `families`<br>`agent_core/lifecycle/families.py` | Sinyal aileleri — bağımsızlık sayımının tek kaynağı. | `cluster_analyzer`, `deviation_detector`, `pipeline` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_mutations.py tests/lifecycle/test_lifecycle_cluster_analyzer.py tests/unit/test_wiring_timing.py` |
-| `ig_time`<br>`agent_core/lifecycle/ig_time.py` | Instagram medya zamanı — shortcode'dan bağımsız çapraz doğrulama. | `observation_adapter`, `task_executor` | — | S1:2 S2:✅ S3:— | `pytest -q tests/lifecycle/test_lifecycle_ig_time.py tests/lifecycle/test_investigation.py tests/lifecycle/test_lifecycle_adapter.py` |
+| `ig_time`<br>`agent_core/lifecycle/ig_time.py` | Instagram medya zamanı — shortcode'dan bağımsız çapraz doğrulama. | `observation_adapter`, `task_executor` | — | S1:2 S2:✅ S3:— | `pytest -q tests/lifecycle/test_lifecycle_ig_time.py tests/lifecycle/test_investigation.py tests/unit/test_deterministic_intelligence_contract.py` |
 | `investigation`<br>`agent_core/lifecycle/investigation.py` | Soruşturma döngüsü — raporun "bilmiyorum"larını kapatmayı DENER, uydurmaz. | `task_executor` | `lifecycle`, `visual_frames` | S1:1 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_investigation.py tests/unit/test_p0_repairs.py tests/e2e/test_smoke.py` |
 | `media_provenance`<br>`agent_core/lifecycle/media_provenance.py` | Medya kökeni kapısı — "kurgu mu, sızıntı mı?" sorusunun tek cevap yeri. | `observation_adapter`, `visual_frames`, `frame_evidence`, `task_executor` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_media_provenance.py tests/lifecycle/test_investigation.py tests/unit/test_frame_evidence.py` |
 | `medium_change`<br>`agent_core/lifecycle/medium_change.py` | Üretim biçimi değişimi — karıştırıcı etkenin ÖLÇÜLMESİ (tahmini değil). | `cluster_analyzer`, `deviation_detector`, `pipeline` | `baseline_builder` | S1:3 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_medium_change.py tests/lifecycle/test_lifecycle_mutations.py tests/unit/test_deterministic_math_genesis.py` |
 | `observation_adapter`<br>`agent_core/lifecycle/observation_adapter.py` | Gözlem adaptörü — mevcut Pineal verisini TARİHLİ sinyal serisine çevirir. | `pipeline` | `frequency_engine`, `baseline_builder`, `ig_time`, `media_provenance`, +1 | S1:6 S2:✅ S3:✅ | `pytest -q tests/unit/test_frame_evidence.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py` |
 | `persistence`<br>`agent_core/lifecycle/persistence.py` | Kalıcılık ölçümü — "iki uç nokta" yanılsamasının kapatıldığı yer. | `cluster_analyzer`, `pipeline` | `baseline_builder` | S1:1 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_persistence.py tests/unit/test_p0_repairs.py tests/e2e/test_smoke.py` |
-| `pipeline`<br>`agent_core/lifecycle/pipeline.py` | Boylamsal hattın orkestratörü — veriden mühürlü rapora tek çağrı. | `lifecycle`, `frame_semantics`, `task_executor` | `baseline_builder`, `cluster_analyzer`, `default_specs`, `deviation_detector`, +7 | S1:8 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_pipeline.py tests/unit/test_frame_semantics.py tests/integration/test_pipeline_e2e_wiring.py` |
+| `pipeline`<br>`agent_core/lifecycle/pipeline.py` | Boylamsal hattın orkestratörü — veriden mühürlü rapora tek çağrı. | `lifecycle`, `deterministic_core`, `frame_semantics`, `task_executor` | `baseline_builder`, `cluster_analyzer`, `default_specs`, `deviation_detector`, +7 | S1:8 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_pipeline.py tests/unit/test_frame_semantics.py tests/integration/test_pipeline_e2e_wiring.py` |
 | `rare_event`<br>`agent_core/lifecycle/rare_event.py` | Seyrek/ikili sinyalde ORAN düşüşü — "yavaş ölen ritüel" kaybolmasın. | `deviation_detector` | `baseline_builder` | S1:2 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_rare_event_decline.py tests/unit/test_deterministic_math_genesis.py tests/integration/test_task_executor_flow.py` |
 | `report`<br>`agent_core/lifecycle/report.py` | Yaşam kırılması raporu — mühürlenebilir, tiplenmiş çıktı sözleşmesi. | `lifecycle`, `pipeline` | — | S1:2 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_semantic_contract.py tests/lifecycle/test_lifecycle_pipeline.py tests/unit/test_p0_repairs.py` |
 | `strata_bridge`<br>`agent_core/lifecycle/strata_bridge.py` | Strata köprüsü — pillar'ın ÖN-HESAPLANMIŞ erken/geç karşılaştırmasını okur. | `pipeline` | `frequency_engine` | S1:1 S2:✅ S3:✅ | `pytest -q tests/lifecycle/test_lifecycle_strata_bridge.py tests/unit/test_deterministic_math_genesis.py tests/integration/test_task_executor_flow.py` |
@@ -685,7 +691,7 @@ _Pydantic modelleri; herkes kullanır, kimseyi tetiklemez._
 | --- | --- | --- | --- | --- | --- |
 | `channel_status`<br>`agent_core/domain/channel_status.py` | P0 · KANAL DURUMU — "koşmadı" ile "bulamadı" AYRIMI. | 6 modül kullanır | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_honest_pipeline_integration.py tests/unit/test_wiring_api.py tests/unit/test_identity_context.py` |
 | `content_basis`<br>`agent_core/domain/content_basis.py` | P0 · KANIT TİPİ AYRIMI — "gönderi" ile "arama sonucu" AYNI ŞEY DEĞİLDİR. | 6 modül kullanır | — | S1:1 S2:✅ S3:✅ | `pytest -q tests/unit/test_honest_pipeline_integration.py tests/unit/test_p0_repairs.py tests/unit/test_post_units.py` |
-| `evidence_models`<br>`agent_core/domain/evidence_models.py` | Canonical, epistemically typed evidence contract. | 20 modül kullanır | — | S1:11 S2:✅ S3:✅ | `pytest -q tests/unit/test_claim_aggregator.py tests/unit/test_evidence_timeline.py tests/unit/test_mcp_server.py` |
+| `evidence_models`<br>`agent_core/domain/evidence_models.py` | Canonical, epistemically typed evidence contract. | 21 modül kullanır | — | S1:11 S2:✅ S3:✅ | `pytest -q tests/unit/test_claim_aggregator.py tests/unit/test_evidence_timeline.py tests/unit/test_mcp_server.py` |
 | `memory_models`<br>`agent_core/domain/memory_models.py` | Alan modelleri — görev, profil ve oturum verisinin TİPLİ sözleşmesi. | 8 modül kullanır | — | S1:39 S2:✅ S3:✅ | `pytest -q tests/unit/test_wiring_api.py tests/unit/test_model_chains.py tests/unit/test_wiring_timing.py` |
 | `message_context_models`<br>`agent_core/domain/message_context_models.py` | Prompt-neutral decision context for controlled evidence handoff. | 3 modül kullanır | — | S1:— | — |
 | `pillar_models`<br>`agent_core/domain/pillar_models.py` | Pineal 7-Pillar Wave-1 deterministic domain contracts. | 15 modül kullanır | — | S1:17 S2:✅ S3:— | `pytest -q tests/unit/test_evidence_timeline.py tests/unit/test_verifier_dual_mode.py tests/unit/test_pillar_bundle_bridge.py` |

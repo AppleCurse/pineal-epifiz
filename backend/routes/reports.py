@@ -329,3 +329,29 @@ def register_report_routes(
             )
         media_type = _MEDIA_TYPES.get(target.suffix.lower(), "application/octet-stream")
         return FileResponse(path=str(target), filename=target.name, media_type=media_type)
+
+    @app.get("/api/report/verify/{manifest_name}")
+    async def api_report_verify(manifest_name: str, client_id: str = "default"):
+        if not _SAFE_FILENAME_RE.fullmatch(manifest_name or "") or not manifest_name.endswith(".manifest.json"):
+            return JSONResponse(
+                {"error": {"code": "INVALID_FILENAME", "message": "Geçersiz manifest dosya adı"}},
+                status_code=400,
+            )
+        room = get_room(client_id)
+        if not guard_task(room, f"report:{manifest_name}", None):
+            raise TaskForbiddenError(manifest_name)
+        base_dir = report_factory.report_dir()
+        try:
+            target = Path(safe_child_path(str(base_dir), manifest_name))
+        except ValueError:
+            return JSONResponse(
+                {"error": {"code": "INVALID_FILENAME", "message": "Geçersiz manifest yolu"}},
+                status_code=400,
+            )
+        if not target.is_file():
+            return JSONResponse(
+                {"error": {"code": "NOT_FOUND", "message": f"Manifest bulunamadı: {manifest_name}"}},
+                status_code=404,
+            )
+        verification = report_factory.verify_report_package(target)
+        return {"manifest_name": manifest_name, **verification}

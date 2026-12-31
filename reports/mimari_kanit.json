@@ -12,11 +12,11 @@
   ]
  },
  "ozet": {
-  "olculen_dugum": 249,
-  "calisma_zamani_kanitli": 249,
+  "olculen_dugum": 252,
+  "calisma_zamani_kanitli": 252,
   "uctan_uca_kanitli": 217,
-  "olculen_kenar": 753,
-  "baglanti_kanitli_kenar": 721
+  "olculen_kenar": 768,
+  "baglanti_kanitli_kenar": 736
  },
  "dugumler": {
   "agent_core.agents.authenticity_auditor": {
@@ -566,8 +566,8 @@
    "uctan_uca": false,
    "kanit_dosyalari": [
     "tests/lifecycle/test_lifecycle_ig_time.py",
-    "tests/lifecycle/test_investigation.py",
-    "tests/lifecycle/test_lifecycle_adapter.py"
+    "tests/unit/test_deterministic_intelligence_contract.py",
+    "tests/lifecycle/test_investigation.py"
    ]
   },
   "agent_core.lifecycle.investigation": {
@@ -719,6 +719,13 @@
     "tests/e2e/test_capability_reachability_e2e.py"
    ]
   },
+  "agent_core.pipeline.deterministic_core": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_deterministic_intelligence_contract.py"
+   ]
+  },
   "agent_core.psychology.dark_triad": {
    "calisma_zamani": true,
    "uctan_uca": true,
@@ -769,6 +776,13 @@
     "tests/unit/test_p0_repairs.py",
     "tests/unit/test_wiring_api.py",
     "tests/e2e/test_smoke.py"
+   ]
+  },
+  "agent_core.services.archive_ingestion": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_deterministic_intelligence_contract.py"
    ]
   },
   "agent_core.services.browser_session": {
@@ -1723,6 +1737,13 @@
     "tests/e2e/test_capability_reachability_e2e.py"
    ]
   },
+  "backend.routes.deterministic": {
+   "calisma_zamani": true,
+   "uctan_uca": false,
+   "kanit_dosyalari": [
+    "tests/unit/test_deterministic_intelligence_contract.py"
+   ]
+  },
   "backend.routes.hook_studio": {
    "calisma_zamani": true,
    "uctan_uca": true,
@@ -2458,6 +2479,15 @@
   "agent_core.mcp.status -> agent_core.capabilities.registry",
   "agent_core.mcp.tools -> agent_core.capabilities.base",
   "agent_core.mcp.tools -> agent_core.capabilities.registry",
+  "agent_core.pipeline.deterministic_core -> agent_core.domain.evidence_models",
+  "agent_core.pipeline.deterministic_core -> agent_core.engines.pillar_orchestrator",
+  "agent_core.pipeline.deterministic_core -> agent_core.lifecycle.pipeline",
+  "agent_core.pipeline.deterministic_core -> agent_core.services.follower_audit",
+  "agent_core.pipeline.deterministic_core -> agent_core.services.graph_builder",
+  "agent_core.pipeline.deterministic_core -> agent_core.services.psychodynamic_depth",
+  "agent_core.pipeline.deterministic_core -> agent_core.services.theme_cluster",
+  "agent_core.pipeline.deterministic_core -> agent_core.services.timing_forensics",
+  "agent_core.pipeline.deterministic_core -> agent_core.utils.post_normalize",
   "agent_core.psychology.dark_triad -> agent_core.services.theme_cluster",
   "agent_core.psychology.dark_triad -> agent_core.utils.post_normalize",
   "agent_core.scraper.run_scraper -> agent_core.scraper.vault_gate",
@@ -2771,6 +2801,7 @@
   "backend.api -> backend.routes.brain_hub",
   "backend.api -> backend.routes.commander",
   "backend.api -> backend.routes.company",
+  "backend.api -> backend.routes.deterministic",
   "backend.api -> backend.routes.hook_studio",
   "backend.api -> backend.routes.language",
   "backend.api -> backend.routes.lilith",
@@ -2808,6 +2839,7 @@
   "backend.api -> yetenek:verifier.jury.local",
   "backend.checkpoint_store -> agent_core.utils.security",
   "backend.routes.brain_hub -> agent_core.capabilities.registry",
+  "backend.routes.brain_hub -> agent_core.capabilities.runner",
   "backend.routes.brain_hub -> agent_core.capabilities.state",
   "backend.routes.brain_hub -> agent_core.services.graph_builder",
   "backend.routes.brain_hub -> agent_core.utils.security",
@@ -2828,6 +2860,10 @@
   "backend.routes.company -> yetenek:sensor.company.harvester",
   "backend.routes.company -> yetenek:sensor.company.people",
   "backend.routes.company -> yetenek:sensor.company.seo",
+  "backend.routes.deterministic -> agent_core.pipeline.deterministic_core",
+  "backend.routes.deterministic -> agent_core.services.archive_ingestion",
+  "backend.routes.deterministic -> agent_core.services.report_factory",
+  "backend.routes.deterministic -> backend.security.task_access",
   "backend.routes.hook_studio -> agent_core.services.confidence",
   "backend.routes.hook_studio -> agent_core.services.epistemic",
   "backend.routes.hook_studio -> agent_core.services.llm_gateway",
