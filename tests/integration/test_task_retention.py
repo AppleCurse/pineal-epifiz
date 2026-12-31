@@ -41,7 +41,8 @@ def test_task_lifecycle_list_and_delete(tmp_path):
         assert r.status_code == 200
         body = r.json()
         assert body == {"status": "deleted", "task_id": task_id,
-                        "snapshot_removed": True, "memory_file_deleted": True}
+                        "snapshot_removed": True, "memory_file_deleted": True,
+                        "derived_artifacts_deleted": 0}
         assert not mem.exists(), "kanıt dosyası diskten silinmeli"
         assert task_id not in room["active_tasks"]
 

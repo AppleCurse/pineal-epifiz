@@ -139,9 +139,9 @@ def audit_followers(
     evidence.append(f"Hesaplanan Etkileşim Oranı: %{eng_rate} (Beklenen Organik Aralık: {exp_range})")
 
     if eng_rate < (min_healthy * 0.3):
-        verdict = "ŞİŞİRME ŞÜPHESİ YÜKSEK (BOT/SATIN ALINMIŞ TAKİPÇİ)"
+        verdict = "DÜŞÜK ETKİLEŞİM ANOMALİSİ (Neden Bilinmiyor)"
         verdict_code = "inflated"
-        evidence.append(f"Kritik Uyarı: Etkileşim oranı beklenen eşiğin (%{min_healthy}) çok altında. Kitle organik olmayabilir.")
+        evidence.append(f"Gözlem: Etkileşim oranı beklenen referans eşiğinin (%{min_healthy}) belirgin altında; neden yalnızca sayımdan bilinemez.")
     elif eng_rate < min_healthy:
         verdict = "ŞÜPHELİ / DÜŞÜK ETKİLEŞİM"
         verdict_code = "suspicious"

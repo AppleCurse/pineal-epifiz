@@ -110,6 +110,7 @@ class KeyReport(StrictModel):
     timing_window: str = ""
     vectors: list[ResonanceVector] = Field(default_factory=list)
     pillar_summary: dict[str, str] = Field(default_factory=dict)
+    rule_trace: list[str] = Field(default_factory=list)
     confidence: float = Field(ge=0, le=1, default=0)
     machine_note: str = ""
     evidence_refs: list[str] = Field(default_factory=list)

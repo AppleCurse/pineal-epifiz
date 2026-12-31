@@ -64,6 +64,7 @@ services:
 
   beacon-mirror-truth:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -77,6 +78,7 @@ services:
 
   beacon-autonomous-verifier:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -90,6 +92,7 @@ services:
 
   beacon-human-behavior:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -103,6 +106,7 @@ services:
 
   beacon-passion-mapper:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -116,6 +120,7 @@ services:
 
   beacon-friction-detector:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -129,6 +134,7 @@ services:
 
   beacon-cognitive-profiler:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -142,6 +148,7 @@ services:
 
   beacon-resonance-calculator:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -155,6 +162,7 @@ services:
 
   beacon-pattern-interrupt:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -168,6 +176,7 @@ services:
 
   beacon-osint-investigator:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -181,6 +190,7 @@ services:
 
   beacon-authenticity-auditor:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -194,6 +204,7 @@ services:
 
   beacon-depth-analyst:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -207,6 +218,7 @@ services:
 
   beacon-resonance-synthesizer:
     build: { context: . }
+    profiles: ["beacons"]
     depends_on: [redis]
     environment:
       - REDIS_URL=redis://redis:6379/0

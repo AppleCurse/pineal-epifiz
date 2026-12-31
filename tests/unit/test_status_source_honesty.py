@@ -49,7 +49,10 @@ from agent_core.services.redis_bus import RedisBus
 ROOT = Path(__file__).resolve().parents[2]
 TRACKER_SRC = ROOT / "agent_core" / "services" / "agent_status_tracker.py"
 API_SRC = ROOT / "backend" / "api.py"
+MISSION_RUNNER_SRC = ROOT / "backend" / "routes" / "mission_runner.py"
+VAULT_AGENTS_SRC = ROOT / "backend" / "routes" / "vault_and_agents.py"
 APP_SVELTE = ROOT / "frontend" / "src" / "App.svelte"
+TELEMETRY_TS = ROOT / "frontend" / "src" / "lib" / "telemetry.ts"
 STORE_TS = ROOT / "frontend" / "src" / "store.ts"
 AGENT_RACK = ROOT / "frontend" / "src" / "components" / "UnifiedPinealCockpit.svelte"
 WAR_ROOM = ROOT / "frontend" / "src" / "components" / "UnifiedPinealCockpit.svelte"
@@ -181,7 +184,7 @@ def test_agents_status_endpoint_reports_fallback_without_rack(monkeypatch):
 
 def test_initiate_rack_block_only_waits():
     """/api/initiate görev başlangıcında READY BOYAMAZ."""
-    code = _code_only(API_SRC.read_text(encoding="utf-8"))
+    code = _code_only(MISSION_RUNNER_SRC.read_text(encoding="utf-8"))
     assert "set_all_ready" not in code
     assert "simulate_processing" not in code
     fn = code[code.index("async def api_initiate"):]
@@ -193,9 +196,9 @@ def test_initiate_rack_block_only_waits():
 
 
 def test_agents_status_endpoint_documents_source_vocabulary():
-    source = API_SRC.read_text(encoding="utf-8")
-    endpoint = source[source.index('@app.get("/api/agents/status")'):]
-    endpoint = endpoint[: endpoint.index("@app.post")]
+    source = VAULT_AGENTS_SRC.read_text(encoding="utf-8")
+    endpoint = source[source.index("async def api_agents_status():"):]
+    endpoint = endpoint[: endpoint.index("\nasync def ")]
     for state in ("redis_bus", "in_memory", "fallback", "error"):
         assert state in endpoint, f"/api/agents/status belgelemesi {state} kaynağını içermeli"
 
@@ -271,11 +274,11 @@ def test_store_exposes_status_source_with_honest_vocabulary():
 
 
 def test_app_nulls_telemetry_when_backend_unreachable():
-    source = APP_SVELTE.read_text(encoding="utf-8")
-    fetch_block = source[source.index("async function fetchTelemetry"):]
-    fetch_block = fetch_block[: fetch_block.index("\n  }")]
-    assert "telemetryData = null" in fetch_block, (
-        "fetchTelemetry hata yolunda telemetri null'a çekilmeli (bayat veri "
+    source = TELEMETRY_TS.read_text(encoding="utf-8")
+    fetch_block = source[source.index("async function pollOnce()"):]
+    fetch_block = fetch_block[: fetch_block.index("\nexport function startHealthPoll")]
+    assert "rawTelemetry.set(null)" in fetch_block, (
+        "telemetry tick hata yolunda telemetri null'a çekilmeli (bayat veri "
         "canlı veri gibi gösterilemez)"
     )
 

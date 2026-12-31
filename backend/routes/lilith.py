@@ -197,8 +197,18 @@ async def execute_lilith_strategy(
         or frictions
         or engines["psychodynamic_depth"]
     )
+    lilith_failed = bool(lilith_data.get("fallback_reason"))
+    hook_failed = bool(hook_result.get("fallback_reason"))
+    shadow_failed = not bool(shadow_data.get("data_confidence", False))
+    if lilith_failed and hook_failed and shadow_failed:
+        overall_status = "degraded_fallback"
+    elif lilith_failed or hook_failed:
+        overall_status = "partial"
+    else:
+        overall_status = "ok"
     return {
-        "status": "ok",
+        "status": overall_status,
+        "available": not (lilith_failed and hook_failed and shadow_failed),
         "agent": "lilith",
         "task_id": task_id,
         "target": str(target_name),
@@ -256,7 +266,13 @@ def register_lilith_routes(
                 return locked
 
         executor = get_executor(payload.client_id) if callable(get_executor) else None
-        gw = gateway_provider() if callable(gateway_provider) else None
+        if callable(gateway_provider):
+            try:
+                gw = gateway_provider(payload.client_id)
+            except TypeError:
+                gw = gateway_provider()
+        else:
+            gw = None
         try:
             return await execute_lilith_strategy(payload, gateway=gw, executor=executor)
         except Exception as exc:

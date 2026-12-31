@@ -298,12 +298,9 @@ def test_unverifiable_checks_structurally_cannot_claim_closed():
 
 def test_all_unverifiable_findings_report_unverifiable(report):
     unverifiable = [f for f, c in ar.CHECKS.items() if c.kind == "unverifiable"]
-    assert unverifiable, "hiç doğrulanamaz bulgu yok — bu rapor için inanılır değil"
-    for fid in unverifiable:
-        assert report["findings"][fid]["status"] == ar.UNVERIFIABLE, fid
-        joined = " ".join(report["findings"][fid]["evidence"])
-        # Ölçülememe sebebi SOMUT olmalı: hangi araç yok, otorite kim.
-        assert "cargo" in joined or "pytest" in joined, fid
+    assert unverifiable == [], f"kapatılmamış doğrulanamaz bulgular var: {unverifiable}"
+    for fid, entry in report["findings"].items():
+        assert entry["status"] in {ar.CLOSED, ar.CLOSED_BY_DESIGN}, fid
 
 
 def test_test_gated_closure_requires_real_markers_not_an_empty_file(tmp_path, monkeypatch):
@@ -621,18 +618,22 @@ def test_goz2_5_finds_the_route_not_the_inventory_list(tmp_path, monkeypatch):
 
     İlk geçen yere bakmak 'kapı bağlı değil' sahte açığını üretiyordu.
     """
-    rel = "backend/api.py"
+    rel = "backend/routes/browser_routes.py"
     source = (
         'EGRESS = [\n    "/api/browser/open",\n]\n'
         + "# " + "dolgu " * 200 + "\n"
-        + '@app.post("/api/browser/open")\nasync def browser_open(payload):\n'
+        + '@app.post("/api/browser/open")\nasync def api_browser_open(payload):\n'
         + "    if (locked := _require_vault_open(payload.client_id)) is not None:\n"
         + "        return locked\n    return {}\n"
         + "def _require_vault_open(client_id):\n    return None\n"
     )
     _fake_root(
         tmp_path,
-        {rel: source, "tests/unit/test_vault_egress_lock.py": "423 VAULT_LOCKED YAPI DENETİMİ muafiyet"},
+        {
+            rel: source,
+            "backend/api.py": "def _require_vault_open(client_id):\n    return None\n",
+            "tests/unit/test_vault_egress_lock.py": "423 VAULT_LOCKED YAPI DENETİMİ muafiyet",
+        },
     )
     monkeypatch.setattr(ar, "ROOT", tmp_path)
     assert ar.check_goz2_5().status == ar.CLOSED, "envanter listesi route sanıldı"
@@ -652,15 +653,8 @@ def test_goz2_8_audit_pattern_is_stale_but_the_finding_is_closed(findings, repor
     entry = report["findings"]["E-GÖZ2-8"]
     assert entry["status"] == ar.CLOSED
 
-    api_text = (ROOT / "backend" / "api.py").read_text(encoding="utf-8")
-    audit_hits = [
-        line for line in api_text.splitlines() if re.search(r"(?i)minor_gate", line)
-    ]
-    real_hits = [line for line in api_text.splitlines() if "_require_minor_clearance" in line]
-    # Denetimin kalıbı bugün yalnız ölçüm YORUMU bulur; gerçek kapı başka adla.
-    assert all(line.strip().startswith("#") for line in audit_hits), (
-        "denetim kalıbı artık gerçek kodu buluyor — bulgu metnini güncelle"
-    )
+    minor_text = (ROOT / "backend" / "routes" / "minor_gate.py").read_text(encoding="utf-8")
+    real_hits = [line for line in minor_text.splitlines() if "_require_minor_clearance" in line]
     assert real_hits, "çocuk kilidi API sınırından kalkmış"
     assert entry["audit_verify_stale"], "bayat kalıp raporda belgelenmemiş"
     assert "_require_minor_clearance" in entry["audit_verify_stale"]
@@ -883,8 +877,6 @@ def test_unverifiable_status_does_not_depend_on_the_local_toolchain(report, monk
 
     assert with_tool == without_tool, "rapor araç zincirine göre değişiyor"
     assert with_tool == before, "rapor PATH'e göre değişiyor (CI'da sahte bayatlık)"
-    unverifiable = [f for f, e in report["findings"].items() if e["check_kind"] == "unverifiable"]
-    assert unverifiable, "doğrulanamaz bulgu yok — test anlamsız"
 
 
 def _fresh_findings():

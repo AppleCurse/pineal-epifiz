@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
@@ -143,17 +142,21 @@ class BrowserSession:
             from playwright.async_api import async_playwright
         except Exception as e:
             raise BrowserUnavailableError("playwright import edilemedi: " + str(e)[:100])
+        from backend.services.browser_capability import browser_binary_status, remediation_hint
+
+        bin_state = browser_binary_status()
+        if not bin_state.available:
+            raise BrowserUnavailableError(
+                remediation_hint(bin_state) or "Chromium ikilisi bulunamadı."
+            )
         try:
             self._pw = await async_playwright().start()
             launch_kw: dict[str, Any] = {
                 "headless": True,
                 "args": ["--disable-blink-features=AutomationControlled"],
             }
-            # PINEAL_CHROMIUM_PATH set ise sistem Chromium'u kullanılır
-            # (playwright indirmesi olmayan makineler için kaçış kapağı).
-            sys_chromium = os.getenv("PINEAL_CHROMIUM_PATH", "").strip()
-            if sys_chromium:
-                launch_kw["executable_path"] = sys_chromium
+            if bin_state.path:
+                launch_kw["executable_path"] = bin_state.path
             self._browser = await self._pw.chromium.launch(**launch_kw)
             self._ctx = await self._browser.new_context(
                 viewport={"width": VIEWPORT_W, "height": VIEWPORT_H},

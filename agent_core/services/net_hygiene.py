@@ -27,6 +27,21 @@ def allow_private(env_name: str) -> bool:
     return os.getenv(env_name, "").strip().lower() in _TRUTHY
 
 
+def _ip_is_non_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    mapped = getattr(ip, "ipv4_mapped", None)
+    if mapped is not None and _ip_is_non_public(mapped):
+        return True
+    return (
+        (not ip.is_global)
+        or ip.is_multicast
+        or ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
+
+
 def is_private_host(hostname: str, *, env_name: str) -> bool:
     """Hedef özel/yerel ağa mı çözülüyor?
 
@@ -34,20 +49,26 @@ def is_private_host(hostname: str, *, env_name: str) -> bool:
     """
     if allow_private(env_name):
         return False
-    host = (hostname or "").strip().strip("[]").lower()
+    host = (hostname or "").strip().strip("[]").rstrip(".").lower()
     if not host:
         return False
-    if host in {"localhost", "localhost.localdomain"}:
+    if host in {"localhost", "localhost.localdomain"} or host.endswith(".localhost"):
         return True
+    try:
+        literal = ipaddress.ip_address(host.split("%", 1)[0])
+    except ValueError:
+        literal = None
+    if literal is not None:
+        return _ip_is_non_public(literal)
     try:
         infos = socket.getaddrinfo(host, None)
     except Exception:
         return False
     for info in infos:
         try:
-            ip = ipaddress.ip_address(info[4][0])
+            ip = ipaddress.ip_address(str(info[4][0]).split("%", 1)[0])
         except Exception:
             continue
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+        if _ip_is_non_public(ip):
             return True
     return False

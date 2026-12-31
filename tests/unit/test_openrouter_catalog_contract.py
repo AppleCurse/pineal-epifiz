@@ -337,7 +337,6 @@ def test_pinned_live_coverage_includes_the_spend_cap_models():
         "deepseek/deepseek-v4-flash",
         "deepseek/deepseek-v4-pro",
         "upstage/solar-pro4",
-        "inclusionai/ling-3.0-flash",
         "z-ai/glm-5.2",
         "x-ai/grok-4.6",
     }

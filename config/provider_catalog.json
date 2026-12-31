@@ -166,19 +166,6 @@
      }
     },
     {
-     "id": "inclusionai/ling-3.0-flash",
-     "display_name": "Ling 3.0 Flash",
-     "capabilities": [
-      "chat",
-      "streaming",
-      "tools"
-     ],
-     "pricing": {
-      "input_per_million_usd": 0.021,
-      "output_per_million_usd": 0.063
-    }
-    },
-    {
      "id": "deepseek/deepseek-v4-flash",
      "display_name": "DeepSeek V4 Flash",
      "capabilities": [

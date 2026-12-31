@@ -194,9 +194,9 @@ Tarayıcıda `http://localhost:8000` adresini açıp üst bardaki **Ayarlar / Ka
 
 ---
 
-## 11 · API yüzeyi (86 HTTP ucu + 1 WebSocket)
+## 11 · API yüzeyi (88 HTTP ucu + 1 WebSocket)
 
-> Teknik referans sayımı: `backend.api.app.routes` içinde **86** yol+metot çifti (**84** benzersiz yol) ve canlı akış için `WS /ws/{client_id}` bulunur.
+> Teknik referans sayımı: `backend.api.app.routes` içinde **88** yol+metot çifti (**86** benzersiz yol) ve canlı akış için `WS /ws/{client_id}` bulunur.
 
 | Alan | Başlıca Uçlar | Gerçek Davranış |
 |---|---|---|
@@ -237,7 +237,7 @@ Ayrıntılı geçmiş için **[CHANGELOG.md](CHANGELOG.md)** ve **[docs/reports/
 | Monolit sınırı | `backend/api.py` **5705** satır (tavan 5907; yeni uçlar `backend/routes/` modüllerinde tutulur) |
 | Revert-doğrulama | `scripts/revert_verification_p9.py` → **8/8** düzeltme geri alındığında ilgili test kırmızıya döner ve dosya otomatik geri yüklenir |
 | Operatör izolasyonu & silme | `DELETE /api/tasks/{id}` ham görev, kristal hafıza, değişim kaydı, anlamsal bellek, kontrol noktası ve sahiplik izlerini sıfır kalıntıyla siler; `/api/override` ve `/api/commander/inject` dahil tüm kural/hafıza yolları operatör bazında izoledir |
-| Çağrı yeri olmayan uçlar | 84 benzersiz HTTP yolu: **68**'i UI/edge worker'dan, **83**'ü testlerden çağrılıyor; **0**'ının çağrı yeri yok. Ölçüm `tests/unit/test_http_endpoint_call_sites.py` ile kilitli |
+| Çağrı yeri olmayan uçlar | 86 benzersiz HTTP yolu: **70**'i UI/edge worker'dan, **85**'i testlerden çağrılıyor; **0**'ının çağrı yeri yok. Ölçüm `tests/unit/test_http_endpoint_call_sites.py` ile kilitli |
 
 **DOĞRULANMADI (sebebiyle):**
 
@@ -265,24 +265,24 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 
 | Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |
 | --- | ---: | ---: | ---: | ---: |
-| Python modülü (agent_core + backend) | 213 | 197 | 205/205 | 175/205 |
+| Python modülü (agent_core + backend) | 224 | 207 | 216/216 | 182/216 |
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
 | Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
-| Arayüz dosyası (Svelte/TS) | 33 | 33 | — | — |
-| HTTP/WebSocket ucu (FastAPI rota tablosu) | 84 | — | — | — |
-| Tetikleme kenarı | 938 | — | — | — |
+| Arayüz dosyası (Svelte/TS) | 40 | 40 | — | — |
+| HTTP/WebSocket ucu (FastAPI rota tablosu) | 86 | — | — | — |
+| Tetikleme kenarı | 1040 | — | — | — |
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
-Bağlantı kanıtı: ölçülen 741 bağlantının 710 tanesinde iki parça aynı testte birlikte çalıştı.
+Bağlantı kanıtı: ölçülen 804 bağlantının 772 tanesinde iki parça aynı testte birlikte çalıştı.
 
 **Katmanlar ve kim kimi tetikliyor** (oklar tetikleme yönünde, sayı = bağlantı adedi):
 
 ```mermaid
 flowchart LR
-  ui["Arayüz (Svelte) · 33"]
-  api["API (FastAPI uçları) · 18"]
+  ui["Arayüz (Svelte) · 40"]
+  api["API (FastAPI uçları) · 26"]
   guvenlik["HTTP güvenliği · 5"]
   api_servis["API servisleri · 13"]
   orkestrasyon["Orkestrasyon · 6"]
@@ -293,24 +293,25 @@ flowchart LR
   kapi["Kapılar (güvenlik/politika) · 14"]
   hafiza["Hafıza katmanları · 8"]
   llm["LLM katmanı · 8"]
-  servis["Servisler · 58"]
+  servis["Servisler · 61"]
   yasam["Yaşam kırılması hattı · 17"]
   aspasia["Aspasia (sohbet) · 4"]
   mcp["MCP / araç köprüsü · 8"]
   sensor["Sensörler (kazıyıcı) · 2"]
   sozlesme["Sözleşmeler (veri modelleri) · 11"]
-  ui -->|40| api
+  ui -->|53| api
   api -->|3| ajan
   api -->|14| api_servis
   api -->|4| aspasia
-  api -->|14| guvenlik
-  api -->|9| hafiza
-  api -->|15| kapi
+  api -->|16| guvenlik
+  api -->|11| hafiza
+  api -->|20| kapi
   api -->|7| llm
   api -->|5| mcp
-  api -->|24| omurga
+  api -->|28| omurga
   api -->|4| orkestrasyon
-  api -->|36| servis
+  api -->|42| servis
+  guvenlik -->|3| kapi
   api_servis -->|3| orkestrasyon
   api_servis -->|3| sensor
   api_servis -->|8| servis
@@ -330,10 +331,14 @@ flowchart LR
   yetenek -->|12| omurga
   yetenek -->|17| servis
   kapi -->|3| llm
+  kapi -->|4| servis
   hafiza -->|6| servis
   llm -->|3| kapi
+  servis -->|3| hafiza
   servis -->|30| kapi
+  servis -->|3| motor
   servis -->|19| omurga
+  servis -->|3| yasam
   aspasia -->|3| llm
   aspasia -->|4| servis
   mcp -->|5| kapi
@@ -360,16 +365,16 @@ flowchart LR
 | Rota seçimi (hangi ajan koşar) | `agent_core/services/cognitive_router.py` | S1:5 S2:✅ S3:✅ |
 | MemoryCrystal (kristal hafıza) | `agent_core/services/memory_crystal.py` | S1:6 S2:✅ S3:✅ |
 | HindsightMemory (geriye dönük hafıza) | `agent_core/services/hindsight_memory.py` | S1:4 S2:✅ S3:✅ |
-| ChangeTracker (değişim izleme) | `agent_core/services/change_tracker.py` | S1:3 S2:✅ S3:✅ |
+| ChangeTracker (değişim izleme) | `agent_core/services/change_tracker.py` | S1:4 S2:✅ S3:✅ |
 | Kanonik hafıza | `agent_core/services/canonical_memory.py` | S1:19 S2:✅ S3:✅ |
 | PolicyKernel (yetenek kapıları) | `agent_core/capabilities/policy.py` | S1:13 S2:✅ S3:✅ |
-| MinorGate (çocuk kilidi) | `agent_core/safety/minor_gate.py` | S1:4 S2:✅ S3:✅ |
+| MinorGate (çocuk kilidi) | `agent_core/safety/minor_gate.py` | S1:5 S2:✅ S3:✅ |
 | Vault (kasa mandalı) | `agent_core/scraper/vault_gate.py` | S1:5 S2:✅ S3:✅ |
-| Rıza defteri | `agent_core/services/consent_ledger.py` | S1:3 S2:✅ S3:✅ |
+| Rıza defteri | `agent_core/services/consent_ledger.py` | S1:4 S2:✅ S3:✅ |
 | Yetenek koşucusu / defteri | `agent_core/capabilities/runner.py` | S1:12 S2:✅ S3:✅ |
 | İddia kapısı (kanıtsız iddia engeli) | `agent_core/services/claim_decision_gate.py` | S1:4 S2:✅ S3:✅ |
 | Hüküm sentezi | `agent_core/services/verdict_synthesizer.py` | S1:5 S2:✅ S3:✅ |
-| LLM ağ geçidi | `agent_core/services/llm_gateway.py` | S1:67 S2:✅ S3:✅ |
+| LLM ağ geçidi | `agent_core/services/llm_gateway.py` | S1:68 S2:✅ S3:✅ |
 | Arayüz kökü | `frontend/src/App.svelte` | S1:6 |
 
 Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle yeniden doğrula:
@@ -394,7 +399,7 @@ Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle ye
 | `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-869 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+895 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
 **İlgili Belgeler:** [docs/MIMARI_HARITA.md](docs/MIMARI_HARITA.md) (koddan üretilen kanıt haritası: nerede · kim tetikler · nasıl kanıtlı) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)

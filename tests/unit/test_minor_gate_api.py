@@ -206,7 +206,9 @@ def test_exempt_routes_are_declared_in_the_route_table():
 def test_gate_helper_is_single_source():
     """Kapının TEK sahibi `_require_minor_clearance`'tır; kapı noktaları onu
     çağırır (ikinci, elle yazılmış bir çocuk kontrolü olamaz)."""
-    source = inspect.getsource(api)
+    from backend.routes import minor_gate as _minor_gate
+
+    source = inspect.getsource(_minor_gate)
     assert "_require_minor_clearance(" in source
     assert "MINOR_BLOCKED" in source
     # Kilidin ikinci bir kopyası: capability koşucusundaki kilit zaten var,
@@ -437,7 +439,7 @@ def test_browser_close_stays_exempt_so_no_zombie_chromium():
 
 
 def test_register_endpoint_refuses_to_claim_approval_when_case_incomplete():
-    """/api/minor/case beyanı kaydeder ama 'izin' VERMEZ: eksikse allowed:false."""
+    """/api/minor/case beyanı kaydeder ama 'izin' VERMEZ: eksikse allowed:false ve oda 451 kilitlenir."""
     cid = _cid()
     try:
         with TestClient(app) as client:
@@ -447,13 +449,13 @@ def test_register_endpoint_refuses_to_claim_approval_when_case_incomplete():
             )
         assert r.status_code == 200, r.text[:200]
         payload = r.json()
-        assert payload["declared"] is False
+        assert payload["declared"] is True
         assert payload["allowed"] is False
         assert payload["reason_code"] == "case_type_not_allowed"
 
         with TestClient(app) as client:
             r2 = client.post("/api/experimental/maigret/scan", json={"username": "x", "client_id": cid})
-        assert r2.status_code != 451
+        assert r2.status_code == 451
     finally:
         _cleanup(cid)
 
@@ -618,7 +620,9 @@ def test_mission_payload_carries_the_declaration():
     Kapı zaten zorunlu tutar; bu satır, beyanı koşucunun da görmesini sağlar —
     omurga kilidi ikinci kez uygular.
     """
-    source = inspect.getsource(api)
+    from backend.routes import mission_runner as _mission_runner
+
+    source = inspect.getsource(_mission_runner)
     assert '"minor_case": _minor_case_for(client_id)' in source, (
         "görev payload'ına minor_case konmuyor: omurga ikinci savunma hattı kör"
     )

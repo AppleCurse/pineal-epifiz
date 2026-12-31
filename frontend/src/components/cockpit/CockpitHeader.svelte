@@ -6,9 +6,10 @@
     recordEngaged,
     isProcessing,
     vaultLocked,
+    voiceEnabled,
   } from '../../store';
   import { uplinkState, health, apiAuthRequired } from '../../lib/telemetry';
-  import { playClick } from '../../lib/consoleAudio';
+  import { playClick, setSoundEnabled } from '../../lib/consoleAudio';
   import { theme, toggleTheme, sidebarOpen } from '../../lib/theme';
 
   export let missionElapsedStr: string = '00:00';
@@ -133,6 +134,25 @@
   </div>
 
   <div class="header-right">
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm"
+      data-testid="audio-mute-toggle-btn"
+      aria-pressed={!$voiceEnabled}
+      on:click={() => {
+        voiceEnabled.update((v) => {
+          const next = !v;
+          setSoundEnabled(next);
+          if (next) playClick(460, 35);
+          return next;
+        });
+      }}
+      title={$voiceEnabled ? 'Sesi ve konsol efektlerini kapat' : 'Sesi ve konsol efektlerini aç'}
+    >
+      <Icon name={$voiceEnabled ? 'volume' : 'volume-off'} size={0.95} />
+      <span class="hide-sm">{$voiceEnabled ? 'Ses Açık' : 'Sessiz'}</span>
+    </button>
+
     <button
       type="button"
       class="btn btn-ghost btn-sm"

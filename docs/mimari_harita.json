@@ -699,6 +699,8 @@
     "backend.routes.brain_hub",
     "backend.routes.commander",
     "backend.routes.company",
+    "backend.routes.forensics_and_memory",
+    "backend.routes.mission_runner",
     "backend.routes.telemetry",
     "backend.services.web_research"
    ],
@@ -1141,10 +1143,10 @@
     "agent_core.services.profile_deep_scan",
     "agent_core.services.search_engine",
     "agent_core.services.speech",
-    "backend.api",
     "backend.routes.brain_hub",
     "backend.routes.commander",
     "backend.routes.company",
+    "backend.routes.forensics_and_memory",
     "backend.routes.language",
     "backend.routes.reports"
    ],
@@ -1249,9 +1251,10 @@
     "agent_core.mcp.state_bridge",
     "agent_core.mcp.status",
     "agent_core.services.speech",
-    "backend.api",
     "backend.routes.company",
+    "backend.routes.forensics_and_memory",
     "backend.routes.language",
+    "backend.routes.mission_runner",
     "backend.routes.reports",
     "kapi:budget",
     "kapi:consent",
@@ -1305,7 +1308,9 @@
     "backend.routes.brain_hub",
     "backend.routes.commander",
     "backend.routes.company",
+    "backend.routes.forensics_and_memory",
     "backend.routes.language",
+    "backend.routes.mission_runner",
     "backend.routes.reports",
     "backend.routes.telemetry",
     "backend.services.web_research"
@@ -1371,10 +1376,10 @@
     "agent_core.services.profile_deep_scan",
     "agent_core.services.search_engine",
     "agent_core.services.speech",
-    "backend.api",
     "backend.routes.brain_hub",
     "backend.routes.commander",
     "backend.routes.company",
+    "backend.routes.forensics_and_memory",
     "backend.routes.language",
     "backend.routes.reports"
    ],
@@ -1460,8 +1465,11 @@
     "backend.api",
     "backend.routes.brain_hub",
     "backend.routes.commander",
+    "backend.routes.experimental_routes",
+    "backend.routes.mission_runner",
     "backend.routes.preflight",
     "backend.routes.telemetry",
+    "backend.routes.vault_and_agents",
     "backend.services.web_research",
     "kapi:ENABLE_AGENT_REACH",
     "kapi:ENABLE_COMPANY_TARGETING",
@@ -1482,7 +1490,8 @@
     "kapi:ENABLE_X_SENSOR"
    ],
    "tetikledikleri": [
-    "agent_core.capabilities.policy"
+    "agent_core.capabilities.policy",
+    "agent_core.utils.operator_scope"
    ],
    "kanit": {
     "S1_statik": [
@@ -1743,6 +1752,7 @@
      "tests/integration/test_task_executor_flow.py",
      "tests/lifecycle/test_lifecycle_strata_bridge.py",
      "tests/test_pillar_engines.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
      "tests/unit/test_evidence_hash_and_fallback_gate.py",
      "tests/unit/test_evidence_timeline.py",
@@ -1778,6 +1788,7 @@
      "tests/integration/test_task_executor_flow.py",
      "tests/lifecycle/test_lifecycle_strata_bridge.py",
      "tests/test_pillar_engines.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_pillar_bundle_bridge.py",
      "tests/unit/test_pillar_evidence_adapter.py",
      "tests/unit/test_verifier_dual_mode.py"
@@ -1887,11 +1898,12 @@
     "S1_statik": [
      "tests/lifecycle/test_investigation.py",
      "tests/test_pillar_engines.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_spectrum_faz_b.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_spectrum_faz_b.py tests/test_pillar_engines.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_spectrum_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -1899,14 +1911,16 @@
    "tur": "modul",
    "katman": "motor",
    "dosya": "agent_core/engines/gravity_engine.py",
-   "amac": "GRAVITY narrative attractor engine.",
+   "amac": "GRAVITY narrative attractor engine (engagement + text-density modes).",
    "ek": {
     "uclar": []
    },
    "tetikleyenler": [
     "agent_core.engines.pillar_orchestrator"
    ],
-   "tetikledikleri": [],
+   "tetikledikleri": [
+    "agent_core.engines.void_engine"
+   ],
    "kanit": {
     "S1_statik": [
      "tests/test_pillar_engines.py",
@@ -1933,11 +1947,12 @@
    "kanit": {
     "S1_statik": [
      "tests/integration/test_epistemic_and_consent_honesty.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_final_sweep_honesty.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_final_sweep_honesty.py tests/integration/test_epistemic_and_consent_honesty.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_final_sweep_honesty.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -1950,6 +1965,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.task_executor"
    ],
    "tetikledikleri": [
@@ -2026,7 +2042,7 @@
    "tur": "modul",
    "katman": "motor",
    "dosya": "agent_core/engines/spectrum.py",
-   "amac": "FAZ B · B6 — GERÇEK SPEKTRAL ANALİZ (FFT periodogramı).",
+   "amac": "FAZ B · B6 + GENESIS G1.3 — GERÇEK SPEKTRAL ANALİZ (FFT + Lomb-Scargle + Fisher g FAP).",
    "ek": {
     "uclar": []
    },
@@ -2036,11 +2052,12 @@
    "tetikledikleri": [],
    "kanit": {
     "S1_statik": [
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_spectrum_faz_b.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_spectrum_faz_b.py tests/unit/test_wiring_timing.py tests/integration/test_task_executor_flow.py"
+    "dogrula": "pytest -q tests/unit/test_spectrum_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_wiring_timing.py"
    }
   },
   {
@@ -2082,6 +2099,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.engines.gravity_engine",
     "agent_core.engines.pillar_orchestrator",
     "agent_core.engines.strata_engine"
    ],
@@ -2091,13 +2109,14 @@
    "kanit": {
     "S1_statik": [
      "tests/test_pillar_engines.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
      "tests/unit/test_goose_faz1_5_deep_hardening.py",
      "tests/unit/test_p2_strata_void_honesty.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_p2_strata_void_honesty.py tests/unit/test_goose_faz1_5_deep_hardening.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_p2_strata_void_honesty.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -2156,6 +2175,7 @@
      "tests/lifecycle/test_lifecycle_strata_bridge.py",
      "tests/lifecycle/test_rare_event_decline.py",
      "tests/lifecycle/test_semantic_contract.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_frame_evidence.py",
      "tests/unit/test_frame_semantics.py"
     ],
@@ -2225,7 +2245,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_cluster_analyzer.py tests/lifecycle/test_lifecycle_mutations.py tests/lifecycle/test_investigation.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_cluster_analyzer.py tests/lifecycle/test_lifecycle_mutations.py tests/unit/test_deterministic_math_genesis.py"
    }
   },
   {
@@ -2283,7 +2303,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_deviation_detector.py tests/lifecycle/test_lifecycle_mutations.py tests/lifecycle/test_investigation.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_deviation_detector.py tests/lifecycle/test_lifecycle_mutations.py tests/unit/test_deterministic_math_genesis.py"
    }
   },
   {
@@ -2332,7 +2352,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_ig_time.py tests/lifecycle/test_investigation.py tests/lifecycle/test_lifecycle_adapter.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_ig_time.py tests/lifecycle/test_investigation.py tests/unit/test_deterministic_intelligence_contract.py"
    }
   },
   {
@@ -2411,7 +2431,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_medium_change.py tests/lifecycle/test_lifecycle_mutations.py tests/lifecycle/test_investigation.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_medium_change.py tests/lifecycle/test_lifecycle_mutations.py tests/unit/test_deterministic_math_genesis.py"
    }
   },
   {
@@ -2439,11 +2459,12 @@
      "tests/lifecycle/test_corroborated_labels.py",
      "tests/lifecycle/test_lifecycle_adapter.py",
      "tests/lifecycle/test_lifecycle_mutations.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_frame_evidence.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_frame_evidence.py tests/lifecycle/test_lifecycle_adapter.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_frame_evidence.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -2482,6 +2503,7 @@
    },
    "tetikleyenler": [
     "agent_core.lifecycle",
+    "agent_core.pipeline.deterministic_core",
     "agent_core.services.frame_semantics",
     "agent_core.task_executor"
    ],
@@ -2506,6 +2528,7 @@
      "tests/lifecycle/test_lifecycle_pipeline.py",
      "tests/lifecycle/test_lifecycle_reference_archetypes.py",
      "tests/lifecycle/test_semantic_contract.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_frame_semantics.py"
     ],
     "S2_calisma_zamani": true,
@@ -2530,11 +2553,12 @@
    ],
    "kanit": {
     "S1_statik": [
-     "tests/lifecycle/test_rare_event_decline.py"
+     "tests/lifecycle/test_rare_event_decline.py",
+     "tests/unit/test_deterministic_math_genesis.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_rare_event_decline.py tests/lifecycle/test_investigation.py tests/integration/test_task_executor_flow.py"
+    "dogrula": "pytest -q tests/lifecycle/test_rare_event_decline.py tests/unit/test_deterministic_math_genesis.py tests/integration/test_task_executor_flow.py"
    }
   },
   {
@@ -2582,7 +2606,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_strata_bridge.py tests/lifecycle/test_investigation.py tests/integration/test_task_executor_flow.py"
+    "dogrula": "pytest -q tests/lifecycle/test_lifecycle_strata_bridge.py tests/unit/test_deterministic_math_genesis.py tests/integration/test_task_executor_flow.py"
    }
   },
   {
@@ -2623,7 +2647,7 @@
    },
    "tetikleyenler": [
     "agent_core.mcp.server",
-    "backend.api"
+    "backend.routes.forensics_and_memory"
    ],
    "tetikledikleri": [
     "agent_core.mcp.protocol",
@@ -2683,7 +2707,7 @@
    "tetikleyenler": [
     "agent_core.mcp",
     "agent_core.mcp.server",
-    "backend.api"
+    "backend.routes.forensics_and_memory"
    ],
    "tetikledikleri": [],
    "kanit": {
@@ -2735,7 +2759,7 @@
    "tetikleyenler": [
     "agent_core.mcp",
     "agent_core.mcp.__main__",
-    "backend.api"
+    "backend.routes.forensics_and_memory"
    ],
    "tetikledikleri": [
     "agent_core.capabilities.base",
@@ -2771,7 +2795,7 @@
    },
    "tetikleyenler": [
     "agent_core.mcp.server",
-    "backend.api"
+    "backend.routes.forensics_and_memory"
    ],
    "tetikledikleri": [
     "agent_core.capabilities.policy",
@@ -2826,7 +2850,7 @@
    "tetikleyenler": [
     "agent_core.mcp",
     "agent_core.mcp.server",
-    "backend.api"
+    "backend.routes.forensics_and_memory"
    ],
    "tetikledikleri": [
     "agent_core.capabilities.base",
@@ -2867,6 +2891,38 @@
    }
   },
   {
+   "id": "agent_core.pipeline.deterministic_core",
+   "tur": "modul",
+   "katman": "servis",
+   "dosya": "agent_core/pipeline/deterministic_core.py",
+   "amac": "GENESIS G2.1 — Pineal Deterministic Intelligence çekirdeği (0 LLM, 0 dış ağ).",
+   "ek": {
+    "uclar": []
+   },
+   "tetikleyenler": [
+    "backend.routes.deterministic"
+   ],
+   "tetikledikleri": [
+    "agent_core.engines.pillar_orchestrator",
+    "agent_core.lifecycle.pipeline",
+    "agent_core.services.change_tracker",
+    "agent_core.services.follower_audit",
+    "agent_core.services.graph_builder",
+    "agent_core.services.psychodynamic_depth",
+    "agent_core.services.theme_cluster",
+    "agent_core.services.timing_forensics",
+    "agent_core.utils.post_normalize"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "tests/unit/test_deterministic_intelligence_contract.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": false,
+    "dogrula": "pytest -q tests/unit/test_deterministic_intelligence_contract.py"
+   }
+  },
+  {
    "id": "agent_core.psychology.dark_triad",
    "tur": "modul",
    "katman": "servis",
@@ -2877,16 +2933,18 @@
    },
    "tetikleyenler": [
     "agent_core.shadow.shadow_executor",
-    "backend.api"
+    "backend.routes.experimental_routes"
    ],
    "tetikledikleri": [
-    "agent_core.services.theme_cluster"
+    "agent_core.services.theme_cluster",
+    "agent_core.utils.post_normalize"
    ],
    "kanit": {
     "S1_statik": [
      "tests/test_system_modules.py",
      "tests/unit/test_dark_nlp_and_shadow.py",
      "tests/unit/test_dark_triad_measurement.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_final_sweep_honesty.py",
      "tests/unit/test_gorev2_artiklar.py",
      "tests/unit/test_gorev2_depth_engine.py",
@@ -2910,7 +2968,8 @@
     "agent_core.agents.osint_investigator",
     "agent_core.capabilities.runner",
     "agent_core.services.deep_profile_resolver",
-    "backend.api"
+    "backend.routes.minor_gate",
+    "backend.security.task_ownership"
    ],
    "tetikledikleri": [
     "agent_core.safety.minor_gate"
@@ -2920,7 +2979,8 @@
      "tests/unit/test_mcp_state_bridge.py",
      "tests/unit/test_minor_approval_fail_closed.py",
      "tests/unit/test_minor_gate_api.py",
-     "tests/unit/test_minor_gate_faz0.py"
+     "tests/unit/test_minor_gate_faz0.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
@@ -2942,7 +3002,8 @@
     "agent_core.mcp.state_bridge",
     "agent_core.safety",
     "agent_core.services.deep_profile_resolver",
-    "backend.api",
+    "backend.routes.minor_gate",
+    "backend.security.task_ownership",
     "kapi:minor"
    ],
    "tetikledikleri": [],
@@ -2951,7 +3012,8 @@
      "tests/unit/test_mcp_state_bridge.py",
      "tests/unit/test_minor_approval_fail_closed.py",
      "tests/unit/test_minor_gate_api.py",
-     "tests/unit/test_minor_gate_faz0.py"
+     "tests/unit/test_minor_gate_faz0.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
@@ -3113,6 +3175,28 @@
    }
   },
   {
+   "id": "agent_core.services.archive_ingestion",
+   "tur": "modul",
+   "katman": "servis",
+   "dosya": "agent_core/services/archive_ingestion.py",
+   "amac": "GENESIS G2.2 — Sosyal medya arşiv içe aktarma (Instagram JSON, X/Twitter tweets.js, CSV/JSONL).",
+   "ek": {
+    "uclar": []
+   },
+   "tetikleyenler": [
+    "backend.routes.deterministic"
+   ],
+   "tetikledikleri": [],
+   "kanit": {
+    "S1_statik": [
+     "tests/unit/test_deterministic_intelligence_contract.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": false,
+    "dogrula": "pytest -q tests/unit/test_deterministic_intelligence_contract.py"
+   }
+  },
+  {
    "id": "agent_core.services.browser_session",
    "tur": "modul",
    "katman": "servis",
@@ -3123,9 +3207,12 @@
    },
    "tetikleyenler": [
     "backend.api",
+    "backend.routes.browser_routes",
     "backend.services.scrape_dispatch"
    ],
-   "tetikledikleri": [],
+   "tetikledikleri": [
+    "backend.services.browser_capability"
+   ],
    "kanit": {
     "S1_statik": [
      "tests/unit/test_minor_gate_api.py",
@@ -3150,7 +3237,9 @@
     "agent_core.task_executor"
    ],
    "tetikledikleri": [
-    "agent_core.utils.security"
+    "agent_core.utils.security",
+    "backend.security.principal",
+    "backend.security.task_ownership"
    ],
    "kanit": {
     "S1_statik": [
@@ -3189,8 +3278,10 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.task_executor",
-    "backend.api",
+    "backend.routes.forensics_and_memory",
+    "backend.routes.mission_runner",
     "backend.routes.tasks"
    ],
    "tetikledikleri": [
@@ -3200,11 +3291,12 @@
     "S1_statik": [
      "tests/integration/test_pipeline_e2e_wiring.py",
      "tests/unit/test_change_tracker_faz_b.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_change_tracker_faz_b.py tests/unit/test_m2_deletion_and_operator_isolation.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_change_tracker_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -3363,7 +3455,8 @@
     "uclar": []
    },
    "tetikleyenler": [
-    "backend.api",
+    "backend.routes.experimental_routes",
+    "backend.routes.mission_runner",
     "backend.security.scanner_consent"
    ],
    "tetikledikleri": [],
@@ -3371,11 +3464,12 @@
     "S1_statik": [
      "tests/integration/test_epistemic_and_consent_honesty.py",
      "tests/unit/test_consent_ledger_fail_closed.py",
-     "tests/unit/test_scanner_consent_phase_one.py"
+     "tests/unit/test_scanner_consent_phase_one.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_consent_ledger_fail_closed.py tests/unit/test_scanner_consent_phase_one.py tests/unit/test_wiring_api.py"
+    "dogrula": "pytest -q tests/unit/test_consent_ledger_fail_closed.py tests/unit/test_security_genesis_p0.py tests/unit/test_wiring_api.py"
    }
   },
   {
@@ -3389,7 +3483,7 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.adapters_web",
-    "backend.api",
+    "backend.routes.experimental_routes",
     "backend.services.web_research"
    ],
    "tetikledikleri": [
@@ -3652,12 +3746,14 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.task_executor"
    ],
    "tetikledikleri": [],
    "kanit": {
     "S1_statik": [
      "tests/unit/test_depth_and_forensics.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_glue_forensics_wiring.py",
      "tests/unit/test_gorev2_depth_engine.py",
      "tests/unit/test_wiring_follower.py"
@@ -3750,19 +3846,21 @@
     "uclar": []
    },
    "tetikleyenler": [
-    "backend.api",
-    "backend.routes.brain_hub"
+    "agent_core.pipeline.deterministic_core",
+    "backend.routes.brain_hub",
+    "backend.routes.forensics_and_memory"
    ],
    "tetikledikleri": [],
    "kanit": {
     "S1_statik": [
      "tests/integration/test_pipeline_e2e_wiring.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_graph_faz_b.py",
      "tests/unit/test_terminal_reject_visibility.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_graph_faz_b.py tests/unit/test_terminal_reject_visibility.py tests/unit/test_task_ownership.py"
+    "dogrula": "pytest -q tests/unit/test_graph_faz_b.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_task_ownership.py"
    }
   },
   {
@@ -3832,7 +3930,7 @@
    "tetikleyenler": [
     "agent_core.agents.osint_investigator",
     "agent_core.capabilities.adapters_osint",
-    "backend.api"
+    "backend.routes.experimental_routes"
    ],
    "tetikledikleri": [
     "agent_core.capabilities.egress",
@@ -3872,7 +3970,7 @@
     "agent_core.services.claim_aggregator",
     "agent_core.services.upstream_findings",
     "agent_core.task_executor",
-    "backend.api",
+    "backend.routes.mission_runner",
     "backend.services.osint_dossier"
    ],
    "tetikledikleri": [],
@@ -3931,6 +4029,7 @@
    "kanit": {
     "S1_statik": [
      "tests/integration/test_language_api_faz_d.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_language_capabilities.py",
      "tests/unit/test_language_detect.py"
     ],
@@ -3962,9 +4061,9 @@
     "agent_core.services.vision_analyzer",
     "agent_core.shadow.shadow_executor",
     "agent_core.task_executor",
-    "backend.api",
     "backend.routes.hook_studio",
-    "backend.routes.lilith"
+    "backend.routes.lilith",
+    "backend.routes.openai_compat"
    ],
    "tetikledikleri": [
     "agent_core.capabilities.egress",
@@ -4001,6 +4100,7 @@
      "tests/unit/test_cognitive_profiler.py",
      "tests/unit/test_concurrent_spend_cap.py",
      "tests/unit/test_dark_nlp_and_shadow.py",
+     "tests/unit/test_deterministic_intelligence_contract.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
      "tests/unit/test_epistemic_layer.py",
      "tests/unit/test_final_spec_compliance.py",
@@ -4061,7 +4161,7 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.adapters_jury",
-    "backend.api"
+    "backend.routes.forensics_and_memory"
    ],
    "tetikledikleri": [
     "agent_core.capabilities.egress",
@@ -4112,7 +4212,7 @@
     "agent_core.agents.osint_investigator",
     "agent_core.capabilities.adapters_osint",
     "agent_core.services.handle_probe",
-    "backend.api"
+    "backend.routes.experimental_routes"
    ],
    "tetikledikleri": [
     "agent_core.capabilities.state",
@@ -4149,21 +4249,24 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.adapters_media",
-    "backend.api"
+    "backend.routes.forensics_and_memory",
+    "backend.routes.tasks"
    ],
    "tetikledikleri": [
     "agent_core.capabilities.egress",
     "agent_core.services.language",
-    "agent_core.services.net_hygiene"
+    "agent_core.services.net_hygiene",
+    "agent_core.utils.operator_scope"
    ],
    "kanit": {
     "S1_statik": [
      "tests/integration/test_media_api_faz_d.py",
-     "tests/unit/test_media_forensics.py"
+     "tests/unit/test_media_forensics.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_media_forensics.py tests/integration/test_media_api_faz_d.py tests/unit/test_uyandir.py"
+    "dogrula": "pytest -q tests/unit/test_media_forensics.py tests/unit/test_security_genesis_p0.py tests/unit/test_uyandir.py"
    }
   },
   {
@@ -4177,8 +4280,9 @@
    },
    "tetikleyenler": [
     "agent_core.task_executor",
-    "backend.api",
     "backend.routes.brain_hub",
+    "backend.routes.forensics_and_memory",
+    "backend.routes.mission_runner",
     "backend.routes.tasks"
    ],
    "tetikledikleri": [
@@ -4382,7 +4486,7 @@
    },
    "tetikleyenler": [
     "agent_core.services.profile_router",
-    "backend.api",
+    "backend.routes.mission_runner",
     "backend.routes.preflight"
    ],
    "tetikledikleri": [
@@ -4470,7 +4574,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_consent_gate_wiring.py tests/e2e/test_capability_reachability_e2e.py"
+    "dogrula": "pytest -q tests/unit/test_consent_gate_wiring.py tests/unit/test_p1_p2_deep_profiling.py tests/e2e/test_capability_reachability_e2e.py"
    }
   },
   {
@@ -4549,13 +4653,16 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.task_executor"
    ],
    "tetikledikleri": [
-    "agent_core.services.theme_cluster"
+    "agent_core.services.theme_cluster",
+    "agent_core.utils.post_normalize"
    ],
    "kanit": {
     "S1_statik": [
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_gorev2_artiklar.py",
      "tests/unit/test_gorev2_depth_engine.py"
     ],
@@ -4606,13 +4713,15 @@
     "agent_core.task_executor"
    ],
    "tetikledikleri": [
-    "agent_core.services.threshold_calibration"
+    "agent_core.services.threshold_calibration",
+    "agent_core.utils.post_normalize"
    ],
    "kanit": {
     "S1_statik": [
      "tests/unit/test_crawl_enricher.py",
      "tests/unit/test_depth_and_forensics.py",
      "tests/unit/test_depth_verification_trace.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
      "tests/unit/test_threshold_calibration_faz_b.py"
     ],
@@ -4657,7 +4766,9 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.adapters_report_factory",
-    "backend.routes.reports"
+    "backend.routes.deterministic",
+    "backend.routes.reports",
+    "backend.routes.tasks"
    ],
    "tetikledikleri": [
     "agent_core.services.evidence_timeline",
@@ -4671,6 +4782,7 @@
      "tests/integration/test_epistemic_and_consent_honesty.py",
      "tests/integration/test_report_capabilities.py",
      "tests/integration/test_unified_whole_scenarios.py",
+     "tests/unit/test_deterministic_intelligence_contract.py",
      "tests/unit/test_epistemic_architecture_p0_p1_p2.py",
      "tests/unit/test_report_factory.py",
      "tests/unit/test_report_operator_isolation.py",
@@ -4845,7 +4957,7 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.adapters_osint",
-    "backend.api",
+    "backend.routes.experimental_routes",
     "backend.services.web_research"
    ],
    "tetikledikleri": [
@@ -4887,6 +4999,7 @@
     "agent_core.capabilities.policy",
     "agent_core.capabilities.registry",
     "agent_core.capabilities.runner",
+    "agent_core.utils.operator_scope",
     "yetenek:voice.report.script",
     "yetenek:voice.stt.local",
     "yetenek:voice.tts.local"
@@ -4894,6 +5007,7 @@
    "kanit": {
     "S1_statik": [
      "tests/integration/test_speech_api_faz_c.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_speech_faz_c.py",
      "tests/unit/test_speech_report_faz_c.py",
      "tests/unit/test_stt_multipart_engine.py"
@@ -4914,7 +5028,7 @@
    },
    "tetikleyenler": [
     "agent_core.services.platform_registry",
-    "backend.api"
+    "backend.routes.experimental_routes"
    ],
    "tetikledikleri": [
     "agent_core.utils.optional_deps"
@@ -4985,7 +5099,7 @@
    },
    "tetikleyenler": [
     "agent_core.aspasia.aspasia_chief",
-    "backend.api"
+    "backend.routes.forensics_and_memory"
    ],
    "tetikledikleri": [
     "agent_core.services.threshold_calibration"
@@ -5010,17 +5124,19 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
     "agent_core.psychology.dark_triad",
     "agent_core.services.psychodynamic_depth"
    ],
    "tetikledikleri": [],
    "kanit": {
     "S1_statik": [
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_gorev2_depth_engine.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_gorev2_depth_engine.py tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py"
+    "dogrula": "pytest -q tests/unit/test_gorev2_depth_engine.py tests/unit/test_deterministic_math_genesis.py tests/unit/test_p0_repairs.py"
    }
   },
   {
@@ -5035,7 +5151,7 @@
    "tetikleyenler": [
     "agent_core.services.quote_guard",
     "agent_core.services.taste_filter",
-    "backend.api"
+    "backend.routes.forensics_and_memory"
    ],
    "tetikledikleri": [],
    "kanit": {
@@ -5085,6 +5201,7 @@
    },
    "tetikleyenler": [
     "agent_core.agents.pattern_interrupt",
+    "agent_core.pipeline.deterministic_core",
     "agent_core.task_executor"
    ],
    "tetikledikleri": [],
@@ -5522,12 +5639,15 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.adapters_voice",
+    "agent_core.capabilities.state",
     "agent_core.services.change_tracker",
     "agent_core.services.hindsight_memory",
+    "agent_core.services.media_forensics",
     "agent_core.services.memory_crystal",
     "agent_core.services.memory_injector",
     "agent_core.services.report_factory",
     "agent_core.services.response_cache",
+    "agent_core.services.speech",
     "agent_core.utils.security",
     "backend.routes.commander"
    ],
@@ -5538,7 +5658,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py"
+    "dogrula": "pytest -q tests/unit/test_uyandir.py tests/unit/test_mcp_server.py tests/e2e/test_smoke.py"
    }
   },
   {
@@ -5564,6 +5684,29 @@
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/unit/test_optional_deps_probe.py tests/unit/test_uyandir.py tests/e2e/test_smoke.py"
+   }
+  },
+  {
+   "id": "agent_core.utils.post_normalize",
+   "tur": "modul",
+   "katman": "servis",
+   "dosya": "agent_core/utils/post_normalize.py",
+   "amac": "Kanonik gönderi metni normalleştirici (`list[str]` ve `list[dict]` uyumlu).",
+   "ek": {
+    "uclar": []
+   },
+   "tetikleyenler": [
+    "agent_core.pipeline.deterministic_core",
+    "agent_core.psychology.dark_triad",
+    "agent_core.services.psychodynamic_depth",
+    "agent_core.services.quote_guard"
+   ],
+   "tetikledikleri": [],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_p0_repairs.py tests/unit/test_wiring_api.py tests/e2e/test_smoke.py"
    }
   },
   {
@@ -5636,10 +5779,12 @@
    ],
    "tetikledikleri": [],
    "kanit": {
-    "S1_statik": [],
+    "S1_statik": [
+     "tests/unit/test_security_genesis_p0.py"
+    ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_retina_faz_a.py tests/e2e/test_capability_reachability_e2e.py"
+    "dogrula": "pytest -q tests/unit/test_security_genesis_p0.py tests/unit/test_wiring_api.py tests/unit/test_retina_faz_a.py"
    }
   },
   {
@@ -6198,72 +6343,24 @@
    "amac": "FastAPI yüzeyi — HTTP, WS ve OpenAI-uyumlu uçların TEK montaj noktası.",
    "ek": {
     "uclar": [
-     "GET /api/agents/status",
-     "GET /api/aspasia/state",
-     "GET /api/browser/shot",
-     "GET /api/browser/state",
-     "GET /api/calibration",
-     "GET /api/dialogue/sessions",
-     "GET /api/experimental/stealth",
      "GET /api/health/detail",
-     "GET /api/jury/status",
-     "GET /api/llm/routing",
-     "GET /api/mcp/status",
-     "GET /api/media/status",
-     "GET /api/memory/{target}",
-     "GET /api/memory/{target}/recall",
-     "GET /api/minor/state",
-     "GET /api/tasks/{task_id}/changes",
-     "GET /api/tasks/{task_id}/graph",
-     "GET /api/tasks/{task_id}/memory",
-     "GET /api/telemetry/taste",
-     "GET /api/vault/status",
-     "POST /api/agents/status/{agent_id}",
-     "POST /api/aspasia/chat",
-     "POST /api/aspasia/command",
-     "POST /api/browser/back",
-     "POST /api/browser/click",
-     "POST /api/browser/close",
-     "POST /api/browser/open",
-     "POST /api/browser/press",
-     "POST /api/browser/save",
-     "POST /api/browser/type",
-     "POST /api/calibration/adjudicate",
-     "POST /api/calibration/observations",
-     "POST /api/executor/intervene",
-     "POST /api/experimental/chat/respond",
-     "POST /api/experimental/crawl/fetch",
-     "POST /api/experimental/holehe/scan",
-     "POST /api/experimental/interpreter/execute",
-     "POST /api/experimental/maigret/scan",
-     "POST /api/experimental/shadow/analyze",
-     "POST /api/experimental/shadow/generate",
-     "POST /api/experimental/socid/extract",
-     "POST /api/initiate",
-     "POST /api/jury/vote",
-     "POST /api/media/analyze",
-     "POST /api/minor/case",
-     "POST /api/minor/clear",
-     "POST /api/override",
      "POST /api/tasks/{task_id}/cancel",
      "POST /api/tasks/{task_id}/halt",
-     "POST /api/vault",
-     "POST /api/vault/lock",
-     "POST /api/vault/status",
-     "POST /api/vault/unlock",
      "WS /ws/{client_id}"
     ]
    },
    "tetikleyenler": [
+    "backend.routes.browser_routes",
+    "backend.routes.experimental_routes",
+    "backend.routes.forensics_and_memory",
+    "backend.routes.minor_gate",
+    "backend.routes.mission_runner",
+    "backend.routes.openai_compat",
     "backend.routes.speech_state",
+    "backend.routes.vault_and_agents",
     "backend.services.web_research",
-    "frontend/src/App.svelte",
     "frontend/src/components/SupportPanel.svelte",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
-    "frontend/src/components/cockpit/AspasiaChatTab.svelte",
-    "frontend/src/components/cockpit/BrowserControlTab.svelte",
-    "frontend/src/components/cockpit/CrossScanTab.svelte",
-    "frontend/src/components/cockpit/MediaVoiceTab.svelte",
     "frontend/src/components/cockpit/ReportsMemoryTab.svelte",
     "frontend/src/components/cockpit/SystemToolsTab.svelte",
     "frontend/src/lib/telemetry.ts",
@@ -6273,44 +6370,17 @@
     "agent_core.aspasia.aspasia_chief",
     "agent_core.aspasia.interface",
     "agent_core.capabilities",
-    "agent_core.capabilities.base",
-    "agent_core.capabilities.policy",
     "agent_core.capabilities.registry",
-    "agent_core.capabilities.runner",
     "agent_core.capabilities.state",
     "agent_core.chat.dialogue_manager",
-    "agent_core.mcp",
-    "agent_core.mcp.protocol",
-    "agent_core.mcp.server",
-    "agent_core.mcp.state_bridge",
-    "agent_core.mcp.tools",
-    "agent_core.psychology.dark_triad",
-    "agent_core.safety",
-    "agent_core.safety.minor_gate",
     "agent_core.scraper.instagram_ghost",
     "agent_core.scraper.vault_gate",
     "agent_core.services.agent_status_tracker",
     "agent_core.services.browser_session",
-    "agent_core.services.change_tracker",
-    "agent_core.services.consent_ledger",
-    "agent_core.services.crawl_enricher",
     "agent_core.services.dependency_health",
-    "agent_core.services.graph_builder",
-    "agent_core.services.holehe_scanner",
-    "agent_core.services.identity_context",
-    "agent_core.services.llm_gateway",
-    "agent_core.services.local_jury",
-    "agent_core.services.maigret_scanner",
-    "agent_core.services.media_forensics",
-    "agent_core.services.memory_crystal",
-    "agent_core.services.platform_registry",
     "agent_core.services.routed_chat",
     "agent_core.services.runtime_status",
-    "agent_core.services.socid_enricher",
-    "agent_core.services.stealth_provider",
     "agent_core.services.task_lifecycle",
-    "agent_core.services.taste_filter",
-    "agent_core.services.threshold_calibration",
     "agent_core.services.token_optimizer",
     "agent_core.services.unified_router",
     "agent_core.shadow.shadow_executor",
@@ -6322,12 +6392,18 @@
     "backend.email_dossier_service",
     "backend.middleware.body_size_limit",
     "backend.routes.brain_hub",
-    "backend.routes.commander",
+    "backend.routes.browser_routes",
     "backend.routes.company",
+    "backend.routes.deterministic",
+    "backend.routes.experimental_routes",
+    "backend.routes.forensics_and_memory",
     "backend.routes.hook_studio",
     "backend.routes.language",
     "backend.routes.lilith",
+    "backend.routes.minor_gate",
+    "backend.routes.mission_runner",
     "backend.routes.mobile_coach",
+    "backend.routes.openai_compat",
     "backend.routes.preflight",
     "backend.routes.public_demo",
     "backend.routes.reports",
@@ -6337,9 +6413,9 @@
     "backend.routes.support",
     "backend.routes.tasks",
     "backend.routes.telemetry",
+    "backend.routes.vault_and_agents",
     "backend.routes.websocket",
     "backend.security.principal",
-    "backend.security.scanner_consent",
     "backend.security.task_access",
     "backend.security.task_ownership",
     "backend.services.alternative_authorization",
@@ -6352,13 +6428,7 @@
     "backend.services.vault_state",
     "backend.services.web_dossier",
     "backend.services.web_research",
-    "backend.services.x_dispatch",
-    "yetenek:analyzer.media.frames",
-    "yetenek:analyzer.media.similarity",
-    "yetenek:extractor.media.transcript",
-    "yetenek:sensor.media.fetch",
-    "yetenek:sensor.x.twscrape",
-    "yetenek:verifier.jury.local"
+    "backend.services.x_dispatch"
    ],
    "kanit": {
     "S1_statik": [
@@ -6408,8 +6478,8 @@
      "tests/unit/test_consolidation_faz1_5.py",
      "tests/unit/test_crawl_enricher.py",
      "tests/unit/test_dependency_health.py",
+     "tests/unit/test_deterministic_intelligence_contract.py",
      "tests/unit/test_dialogue_session_scope.py",
-     "tests/unit/test_dockerfile_contract.py",
      "tests/unit/test_experimental_engine_contract.py",
      "tests/unit/test_forensic_closers_vault_rack_gravity_carrier.py",
      "tests/unit/test_glue_forensics_wiring.py",
@@ -6438,6 +6508,7 @@
      "tests/unit/test_rust_runtime_status.py",
      "tests/unit/test_scanner_consent_phase_one.py",
      "tests/unit/test_search_engine_contract.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_security_hardening.py",
      "tests/unit/test_security_isolation.py",
      "tests/unit/test_shadow_evidence_gate.py",
@@ -6579,6 +6650,46 @@
    }
   },
   {
+   "id": "backend.routes.browser_routes",
+   "tur": "modul",
+   "katman": "api",
+   "dosya": "backend/routes/browser_routes.py",
+   "amac": "Extracted route module: browser_routes (GENESIS G4 monolith split).",
+   "ek": {
+    "uclar": [
+     "GET /api/browser/shot",
+     "GET /api/browser/state",
+     "POST /api/browser/back",
+     "POST /api/browser/click",
+     "POST /api/browser/close",
+     "POST /api/browser/open",
+     "POST /api/browser/press",
+     "POST /api/browser/save",
+     "POST /api/browser/type"
+    ]
+   },
+   "tetikleyenler": [
+    "backend.api",
+    "frontend/src/components/cockpit/BrowserControlTab.svelte"
+   ],
+   "tetikledikleri": [
+    "agent_core.services.browser_session",
+    "backend.api",
+    "backend.routes.minor_gate"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "tests/unit/test_minor_approval_fail_closed.py",
+     "tests/unit/test_minor_gate_api.py",
+     "tests/unit/test_vault_egress_lock.py",
+     "tests/unit/test_vault_manual_lock.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": false,
+    "dogrula": "pytest -q tests/unit/test_minor_gate_api.py tests/unit/test_vault_egress_lock.py tests/unit/test_vault_manual_lock.py"
+   }
+  },
+  {
    "id": "backend.routes.commander",
    "tur": "modul",
    "katman": "api",
@@ -6592,8 +6703,8 @@
     ]
    },
    "tetikleyenler": [
-    "backend.api",
     "backend.routes.hook_studio",
+    "backend.routes.vault_and_agents",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
     "frontend/src/components/cockpit/CrossScanTab.svelte",
     "frontend/src/lib/activeDossierBridge.ts"
@@ -6634,6 +6745,7 @@
    },
    "tetikleyenler": [
     "backend.api",
+    "backend.routes.forensics_and_memory",
     "frontend/src/components/cockpit/CompanyTab.svelte"
    ],
    "tetikledikleri": [
@@ -6652,11 +6764,220 @@
      "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_company_api_faz_d.py",
      "tests/unit/test_live_gate_repairs.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_wiring_guard.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
     "dogrula": "pytest -q tests/integration/test_company_api_faz_d.py tests/unit/test_wiring_guard.py tests/unit/test_live_gate_repairs.py"
+   }
+  },
+  {
+   "id": "backend.routes.deterministic",
+   "tur": "modul",
+   "katman": "api",
+   "dosya": "backend/routes/deterministic.py",
+   "amac": "GENESIS G2.2 — Pineal Deterministic Intelligence API rotası.",
+   "ek": {
+    "uclar": [
+     "POST /api/analyze/deterministic"
+    ]
+   },
+   "tetikleyenler": [
+    "backend.api",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte"
+   ],
+   "tetikledikleri": [
+    "agent_core.pipeline.deterministic_core",
+    "agent_core.services.archive_ingestion",
+    "agent_core.services.report_factory",
+    "backend.security.task_access"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "tests/unit/test_deterministic_intelligence_contract.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": false,
+    "dogrula": "pytest -q tests/unit/test_deterministic_intelligence_contract.py"
+   }
+  },
+  {
+   "id": "backend.routes.experimental_routes",
+   "tur": "modul",
+   "katman": "api",
+   "dosya": "backend/routes/experimental_routes.py",
+   "amac": "Extracted route module: experimental_routes (GENESIS G4 monolith split).",
+   "ek": {
+    "uclar": [
+     "GET /api/aspasia/state",
+     "GET /api/experimental/stealth",
+     "POST /api/aspasia/chat",
+     "POST /api/aspasia/command",
+     "POST /api/executor/intervene",
+     "POST /api/experimental/chat/respond",
+     "POST /api/experimental/crawl/fetch",
+     "POST /api/experimental/holehe/scan",
+     "POST /api/experimental/interpreter/execute",
+     "POST /api/experimental/maigret/scan",
+     "POST /api/experimental/shadow/analyze",
+     "POST /api/experimental/shadow/generate",
+     "POST /api/experimental/socid/extract"
+    ]
+   },
+   "tetikleyenler": [
+    "backend.api",
+    "backend.routes.forensics_and_memory",
+    "frontend/src/components/UnifiedPinealCockpit.svelte",
+    "frontend/src/components/cockpit/AspasiaChatTab.svelte",
+    "frontend/src/components/cockpit/CrossScanTab.svelte",
+    "frontend/src/components/cockpit/SystemToolsTab.svelte"
+   ],
+   "tetikledikleri": [
+    "agent_core.capabilities.state",
+    "agent_core.psychology.dark_triad",
+    "agent_core.services.consent_ledger",
+    "agent_core.services.crawl_enricher",
+    "agent_core.services.holehe_scanner",
+    "agent_core.services.maigret_scanner",
+    "agent_core.services.socid_enricher",
+    "agent_core.services.stealth_provider",
+    "backend.api",
+    "backend.routes.minor_gate",
+    "backend.routes.mission_runner",
+    "backend.security.scanner_consent"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "tests/e2e/test_smoke.py",
+     "tests/integration/test_aspasia_chat_api.py",
+     "tests/integration/test_epistemic_and_consent_honesty.py",
+     "tests/integration/test_faz3_security.py",
+     "tests/integration/test_pipeline_e2e_wiring.py",
+     "tests/test_interpreter_agent.py",
+     "tests/unit/test_alleged_zombies_are_alive.py",
+     "tests/unit/test_aspasia_state_consistency.py",
+     "tests/unit/test_consolidation_faz1_5.py",
+     "tests/unit/test_crawl_enricher.py",
+     "tests/unit/test_dialogue_session_scope.py",
+     "tests/unit/test_experimental_engine_contract.py",
+     "tests/unit/test_holehe_scanner.py",
+     "tests/unit/test_live_gate_repairs.py",
+     "tests/unit/test_maigret_scanner.py",
+     "tests/unit/test_minor_gate_api.py",
+     "tests/unit/test_no_secret_leak.py",
+     "tests/unit/test_scanner_consent_phase_one.py",
+     "tests/unit/test_security_hardening.py",
+     "tests/unit/test_security_isolation.py",
+     "tests/unit/test_stealth_provider.py",
+     "tests/unit/test_vault_egress_lock.py",
+     "tests/unit/test_wiring_guard.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_wiring_guard.py tests/unit/test_crawl_enricher.py tests/unit/test_holehe_scanner.py"
+   }
+  },
+  {
+   "id": "backend.routes.forensics_and_memory",
+   "tur": "modul",
+   "katman": "api",
+   "dosya": "backend/routes/forensics_and_memory.py",
+   "amac": "Extracted route module: forensics_and_memory (GENESIS G4 monolith split).",
+   "ek": {
+    "uclar": [
+     "GET /api/calibration",
+     "GET /api/jury/status",
+     "GET /api/mcp/status",
+     "GET /api/media/status",
+     "GET /api/memory/{target}",
+     "GET /api/memory/{target}/recall",
+     "GET /api/tasks/{task_id}/changes",
+     "GET /api/tasks/{task_id}/graph",
+     "GET /api/tasks/{task_id}/memory",
+     "GET /api/telemetry/taste",
+     "POST /api/calibration/adjudicate",
+     "POST /api/calibration/observations",
+     "POST /api/jury/vote",
+     "POST /api/media/analyze"
+    ]
+   },
+   "tetikleyenler": [
+    "backend.api",
+    "frontend/src/components/SupportPanel.svelte",
+    "frontend/src/components/UnifiedPinealCockpit.svelte",
+    "frontend/src/components/cockpit/MediaVoiceTab.svelte",
+    "frontend/src/components/cockpit/ReportsMemoryTab.svelte",
+    "frontend/src/components/cockpit/SystemToolsTab.svelte",
+    "frontend/src/lib/telemetry.ts",
+    "frontend/src/store.ts"
+   ],
+   "tetikledikleri": [
+    "agent_core.capabilities",
+    "agent_core.capabilities.base",
+    "agent_core.capabilities.policy",
+    "agent_core.capabilities.registry",
+    "agent_core.capabilities.runner",
+    "agent_core.mcp",
+    "agent_core.mcp.protocol",
+    "agent_core.mcp.server",
+    "agent_core.mcp.state_bridge",
+    "agent_core.mcp.tools",
+    "agent_core.services.change_tracker",
+    "agent_core.services.graph_builder",
+    "agent_core.services.local_jury",
+    "agent_core.services.media_forensics",
+    "agent_core.services.memory_crystal",
+    "agent_core.services.taste_filter",
+    "agent_core.services.threshold_calibration",
+    "backend.api",
+    "backend.routes.company",
+    "backend.routes.experimental_routes",
+    "backend.routes.minor_gate",
+    "backend.routes.vault_and_agents",
+    "backend.security.task_access",
+    "yetenek:analyzer.media.frames",
+    "yetenek:analyzer.media.similarity",
+    "yetenek:extractor.media.transcript",
+    "yetenek:sensor.media.fetch",
+    "yetenek:verifier.jury.local"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "tests/audit/test_auditor_round2_findings.py",
+     "tests/audit/test_production_audit_findings.py",
+     "tests/e2e/test_capability_reachability_e2e.py",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/e2e/test_smoke.py",
+     "tests/integration/test_badhost_auth_bypass.py",
+     "tests/integration/test_calibration_api_faz_b.py",
+     "tests/integration/test_company_api_faz_d.py",
+     "tests/integration/test_faz3_security.py",
+     "tests/integration/test_jury_api_faz_d.py",
+     "tests/integration/test_language_api_faz_d.py",
+     "tests/integration/test_language_transport_contract.py",
+     "tests/integration/test_mcp_api_status_faz_d.py",
+     "tests/integration/test_media_api_faz_d.py",
+     "tests/integration/test_report_capabilities.py",
+     "tests/integration/test_speech_api_faz_c.py",
+     "tests/integration/test_support_cockpit.py",
+     "tests/integration/test_task_retention.py",
+     "tests/integration/test_taste_filter_api_faz_c.py",
+     "tests/unit/test_dockerfile_contract.py",
+     "tests/unit/test_live_gate_repairs.py",
+     "tests/unit/test_public_showcase.py",
+     "tests/unit/test_room_ownership_idor.py",
+     "tests/unit/test_rust_runtime_status.py",
+     "tests/unit/test_security_genesis_p0.py",
+     "tests/unit/test_security_hardening.py",
+     "tests/unit/test_stage2_routes.py",
+     "tests/unit/test_task_ownership.py",
+     "tests/unit/test_wiring_api.py",
+     "tests/unit/test_wiring_guard.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_wiring_guard.py tests/unit/test_graph_faz_b.py"
    }
   },
   {
@@ -6686,6 +7007,7 @@
    "kanit": {
     "S1_statik": [
      "tests/unit/test_brain_hub_gates.py",
+     "tests/unit/test_deterministic_math_genesis.py",
      "tests/unit/test_epistemic_layer.py",
      "tests/unit/test_hook_studio.py",
      "tests/unit/test_wiring_guard.py"
@@ -6769,6 +7091,105 @@
    }
   },
   {
+   "id": "backend.routes.minor_gate",
+   "tur": "modul",
+   "katman": "api",
+   "dosya": "backend/routes/minor_gate.py",
+   "amac": "Extracted route module: minor_gate (GENESIS G4 monolith split).",
+   "ek": {
+    "uclar": [
+     "GET /api/dialogue/sessions",
+     "GET /api/minor/state",
+     "POST /api/minor/case",
+     "POST /api/minor/clear"
+    ]
+   },
+   "tetikleyenler": [
+    "backend.api",
+    "backend.routes.browser_routes",
+    "backend.routes.experimental_routes",
+    "backend.routes.forensics_and_memory",
+    "backend.routes.mission_runner",
+    "frontend/src/components/cockpit/AspasiaChatTab.svelte",
+    "frontend/src/components/cockpit/SystemToolsTab.svelte"
+   ],
+   "tetikledikleri": [
+    "agent_core.safety",
+    "agent_core.safety.minor_gate",
+    "backend.api"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "tests/integration/test_pipeline_e2e_wiring.py",
+     "tests/unit/test_dialogue_session_scope.py",
+     "tests/unit/test_live_gate_repairs.py",
+     "tests/unit/test_minor_approval_fail_closed.py",
+     "tests/unit/test_minor_gate_api.py",
+     "tests/unit/test_security_genesis_p0.py",
+     "tests/unit/test_task_ownership.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_minor_gate_api.py tests/unit/test_task_ownership.py tests/unit/test_wiring_api.py"
+   }
+  },
+  {
+   "id": "backend.routes.mission_runner",
+   "tur": "modul",
+   "katman": "api",
+   "dosya": "backend/routes/mission_runner.py",
+   "amac": "Extracted route module: mission_runner (GENESIS G4 monolith split).",
+   "ek": {
+    "uclar": [
+     "POST /api/initiate"
+    ]
+   },
+   "tetikleyenler": [
+    "backend.api",
+    "backend.routes.experimental_routes",
+    "backend.routes.openai_compat",
+    "frontend/src/components/UnifiedPinealCockpit.svelte"
+   ],
+   "tetikledikleri": [
+    "agent_core.capabilities",
+    "agent_core.capabilities.policy",
+    "agent_core.capabilities.registry",
+    "agent_core.capabilities.state",
+    "agent_core.services.change_tracker",
+    "agent_core.services.consent_ledger",
+    "agent_core.services.identity_context",
+    "agent_core.services.memory_crystal",
+    "agent_core.services.platform_registry",
+    "backend.api",
+    "backend.routes.minor_gate",
+    "backend.routes.vault_and_agents",
+    "yetenek:sensor.x.twscrape"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "tests/audit/test_production_audit_findings.py",
+     "tests/audit/test_round3_residue_findings.py",
+     "tests/e2e/test_capability_reachability_e2e.py",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/e2e/test_smoke.py",
+     "tests/integration/test_faz3_security.py",
+     "tests/integration/test_ws_ordering.py",
+     "tests/unit/test_body_size_limit.py",
+     "tests/unit/test_consent_ledger_fail_closed.py",
+     "tests/unit/test_live_gate_repairs.py",
+     "tests/unit/test_minor_gate_api.py",
+     "tests/unit/test_phase_zero_context_contract.py",
+     "tests/unit/test_task_ownership.py",
+     "tests/unit/test_vault_egress_lock.py",
+     "tests/unit/test_wiring_api.py",
+     "tests/unit/test_wiring_guard.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_wiring_api.py tests/unit/test_wiring_guard.py tests/unit/test_holehe_scanner.py"
+   }
+  },
+  {
    "id": "backend.routes.mobile_coach",
    "tur": "modul",
    "katman": "api",
@@ -6789,11 +7210,36 @@
    "kanit": {
     "S1_statik": [
      "tests/unit/test_consent_and_architecture_contract.py",
-     "tests/unit/test_mobile_coach_bridge.py"
+     "tests/unit/test_mobile_coach_bridge.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_mobile_coach_bridge.py tests/unit/test_consent_and_architecture_contract.py"
+    "dogrula": "pytest -q tests/unit/test_mobile_coach_bridge.py tests/unit/test_security_genesis_p0.py"
+   }
+  },
+  {
+   "id": "backend.routes.openai_compat",
+   "tur": "modul",
+   "katman": "api",
+   "dosya": "backend/routes/openai_compat.py",
+   "amac": "Extracted route module: openai_compat (GENESIS G4 monolith split).",
+   "ek": {
+    "uclar": []
+   },
+   "tetikleyenler": [
+    "backend.api"
+   ],
+   "tetikledikleri": [
+    "agent_core.services.llm_gateway",
+    "backend.api",
+    "backend.routes.mission_runner"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/e2e/test_openai_compatibility.py"
    }
   },
   {
@@ -6873,12 +7319,14 @@
      "GET /api/report/file/{filename}",
      "GET /api/report/list",
      "GET /api/report/status",
+     "GET /api/report/verify/{manifest_name}",
      "POST /api/report/build"
     ]
    },
    "tetikleyenler": [
     "backend.api",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/components/cockpit/HistoryReportModal.svelte",
     "frontend/src/components/cockpit/ReportsMemoryTab.svelte"
    ],
@@ -6899,9 +7347,11 @@
     "S1_statik": [
      "tests/e2e/test_capability_reachability_e2e.py",
      "tests/integration/test_report_capabilities.py",
+     "tests/unit/test_deterministic_intelligence_contract.py",
      "tests/unit/test_live_gate_repairs.py",
      "tests/unit/test_public_showcase.py",
      "tests/unit/test_report_operator_isolation.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_stage2_routes.py"
     ],
     "S2_calisma_zamani": true,
@@ -6930,7 +7380,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_stt_multipart_engine.py tests/integration/test_speech_api_faz_c.py tests/e2e/test_capability_reachability_e2e.py"
+    "dogrula": "pytest -q tests/unit/test_stt_multipart_engine.py tests/integration/test_speech_api_faz_c.py tests/unit/test_security_genesis_p0.py"
    }
   },
   {
@@ -7017,6 +7467,7 @@
      "tests/integration/test_task_retention.py",
      "tests/unit/test_public_showcase.py",
      "tests/unit/test_room_ownership_idor.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_stage2_routes.py",
      "tests/unit/test_support_resolution_honesty.py",
      "tests/unit/test_task_ownership.py"
@@ -7049,7 +7500,9 @@
    "tetikledikleri": [
     "agent_core.services.change_tracker",
     "agent_core.services.hindsight_memory",
+    "agent_core.services.media_forensics",
     "agent_core.services.memory_crystal",
+    "agent_core.services.report_factory",
     "agent_core.services.response_cache",
     "agent_core.utils.security",
     "backend.security.task_access",
@@ -7064,6 +7517,7 @@
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
      "tests/unit/test_public_showcase.py",
      "tests/unit/test_room_ownership_idor.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_stage2_routes.py",
      "tests/unit/test_task_ownership.py"
     ],
@@ -7085,7 +7539,6 @@
    },
    "tetikleyenler": [
     "backend.api",
-    "frontend/src/App.svelte",
     "frontend/src/components/cockpit/SystemToolsTab.svelte",
     "frontend/src/lib/telemetry.ts"
    ],
@@ -7122,6 +7575,64 @@
    }
   },
   {
+   "id": "backend.routes.vault_and_agents",
+   "tur": "modul",
+   "katman": "api",
+   "dosya": "backend/routes/vault_and_agents.py",
+   "amac": "Extracted route module: vault_and_agents (GENESIS G4 monolith split).",
+   "ek": {
+    "uclar": [
+     "GET /api/agents/status",
+     "GET /api/llm/routing",
+     "GET /api/vault/status",
+     "POST /api/agents/status/{agent_id}",
+     "POST /api/override",
+     "POST /api/vault",
+     "POST /api/vault/lock",
+     "POST /api/vault/status",
+     "POST /api/vault/unlock"
+    ]
+   },
+   "tetikleyenler": [
+    "backend.api",
+    "backend.routes.forensics_and_memory",
+    "backend.routes.mission_runner",
+    "frontend/src/App.svelte",
+    "frontend/src/components/UnifiedPinealCockpit.svelte"
+   ],
+   "tetikledikleri": [
+    "agent_core.capabilities.state",
+    "backend.api",
+    "backend.routes.commander"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "tests/audit/test_auditor_round2_findings.py",
+     "tests/audit/test_production_audit_findings.py",
+     "tests/audit/test_round3_residue_findings.py",
+     "tests/e2e/test_capability_reachability_e2e.py",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/integration/test_aspasia_chat_api.py",
+     "tests/integration/test_epistemic_and_consent_honesty.py",
+     "tests/integration/test_pipeline_e2e_wiring.py",
+     "tests/integration/test_unified_whole_scenarios.py",
+     "tests/integration/test_vault_unlock_and_routing.py",
+     "tests/unit/test_alleged_zombies_are_alive.py",
+     "tests/unit/test_browser_security_headers.py",
+     "tests/unit/test_live_gate_repairs.py",
+     "tests/unit/test_no_secret_leak.py",
+     "tests/unit/test_public_showcase.py",
+     "tests/unit/test_room_ownership_idor.py",
+     "tests/unit/test_security_genesis_p0.py",
+     "tests/unit/test_vault_egress_lock.py",
+     "tests/unit/test_vault_manual_lock.py"
+    ],
+    "S2_calisma_zamani": true,
+    "S3_uctan_uca": true,
+    "dogrula": "pytest -q tests/unit/test_no_secret_leak.py tests/unit/test_public_showcase.py tests/unit/test_wiring_api.py"
+   }
+  },
+  {
    "id": "backend.routes.websocket",
    "tur": "modul",
    "katman": "api",
@@ -7154,6 +7665,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.services.canonical_memory",
     "agent_core.utils.operator_scope",
     "backend.api",
     "backend.routes.brain_hub",
@@ -7163,13 +7675,15 @@
    "kanit": {
     "S1_statik": [
      "tests/unit/test_brain_hub_gates.py",
+     "tests/unit/test_deterministic_intelligence_contract.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
      "tests/unit/test_report_operator_isolation.py",
-     "tests/unit/test_room_ownership_idor.py"
+     "tests/unit/test_room_ownership_idor.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_brain_hub_gates.py tests/unit/test_room_ownership_idor.py tests/unit/test_p0_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_brain_hub_gates.py tests/unit/test_room_ownership_idor.py tests/unit/test_uyandir.py"
    }
   },
   {
@@ -7182,7 +7696,7 @@
     "uclar": []
    },
    "tetikleyenler": [
-    "backend.api"
+    "backend.routes.experimental_routes"
    ],
    "tetikledikleri": [
     "agent_core.services.consent_ledger"
@@ -7207,6 +7721,8 @@
    },
    "tetikleyenler": [
     "backend.api",
+    "backend.routes.deterministic",
+    "backend.routes.forensics_and_memory",
     "backend.routes.reports",
     "backend.routes.support",
     "backend.routes.tasks"
@@ -7233,6 +7749,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.services.canonical_memory",
     "agent_core.task_executor",
     "backend.api",
     "backend.routes.brain_hub",
@@ -7241,17 +7758,21 @@
     "backend.routes.tasks",
     "backend.security.task_access"
    ],
-   "tetikledikleri": [],
+   "tetikledikleri": [
+    "agent_core.safety",
+    "agent_core.safety.minor_gate"
+   ],
    "kanit": {
     "S1_statik": [
      "tests/integration/test_unified_whole_scenarios.py",
      "tests/unit/test_m2_deletion_and_operator_isolation.py",
      "tests/unit/test_report_operator_isolation.py",
+     "tests/unit/test_security_genesis_p0.py",
      "tests/unit/test_task_ownership.py"
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_task_ownership.py tests/unit/test_report_operator_isolation.py tests/unit/test_wiring_api.py"
+    "dogrula": "pytest -q tests/unit/test_task_ownership.py tests/unit/test_security_genesis_p0.py tests/unit/test_wiring_api.py"
    }
   },
   {
@@ -7311,6 +7832,7 @@
     "uclar": []
    },
    "tetikleyenler": [
+    "agent_core.services.browser_session",
     "backend.api",
     "backend.services.scrape_dispatch"
    ],
@@ -7401,7 +7923,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": false,
-    "dogrula": "pytest -q tests/unit/test_browser_infrastructure_gate.py tests/integration/test_live_fixes_2026_09.py tests/unit/test_live_gate_repairs.py"
+    "dogrula": "pytest -q tests/unit/test_browser_infrastructure_gate.py tests/integration/test_live_fixes_2026_09.py"
    }
   },
   {
@@ -7423,7 +7945,7 @@
     ],
     "S2_calisma_zamani": true,
     "S3_uctan_uca": true,
-    "dogrula": "pytest -q tests/unit/test_terminal_reject_visibility.py tests/unit/test_live_gate_repairs.py tests/e2e/test_cross_stack_runtime.py"
+    "dogrula": "pytest -q tests/unit/test_terminal_reject_visibility.py tests/e2e/test_cross_stack_runtime.py tests/audit/test_boss2_ghost_task_lock.py"
    }
   },
   {
@@ -7537,8 +8059,7 @@
     "frontend/src/main.ts"
    ],
    "tetikledikleri": [
-    "backend.api",
-    "backend.routes.telemetry",
+    "backend.routes.vault_and_agents",
     "frontend/src/components/Icon.svelte",
     "frontend/src/components/SupportPanel.svelte",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
@@ -7568,6 +8089,7 @@
    "amac": "",
    "ek": {
     "dolayli_kanit": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts",
      "frontend/src/__tests__/modern-cockpit.test.ts",
      "frontend/src/__tests__/neural-telemetry-board.test.ts",
      "frontend/src/__tests__/phase-zero-regression.test.ts",
@@ -7588,8 +8110,13 @@
     "frontend/src/components/cockpit/CompanyTab.svelte",
     "frontend/src/components/cockpit/CrossScanTab.svelte",
     "frontend/src/components/cockpit/DemoAndTermsModal.svelte",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/components/cockpit/HistoryReportModal.svelte",
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
     "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+    "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+    "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
     "frontend/src/components/cockpit/JuryConsensusPanel.svelte",
     "frontend/src/components/cockpit/LilithStudioTab.svelte",
     "frontend/src/components/cockpit/MediaVoiceTab.svelte",
@@ -7603,7 +8130,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts neural-telemetry-board.test.ts"
+    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts modern-cockpit.test.ts"
    }
   },
   {
@@ -7618,6 +8145,7 @@
    ],
    "tetikledikleri": [
     "backend.api",
+    "backend.routes.forensics_and_memory",
     "backend.routes.support",
     "backend.routes.tasks",
     "frontend/src/store.ts"
@@ -7641,7 +8169,7 @@
    "ek": {},
    "tetikleyenler": [
     "frontend/src/components/UnifiedPinealCockpit.svelte",
-    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte"
    ],
    "tetikledikleri": [],
    "kanit": {
@@ -7667,12 +8195,16 @@
     "backend.api",
     "backend.routes.brain_hub",
     "backend.routes.commander",
+    "backend.routes.experimental_routes",
+    "backend.routes.forensics_and_memory",
     "backend.routes.lilith",
+    "backend.routes.mission_runner",
     "backend.routes.preflight",
     "backend.routes.public_demo",
     "backend.routes.reports",
     "backend.routes.support",
     "backend.routes.tasks",
+    "backend.routes.vault_and_agents",
     "frontend/src/components/Icon.svelte",
     "frontend/src/components/TaskEvidence.svelte",
     "frontend/src/components/cockpit/AspasiaChatTab.svelte",
@@ -7733,7 +8265,8 @@
     "frontend/src/components/UnifiedPinealCockpit.svelte"
    ],
    "tetikledikleri": [
-    "backend.api",
+    "backend.routes.experimental_routes",
+    "backend.routes.minor_gate",
     "backend.routes.mobile_coach",
     "frontend/src/components/Icon.svelte",
     "frontend/src/store.ts"
@@ -7766,7 +8299,7 @@
     "frontend/src/components/UnifiedPinealCockpit.svelte"
    ],
    "tetikledikleri": [
-    "backend.api",
+    "backend.routes.browser_routes",
     "frontend/src/components/Icon.svelte",
     "frontend/src/store.ts"
    ],
@@ -7879,9 +8412,9 @@
     "frontend/src/components/UnifiedPinealCockpit.svelte"
    ],
    "tetikledikleri": [
-    "backend.api",
     "backend.routes.brain_hub",
     "backend.routes.commander",
+    "backend.routes.experimental_routes",
     "frontend/src/components/Icon.svelte",
     "frontend/src/lib/activeDossierBridge.ts",
     "frontend/src/lib/channelStatus.ts",
@@ -7927,6 +8460,31 @@
    }
   },
   {
+   "id": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "amac": "",
+   "ek": {},
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeTargetLauncher.svelte"
+   ],
+   "tetikledikleri": [
+    "backend.routes.deterministic",
+    "backend.routes.reports",
+    "frontend/src/components/Icon.svelte",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts"
+    ],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts"
+   }
+  },
+  {
    "id": "frontend/src/components/cockpit/HistoryReportModal.svelte",
    "tur": "ui",
    "katman": "ui",
@@ -7960,11 +8518,45 @@
    }
   },
   {
+   "id": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "amac": "Danışman Seçimi & Hızlı Sohbet",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/unit/test_frontend_agent_model_contract.py",
+     "tests/unit/test_status_source_honesty.py",
+     "tests/unit/test_wiring_guard.py"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/components/Icon.svelte",
+    "frontend/src/lib/channelStatus.ts",
+    "frontend/src/lib/taskRunStatus.ts",
+    "frontend/src/lib/theme.ts",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
    "id": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
    "tur": "ui",
    "katman": "ui",
    "dosya": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
-   "amac": "1. BAŞLANGIÇ REHBERİ (İlk defa kullanan biri için 3 adımlı rehber)",
+   "amac": "4. AÇILIR KAPANIR CANLI VERİ AKIŞI",
    "ek": {
     "dolayli_kanit": [
      "frontend/src/__tests__/modern-cockpit.test.ts",
@@ -7981,9 +8573,112 @@
    ],
    "tetikledikleri": [
     "frontend/src/components/Icon.svelte",
-    "frontend/src/components/TaskEvidence.svelte",
-    "frontend/src/lib/channelStatus.ts",
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+    "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+    "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+    "frontend/src/lib/decisionBrief.ts",
     "frontend/src/lib/taskRunStatus.ts",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "amac": "BÖLÜM 1: NE BİLİYORUZ?",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/unit/test_frontend_agent_model_contract.py",
+     "tests/unit/test_status_source_honesty.py",
+     "tests/unit/test_wiring_guard.py"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/components/Icon.svelte",
+    "frontend/src/components/TaskEvidence.svelte",
+    "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+    "frontend/src/lib/channelStatus.ts",
+    "frontend/src/lib/decisionBrief.ts",
+    "frontend/src/lib/epistemic.ts",
+    "frontend/src/lib/theme.ts",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+   "amac": "",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/unit/test_frontend_agent_model_contract.py",
+     "tests/unit/test_status_source_honesty.py",
+     "tests/unit/test_wiring_guard.py"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/components/Icon.svelte",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "amac": "2. ANA HEDEF ANALİZ KARTI",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/unit/test_frontend_agent_model_contract.py",
+     "tests/unit/test_status_source_honesty.py",
+     "tests/unit/test_wiring_guard.py"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/components/Icon.svelte",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/lib/theme.ts",
     "frontend/src/store.ts"
    ],
@@ -8024,6 +8719,28 @@
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
     "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+   "amac": "",
+   "ek": {},
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/lib/epistemic.ts"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts"
+    ],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts"
    }
   },
   {
@@ -8080,7 +8797,7 @@
     "frontend/src/components/UnifiedPinealCockpit.svelte"
    ],
    "tetikledikleri": [
-    "backend.api",
+    "backend.routes.forensics_and_memory",
     "frontend/src/components/Icon.svelte",
     "frontend/src/lib/activeDossierBridge.ts",
     "frontend/src/lib/channelStatus.ts",
@@ -8115,6 +8832,7 @@
    ],
    "tetikledikleri": [
     "backend.api",
+    "backend.routes.forensics_and_memory",
     "backend.routes.public_demo",
     "backend.routes.reports",
     "backend.routes.support",
@@ -8182,7 +8900,10 @@
    "tetikledikleri": [
     "backend.api",
     "backend.routes.brain_hub",
+    "backend.routes.experimental_routes",
+    "backend.routes.forensics_and_memory",
     "backend.routes.language",
+    "backend.routes.minor_gate",
     "backend.routes.telemetry",
     "frontend/src/components/Icon.svelte",
     "frontend/src/components/cockpit/JuryConsensusPanel.svelte",
@@ -8217,37 +8938,6 @@
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
     "dogrula": "cd frontend && npx vitest run neural-telemetry-board.test.ts"
-   }
-  },
-  {
-   "id": "frontend/src/i18n.ts",
-   "tur": "ui",
-   "katman": "ui",
-   "dosya": "frontend/src/i18n.ts",
-   "amac": "Header & Brand",
-   "ek": {
-    "dolayli_kanit": [
-     "frontend/src/__tests__/modern-cockpit.test.ts",
-     "frontend/src/__tests__/phase-zero-regression.test.ts",
-     "frontend/src/__tests__/support-resolution.test.ts",
-     "frontend/src/__tests__/task-evidence.test.ts",
-     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
-     "tests/e2e/test_cross_stack_runtime.py",
-     "tests/integration/test_support_cockpit.py",
-     "tests/unit/test_frontend_agent_model_contract.py",
-     "tests/unit/test_status_source_honesty.py",
-     "tests/unit/test_wiring_guard.py"
-    ]
-   },
-   "tetikleyenler": [
-    "frontend/src/store.ts"
-   ],
-   "tetikledikleri": [],
-   "kanit": {
-    "S1_statik": [],
-    "S2_calisma_zamani": null,
-    "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
    }
   },
   {
@@ -8304,7 +8994,8 @@
    "tetikleyenler": [
     "frontend/src/components/cockpit/CompanyTab.svelte",
     "frontend/src/components/cockpit/CrossScanTab.svelte",
-    "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
     "frontend/src/components/cockpit/MediaVoiceTab.svelte",
     "frontend/src/components/cockpit/SystemToolsTab.svelte",
     "frontend/src/components/visualizers/NeuralTelemetryBoard.svelte"
@@ -8347,6 +9038,59 @@
    }
   },
   {
+   "id": "frontend/src/lib/decisionBrief.ts",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/lib/decisionBrief.ts",
+   "amac": "",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/modern-cockpit.test.ts",
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
+     "tests/e2e/test_cross_stack_runtime.py",
+     "tests/unit/test_frontend_agent_model_contract.py",
+     "tests/unit/test_status_source_honesty.py",
+     "tests/unit/test_wiring_guard.py"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/lib/epistemic.ts"
+   ],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/lib/epistemic.ts",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/lib/epistemic.ts",
+   "amac": "============================================================",
+   "ek": {},
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+    "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+    "frontend/src/lib/decisionBrief.ts"
+   ],
+   "tetikledikleri": [],
+   "kanit": {
+    "S1_statik": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts"
+    ],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts"
+   }
+  },
+  {
    "id": "frontend/src/lib/evidence.ts",
    "tur": "ui",
    "katman": "ui",
@@ -8385,6 +9129,7 @@
    },
    "tetikleyenler": [
     "frontend/src/components/UnifiedPinealCockpit.svelte",
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
     "frontend/src/components/cockpit/HomeDashboardTab.svelte"
    ],
    "tetikledikleri": [],
@@ -8432,12 +9177,14 @@
    ],
    "tetikledikleri": [
     "backend.api",
+    "backend.routes.forensics_and_memory",
     "backend.routes.telemetry",
     "frontend/src/store.ts"
    ],
    "kanit": {
     "S1_statik": [
-     "frontend/src/__tests__/phase-zero-regression.test.ts"
+     "frontend/src/__tests__/phase-zero-regression.test.ts",
+     "tests/unit/test_status_source_honesty.py"
     ],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
@@ -8456,7 +9203,9 @@
     "frontend/src/components/cockpit/CockpitHeader.svelte",
     "frontend/src/components/cockpit/CockpitSidebar.svelte",
     "frontend/src/components/cockpit/HistoryReportModal.svelte",
-    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+    "frontend/src/components/cockpit/HomeTargetLauncher.svelte"
    ],
    "tetikledikleri": [],
    "kanit": {
@@ -8529,8 +9278,13 @@
     "frontend/src/components/cockpit/CockpitHeader.svelte",
     "frontend/src/components/cockpit/CompanyTab.svelte",
     "frontend/src/components/cockpit/CrossScanTab.svelte",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/components/cockpit/HistoryReportModal.svelte",
+    "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
     "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+    "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+    "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+    "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
     "frontend/src/components/cockpit/JuryConsensusPanel.svelte",
     "frontend/src/components/cockpit/LilithStudioTab.svelte",
     "frontend/src/components/cockpit/MediaVoiceTab.svelte",
@@ -8541,12 +9295,13 @@
    ],
    "tetikledikleri": [
     "backend.api",
+    "backend.routes.forensics_and_memory",
     "backend.routes.support",
-    "backend.routes.tasks",
-    "frontend/src/i18n.ts"
+    "backend.routes.tasks"
    ],
    "kanit": {
     "S1_statik": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts",
      "frontend/src/__tests__/modern-cockpit.test.ts",
      "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/support-resolution.test.ts",
@@ -9127,7 +9882,8 @@
      "tests/unit/test_mcp_state_bridge.py",
      "tests/unit/test_minor_approval_fail_closed.py",
      "tests/unit/test_minor_gate_api.py",
-     "tests/unit/test_minor_gate_faz0.py"
+     "tests/unit/test_minor_gate_faz0.py",
+     "tests/unit/test_security_genesis_p0.py"
     ],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
@@ -9240,7 +9996,7 @@
    "tetikleyenler": [
     "agent_core.capabilities.runner",
     "agent_core.services.report_factory",
-    "backend.api",
+    "backend.routes.forensics_and_memory",
     "kapi:ENABLE_MEDIA_FORENSICS",
     "kapi:minor",
     "kapi:vault"
@@ -9278,7 +10034,7 @@
    "tetikleyenler": [
     "agent_core.capabilities.runner",
     "agent_core.services.report_factory",
-    "backend.api",
+    "backend.routes.forensics_and_memory",
     "kapi:ENABLE_MEDIA_FORENSICS",
     "kapi:minor",
     "kapi:vault"
@@ -9354,7 +10110,7 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.runner",
-    "backend.api",
+    "backend.routes.forensics_and_memory",
     "kapi:ENABLE_MEDIA_FORENSICS",
     "kapi:minor",
     "kapi:vault"
@@ -10012,7 +10768,7 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.runner",
-    "backend.api",
+    "backend.routes.forensics_and_memory",
     "kapi:ENABLE_MEDIA_FORENSICS",
     "kapi:minor",
     "kapi:rate",
@@ -10131,7 +10887,7 @@
     "agent_core.services.platform_registry",
     "agent_core.services.profile_deep_scan",
     "agent_core.services.profile_router",
-    "backend.api",
+    "backend.routes.mission_runner",
     "backend.routes.telemetry",
     "backend.services.web_dossier",
     "kapi:ENABLE_X_SENSOR",
@@ -10175,7 +10931,7 @@
    },
    "tetikleyenler": [
     "agent_core.capabilities.runner",
-    "backend.api",
+    "backend.routes.forensics_and_memory",
     "kapi:ENABLE_LOCAL_JURY",
     "kapi:minor",
     "kapi:vault"
@@ -11324,6 +12080,12 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "agent_core.capabilities.state",
+   "hedef": "agent_core.utils.operator_scope",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
    "kaynak": "agent_core.capabilities.timeline_bridge",
    "hedef": "agent_core.capabilities.base",
    "tur": "cagirir",
@@ -11411,6 +12173,12 @@
    "kaynak": "agent_core.engines.gravity_engine",
    "hedef": "agent_core.domain.pillar_wave2_models",
    "tur": "sozlesme",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.engines.gravity_engine",
+   "hedef": "agent_core.engines.void_engine",
+   "tur": "cagirir",
    "baglanti_kanitli": true
   },
   {
@@ -11936,8 +12704,74 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.domain.evidence_models",
+   "tur": "sozlesme",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.engines.pillar_orchestrator",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.lifecycle.pipeline",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.change_tracker",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.follower_audit",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.graph_builder",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.psychodynamic_depth",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.theme_cluster",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.services.timing_forensics",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.pipeline.deterministic_core",
+   "hedef": "agent_core.utils.post_normalize",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
    "kaynak": "agent_core.psychology.dark_triad",
    "hedef": "agent_core.services.theme_cluster",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.psychology.dark_triad",
+   "hedef": "agent_core.utils.post_normalize",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -11972,8 +12806,26 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "agent_core.services.browser_session",
+   "hedef": "backend.services.browser_capability",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
    "kaynak": "agent_core.services.canonical_memory",
    "hedef": "agent_core.utils.security",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.services.canonical_memory",
+   "hedef": "backend.security.principal",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.services.canonical_memory",
+   "hedef": "backend.security.task_ownership",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -12350,6 +13202,12 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "agent_core.services.media_forensics",
+   "hedef": "agent_core.utils.operator_scope",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
    "kaynak": "agent_core.services.memory_crystal",
    "hedef": "agent_core.utils.operator_scope",
    "tur": "cagirir",
@@ -12602,6 +13460,12 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "agent_core.services.psychodynamic_depth",
+   "hedef": "agent_core.utils.post_normalize",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
    "kaynak": "agent_core.services.quota_governor",
    "hedef": "agent_core.services.final_routing_policy",
    "tur": "cagirir",
@@ -12616,6 +13480,12 @@
   {
    "kaynak": "agent_core.services.quote_guard",
    "hedef": "agent_core.services.threshold_calibration",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.services.quote_guard",
+   "hedef": "agent_core.utils.post_normalize",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -12802,6 +13672,12 @@
   {
    "kaynak": "agent_core.services.speech",
    "hedef": "agent_core.capabilities.runner",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "agent_core.services.speech",
+   "hedef": "agent_core.utils.operator_scope",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -13605,25 +14481,7 @@
   },
   {
    "kaynak": "backend.api",
-   "hedef": "agent_core.capabilities.base",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.capabilities.policy",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
    "hedef": "agent_core.capabilities.registry",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.capabilities.runner",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -13659,54 +14517,6 @@
   },
   {
    "kaynak": "backend.api",
-   "hedef": "agent_core.mcp",
-   "tur": "cagirir",
-   "baglanti_kanitli": false
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.mcp.protocol",
-   "tur": "cagirir",
-   "baglanti_kanitli": false
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.mcp.server",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.mcp.state_bridge",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.mcp.tools",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.psychology.dark_triad",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.safety",
-   "tur": "cagirir",
-   "baglanti_kanitli": false
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.safety.minor_gate",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
    "hedef": "agent_core.schemas.telemetry",
    "tur": "sozlesme",
    "baglanti_kanitli": false
@@ -13737,79 +14547,7 @@
   },
   {
    "kaynak": "backend.api",
-   "hedef": "agent_core.services.change_tracker",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.consent_ledger",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.crawl_enricher",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
    "hedef": "agent_core.services.dependency_health",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.graph_builder",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.holehe_scanner",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.identity_context",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.llm_gateway",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.local_jury",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.maigret_scanner",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.media_forensics",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.memory_crystal",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.platform_registry",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -13827,31 +14565,7 @@
   },
   {
    "kaynak": "backend.api",
-   "hedef": "agent_core.services.socid_enricher",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.stealth_provider",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
    "hedef": "agent_core.services.task_lifecycle",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.taste_filter",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "agent_core.services.threshold_calibration",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -13923,13 +14637,31 @@
   },
   {
    "kaynak": "backend.api",
-   "hedef": "backend.routes.commander",
+   "hedef": "backend.routes.browser_routes",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.api",
    "hedef": "backend.routes.company",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.api",
+   "hedef": "backend.routes.deterministic",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.api",
+   "hedef": "backend.routes.experimental_routes",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.api",
+   "hedef": "backend.routes.forensics_and_memory",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -13953,7 +14685,25 @@
   },
   {
    "kaynak": "backend.api",
+   "hedef": "backend.routes.minor_gate",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.api",
+   "hedef": "backend.routes.mission_runner",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.api",
    "hedef": "backend.routes.mobile_coach",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.api",
+   "hedef": "backend.routes.openai_compat",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -14013,6 +14763,12 @@
   },
   {
    "kaynak": "backend.api",
+   "hedef": "backend.routes.vault_and_agents",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.api",
    "hedef": "backend.routes.websocket",
    "tur": "cagirir",
    "baglanti_kanitli": true
@@ -14020,12 +14776,6 @@
   {
    "kaynak": "backend.api",
    "hedef": "backend.security.principal",
-   "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "backend.security.scanner_consent",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -14105,42 +14855,6 @@
    "kaynak": "backend.api",
    "hedef": "backend.services.x_dispatch",
    "tur": "cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "yetenek:analyzer.media.frames",
-   "tur": "id_ile_cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "yetenek:analyzer.media.similarity",
-   "tur": "id_ile_cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "yetenek:extractor.media.transcript",
-   "tur": "id_ile_cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "yetenek:sensor.media.fetch",
-   "tur": "id_ile_cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "yetenek:sensor.x.twscrape",
-   "tur": "id_ile_cagirir",
-   "baglanti_kanitli": true
-  },
-  {
-   "kaynak": "backend.api",
-   "hedef": "yetenek:verifier.jury.local",
-   "tur": "id_ile_cagirir",
    "baglanti_kanitli": true
   },
   {
@@ -14232,6 +14946,24 @@
    "hedef": "yetenek:sensor.identity.phone_probe",
    "tur": "id_ile_cagirir",
    "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "backend.routes.browser_routes",
+   "hedef": "agent_core.services.browser_session",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.browser_routes",
+   "hedef": "backend.api",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.browser_routes",
+   "hedef": "backend.routes.minor_gate",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
   },
   {
    "kaynak": "backend.routes.commander",
@@ -14326,6 +15058,270 @@
   {
    "kaynak": "backend.routes.company",
    "hedef": "yetenek:sensor.company.seo",
+   "tur": "id_ile_cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.deterministic",
+   "hedef": "agent_core.pipeline.deterministic_core",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.deterministic",
+   "hedef": "agent_core.services.archive_ingestion",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.deterministic",
+   "hedef": "agent_core.services.report_factory",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.deterministic",
+   "hedef": "backend.security.task_access",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "agent_core.capabilities.state",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "agent_core.psychology.dark_triad",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "agent_core.services.consent_ledger",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "agent_core.services.crawl_enricher",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "agent_core.services.holehe_scanner",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "agent_core.services.maigret_scanner",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "agent_core.services.socid_enricher",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "agent_core.services.stealth_provider",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "backend.api",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "backend.routes.minor_gate",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "backend.routes.mission_runner",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.experimental_routes",
+   "hedef": "backend.security.scanner_consent",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.capabilities",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.capabilities.base",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.capabilities.policy",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.capabilities.registry",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.capabilities.runner",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.mcp",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.mcp.protocol",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.mcp.server",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.mcp.state_bridge",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.mcp.tools",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.services.change_tracker",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.services.graph_builder",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.services.local_jury",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.services.media_forensics",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.services.memory_crystal",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.services.taste_filter",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "agent_core.services.threshold_calibration",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "backend.api",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "backend.routes.company",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "backend.routes.experimental_routes",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "backend.routes.minor_gate",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "backend.routes.vault_and_agents",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "backend.security.task_access",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "yetenek:analyzer.media.frames",
+   "tur": "id_ile_cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "yetenek:analyzer.media.similarity",
+   "tur": "id_ile_cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "yetenek:extractor.media.transcript",
+   "tur": "id_ile_cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "yetenek:sensor.media.fetch",
+   "tur": "id_ile_cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.forensics_and_memory",
+   "hedef": "yetenek:verifier.jury.local",
    "tur": "id_ile_cagirir",
    "baglanti_kanitli": true
   },
@@ -14438,8 +15434,128 @@
    "baglanti_kanitli": true
   },
   {
+   "kaynak": "backend.routes.minor_gate",
+   "hedef": "agent_core.safety",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "backend.routes.minor_gate",
+   "hedef": "agent_core.safety.minor_gate",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.minor_gate",
+   "hedef": "backend.api",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "agent_core.capabilities",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "agent_core.capabilities.policy",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "agent_core.capabilities.registry",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "agent_core.capabilities.state",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "agent_core.domain.pipeline_status",
+   "tur": "sozlesme",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "agent_core.services.change_tracker",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "agent_core.services.consent_ledger",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "agent_core.services.identity_context",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "agent_core.services.memory_crystal",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "agent_core.services.platform_registry",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "backend.api",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "backend.routes.minor_gate",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "backend.routes.vault_and_agents",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.mission_runner",
+   "hedef": "yetenek:sensor.x.twscrape",
+   "tur": "id_ile_cagirir",
+   "baglanti_kanitli": true
+  },
+  {
    "kaynak": "backend.routes.mobile_coach",
    "hedef": "agent_core.aspasia.mobile_coach",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.openai_compat",
+   "hedef": "agent_core.services.llm_gateway",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.openai_compat",
+   "hedef": "backend.api",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.openai_compat",
+   "hedef": "backend.routes.mission_runner",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -14613,7 +15729,19 @@
   },
   {
    "kaynak": "backend.routes.tasks",
+   "hedef": "agent_core.services.media_forensics",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.tasks",
    "hedef": "agent_core.services.memory_crystal",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.tasks",
+   "hedef": "agent_core.services.report_factory",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -14666,6 +15794,24 @@
    "baglanti_kanitli": false
   },
   {
+   "kaynak": "backend.routes.vault_and_agents",
+   "hedef": "agent_core.capabilities.state",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.vault_and_agents",
+   "hedef": "backend.api",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.routes.vault_and_agents",
+   "hedef": "backend.routes.commander",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
    "kaynak": "backend.routes.websocket",
    "hedef": "agent_core.utils.security",
    "tur": "cagirir",
@@ -14686,6 +15832,18 @@
   {
    "kaynak": "backend.security.task_access",
    "hedef": "backend.security.task_ownership",
+   "tur": "cagirir",
+   "baglanti_kanitli": true
+  },
+  {
+   "kaynak": "backend.security.task_ownership",
+   "hedef": "agent_core.safety",
+   "tur": "cagirir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "backend.security.task_ownership",
+   "hedef": "agent_core.safety.minor_gate",
    "tur": "cagirir",
    "baglanti_kanitli": true
   },
@@ -14841,13 +15999,7 @@
   },
   {
    "kaynak": "frontend/src/App.svelte",
-   "hedef": "backend.api",
-   "tur": "http",
-   "baglanti_kanitli": false
-  },
-  {
-   "kaynak": "frontend/src/App.svelte",
-   "hedef": "backend.routes.telemetry",
+   "hedef": "backend.routes.vault_and_agents",
    "tur": "http",
    "baglanti_kanitli": false
   },
@@ -14895,6 +16047,12 @@
   },
   {
    "kaynak": "frontend/src/components/SupportPanel.svelte",
+   "hedef": "backend.routes.forensics_and_memory",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/SupportPanel.svelte",
    "hedef": "backend.routes.support",
    "tur": "http",
    "baglanti_kanitli": false
@@ -14931,7 +16089,25 @@
   },
   {
    "kaynak": "frontend/src/components/UnifiedPinealCockpit.svelte",
+   "hedef": "backend.routes.experimental_routes",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/UnifiedPinealCockpit.svelte",
+   "hedef": "backend.routes.forensics_and_memory",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/UnifiedPinealCockpit.svelte",
    "hedef": "backend.routes.lilith",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/UnifiedPinealCockpit.svelte",
+   "hedef": "backend.routes.mission_runner",
    "tur": "http",
    "baglanti_kanitli": false
   },
@@ -14962,6 +16138,12 @@
   {
    "kaynak": "frontend/src/components/UnifiedPinealCockpit.svelte",
    "hedef": "backend.routes.tasks",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/UnifiedPinealCockpit.svelte",
+   "hedef": "backend.routes.vault_and_agents",
    "tur": "http",
    "baglanti_kanitli": false
   },
@@ -15105,7 +16287,13 @@
   },
   {
    "kaynak": "frontend/src/components/cockpit/AspasiaChatTab.svelte",
-   "hedef": "backend.api",
+   "hedef": "backend.routes.experimental_routes",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/AspasiaChatTab.svelte",
+   "hedef": "backend.routes.minor_gate",
    "tur": "http",
    "baglanti_kanitli": false
   },
@@ -15129,7 +16317,7 @@
   },
   {
    "kaynak": "frontend/src/components/cockpit/BrowserControlTab.svelte",
-   "hedef": "backend.api",
+   "hedef": "backend.routes.browser_routes",
    "tur": "http",
    "baglanti_kanitli": false
   },
@@ -15219,12 +16407,6 @@
   },
   {
    "kaynak": "frontend/src/components/cockpit/CrossScanTab.svelte",
-   "hedef": "backend.api",
-   "tur": "http",
-   "baglanti_kanitli": false
-  },
-  {
-   "kaynak": "frontend/src/components/cockpit/CrossScanTab.svelte",
    "hedef": "backend.routes.brain_hub",
    "tur": "http",
    "baglanti_kanitli": false
@@ -15232,6 +16414,12 @@
   {
    "kaynak": "frontend/src/components/cockpit/CrossScanTab.svelte",
    "hedef": "backend.routes.commander",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/CrossScanTab.svelte",
+   "hedef": "backend.routes.experimental_routes",
    "tur": "http",
    "baglanti_kanitli": false
   },
@@ -15266,6 +16454,30 @@
    "baglanti_kanitli": false
   },
   {
+   "kaynak": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "hedef": "backend.routes.deterministic",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "hedef": "backend.routes.reports",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
    "kaynak": "frontend/src/components/cockpit/HistoryReportModal.svelte",
    "hedef": "backend.routes.reports",
    "tur": "http",
@@ -15290,6 +16502,36 @@
    "baglanti_kanitli": false
   },
   {
+   "kaynak": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "hedef": "frontend/src/lib/channelStatus.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "hedef": "frontend/src/lib/taskRunStatus.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "hedef": "frontend/src/lib/theme.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
    "hedef": "frontend/src/components/Icon.svelte",
    "tur": "icerir",
@@ -15297,13 +16539,31 @@
   },
   {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
-   "hedef": "frontend/src/components/TaskEvidence.svelte",
+   "hedef": "frontend/src/components/cockpit/HomeAdvisorAndAgents.svelte",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
   {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
-   "hedef": "frontend/src/lib/channelStatus.ts",
+   "hedef": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+   "hedef": "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+   "hedef": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+   "hedef": "frontend/src/lib/decisionBrief.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
@@ -15315,12 +16575,90 @@
   },
   {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/components/TaskEvidence.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/lib/channelStatus.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/lib/decisionBrief.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/lib/epistemic.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
    "hedef": "frontend/src/lib/theme.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
   {
-   "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+   "kaynak": "frontend/src/components/cockpit/HomeDecisionBrief.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeGuideBanner.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "hedef": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
+   "hedef": "frontend/src/lib/theme.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeTargetLauncher.svelte",
    "hedef": "frontend/src/store.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
@@ -15340,6 +16678,12 @@
   {
    "kaynak": "frontend/src/components/cockpit/JuryConsensusPanel.svelte",
    "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+   "hedef": "frontend/src/lib/epistemic.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
@@ -15369,7 +16713,7 @@
   },
   {
    "kaynak": "frontend/src/components/cockpit/MediaVoiceTab.svelte",
-   "hedef": "backend.api",
+   "hedef": "backend.routes.forensics_and_memory",
    "tur": "http",
    "baglanti_kanitli": false
   },
@@ -15400,6 +16744,12 @@
   {
    "kaynak": "frontend/src/components/cockpit/ReportsMemoryTab.svelte",
    "hedef": "backend.api",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/ReportsMemoryTab.svelte",
+   "hedef": "backend.routes.forensics_and_memory",
    "tur": "http",
    "baglanti_kanitli": false
   },
@@ -15459,7 +16809,25 @@
   },
   {
    "kaynak": "frontend/src/components/cockpit/SystemToolsTab.svelte",
+   "hedef": "backend.routes.experimental_routes",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/SystemToolsTab.svelte",
+   "hedef": "backend.routes.forensics_and_memory",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/SystemToolsTab.svelte",
    "hedef": "backend.routes.language",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/SystemToolsTab.svelte",
+   "hedef": "backend.routes.minor_gate",
    "tur": "http",
    "baglanti_kanitli": false
   },
@@ -15518,6 +16886,12 @@
    "baglanti_kanitli": false
   },
   {
+   "kaynak": "frontend/src/lib/decisionBrief.ts",
+   "hedef": "frontend/src/lib/epistemic.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
    "kaynak": "frontend/src/lib/tauriBridge.ts",
    "hedef": "frontend/src/lib/version.ts",
    "tur": "icerir",
@@ -15526,6 +16900,12 @@
   {
    "kaynak": "frontend/src/lib/telemetry.ts",
    "hedef": "backend.api",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/lib/telemetry.ts",
+   "hedef": "backend.routes.forensics_and_memory",
    "tur": "http",
    "baglanti_kanitli": false
   },
@@ -15567,6 +16947,12 @@
   },
   {
    "kaynak": "frontend/src/store.ts",
+   "hedef": "backend.routes.forensics_and_memory",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/store.ts",
    "hedef": "backend.routes.support",
    "tur": "http",
    "baglanti_kanitli": false
@@ -15575,12 +16961,6 @@
    "kaynak": "frontend/src/store.ts",
    "hedef": "backend.routes.tasks",
    "tur": "http",
-   "baglanti_kanitli": false
-  },
-  {
-   "kaynak": "frontend/src/store.ts",
-   "hedef": "frontend/src/i18n.ts",
-   "tur": "icerir",
    "baglanti_kanitli": false
   },
   {
@@ -16392,31 +17772,37 @@
   {
    "yontem": "GET",
    "yol": "/api/agents/status",
-   "modul": "backend.api",
+   "modul": "backend.routes.vault_and_agents",
    "isleyici": "api_agents_status"
   },
   {
    "yontem": "POST",
    "yol": "/api/agents/status/{agent_id}",
-   "modul": "backend.api",
+   "modul": "backend.routes.vault_and_agents",
    "isleyici": "api_update_agent_status"
   },
   {
    "yontem": "POST",
+   "yol": "/api/analyze/deterministic",
+   "modul": "backend.routes.deterministic",
+   "isleyici": "analyze_deterministic"
+  },
+  {
+   "yontem": "POST",
    "yol": "/api/aspasia/chat",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "aspasia_chat"
   },
   {
    "yontem": "POST",
    "yol": "/api/aspasia/command",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "aspasia_command"
   },
   {
    "yontem": "GET",
    "yol": "/api/aspasia/state",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "aspasia_state"
   },
   {
@@ -16434,73 +17820,73 @@
   {
    "yontem": "POST",
    "yol": "/api/browser/back",
-   "modul": "backend.api",
+   "modul": "backend.routes.browser_routes",
    "isleyici": "api_browser_back"
   },
   {
    "yontem": "POST",
    "yol": "/api/browser/click",
-   "modul": "backend.api",
+   "modul": "backend.routes.browser_routes",
    "isleyici": "api_browser_click"
   },
   {
    "yontem": "POST",
    "yol": "/api/browser/close",
-   "modul": "backend.api",
+   "modul": "backend.routes.browser_routes",
    "isleyici": "api_browser_close"
   },
   {
    "yontem": "POST",
    "yol": "/api/browser/open",
-   "modul": "backend.api",
+   "modul": "backend.routes.browser_routes",
    "isleyici": "api_browser_open"
   },
   {
    "yontem": "POST",
    "yol": "/api/browser/press",
-   "modul": "backend.api",
+   "modul": "backend.routes.browser_routes",
    "isleyici": "api_browser_press"
   },
   {
    "yontem": "POST",
    "yol": "/api/browser/save",
-   "modul": "backend.api",
+   "modul": "backend.routes.browser_routes",
    "isleyici": "api_browser_save"
   },
   {
    "yontem": "GET",
    "yol": "/api/browser/shot",
-   "modul": "backend.api",
+   "modul": "backend.routes.browser_routes",
    "isleyici": "api_browser_shot"
   },
   {
    "yontem": "GET",
    "yol": "/api/browser/state",
-   "modul": "backend.api",
+   "modul": "backend.routes.browser_routes",
    "isleyici": "api_browser_state"
   },
   {
    "yontem": "POST",
    "yol": "/api/browser/type",
-   "modul": "backend.api",
+   "modul": "backend.routes.browser_routes",
    "isleyici": "api_browser_type"
   },
   {
    "yontem": "GET",
    "yol": "/api/calibration",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_calibration"
   },
   {
    "yontem": "POST",
    "yol": "/api/calibration/adjudicate",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_calibration_adjudicate"
   },
   {
    "yontem": "POST",
    "yol": "/api/calibration/observations",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_calibration_record"
   },
   {
@@ -16536,67 +17922,67 @@
   {
    "yontem": "GET",
    "yol": "/api/dialogue/sessions",
-   "modul": "backend.api",
+   "modul": "backend.routes.minor_gate",
    "isleyici": "api_dialogue_sessions"
   },
   {
    "yontem": "POST",
    "yol": "/api/executor/intervene",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "executor_intervene"
   },
   {
    "yontem": "POST",
    "yol": "/api/experimental/chat/respond",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "chat_respond"
   },
   {
    "yontem": "POST",
    "yol": "/api/experimental/crawl/fetch",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "crawl_fetch"
   },
   {
    "yontem": "POST",
    "yol": "/api/experimental/holehe/scan",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "holehe_scan"
   },
   {
    "yontem": "POST",
    "yol": "/api/experimental/interpreter/execute",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "interpreter_execute"
   },
   {
    "yontem": "POST",
    "yol": "/api/experimental/maigret/scan",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "maigret_scan"
   },
   {
    "yontem": "POST",
    "yol": "/api/experimental/shadow/analyze",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "shadow_analyze"
   },
   {
    "yontem": "POST",
    "yol": "/api/experimental/shadow/generate",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "shadow_generate"
   },
   {
    "yontem": "POST",
    "yol": "/api/experimental/socid/extract",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "socid_extract"
   },
   {
    "yontem": "GET",
    "yol": "/api/experimental/stealth",
-   "modul": "backend.api",
+   "modul": "backend.routes.experimental_routes",
    "isleyici": "stealth_resolve"
   },
   {
@@ -16620,19 +18006,19 @@
   {
    "yontem": "POST",
    "yol": "/api/initiate",
-   "modul": "backend.api",
+   "modul": "backend.routes.mission_runner",
    "isleyici": "api_initiate"
   },
   {
    "yontem": "GET",
    "yol": "/api/jury/status",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_jury_status"
   },
   {
    "yontem": "POST",
    "yol": "/api/jury/vote",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_jury_vote"
   },
   {
@@ -16662,55 +18048,55 @@
   {
    "yontem": "GET",
    "yol": "/api/llm/routing",
-   "modul": "backend.api",
+   "modul": "backend.routes.vault_and_agents",
    "isleyici": "api_llm_routing"
   },
   {
    "yontem": "GET",
    "yol": "/api/mcp/status",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_mcp_status"
   },
   {
    "yontem": "POST",
    "yol": "/api/media/analyze",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_media_analyze"
   },
   {
    "yontem": "GET",
    "yol": "/api/media/status",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_media_status"
   },
   {
    "yontem": "GET",
    "yol": "/api/memory/{target}",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_memory_crystal"
   },
   {
    "yontem": "GET",
    "yol": "/api/memory/{target}/recall",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_memory_recall"
   },
   {
    "yontem": "POST",
    "yol": "/api/minor/case",
-   "modul": "backend.api",
+   "modul": "backend.routes.minor_gate",
    "isleyici": "api_minor_case_register"
   },
   {
    "yontem": "POST",
    "yol": "/api/minor/clear",
-   "modul": "backend.api",
+   "modul": "backend.routes.minor_gate",
    "isleyici": "api_minor_case_clear"
   },
   {
    "yontem": "GET",
    "yol": "/api/minor/state",
-   "modul": "backend.api",
+   "modul": "backend.routes.minor_gate",
    "isleyici": "api_minor_case_state"
   },
   {
@@ -16722,7 +18108,7 @@
   {
    "yontem": "POST",
    "yol": "/api/override",
-   "modul": "backend.api",
+   "modul": "backend.routes.vault_and_agents",
    "isleyici": "api_override"
   },
   {
@@ -16768,6 +18154,12 @@
    "isleyici": "api_report_status"
   },
   {
+   "yontem": "GET",
+   "yol": "/api/report/verify/{manifest_name}",
+   "modul": "backend.routes.reports",
+   "isleyici": "api_report_verify"
+  },
+  {
    "yontem": "POST",
    "yol": "/api/scraper/authorize-alternative",
    "modul": "backend.routes.preflight",
@@ -16806,13 +18198,13 @@
   {
    "yontem": "GET",
    "yol": "/api/tasks/{task_id}/changes",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_task_changes"
   },
   {
    "yontem": "GET",
    "yol": "/api/tasks/{task_id}/graph",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_task_graph"
   },
   {
@@ -16824,7 +18216,7 @@
   {
    "yontem": "GET",
    "yol": "/api/tasks/{task_id}/memory",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_task_memory"
   },
   {
@@ -16854,37 +18246,37 @@
   {
    "yontem": "GET",
    "yol": "/api/telemetry/taste",
-   "modul": "backend.api",
+   "modul": "backend.routes.forensics_and_memory",
    "isleyici": "api_telemetry_taste"
   },
   {
    "yontem": "POST",
    "yol": "/api/vault",
-   "modul": "backend.api",
+   "modul": "backend.routes.vault_and_agents",
    "isleyici": "api_vault"
   },
   {
    "yontem": "POST",
    "yol": "/api/vault/lock",
-   "modul": "backend.api",
+   "modul": "backend.routes.vault_and_agents",
    "isleyici": "api_vault_lock"
   },
   {
    "yontem": "GET",
    "yol": "/api/vault/status",
-   "modul": "backend.api",
+   "modul": "backend.routes.vault_and_agents",
    "isleyici": "api_vault_status"
   },
   {
    "yontem": "POST",
    "yol": "/api/vault/status",
-   "modul": "backend.api",
+   "modul": "backend.routes.vault_and_agents",
    "isleyici": "api_vault_status_toggle"
   },
   {
    "yontem": "POST",
    "yol": "/api/vault/unlock",
-   "modul": "backend.api",
+   "modul": "backend.routes.vault_and_agents",
    "isleyici": "api_vault_unlock"
   },
   {
@@ -16990,7 +18382,7 @@
      "agent_core.services.memory_injector"
     ],
     [
-     "backend.api",
+     "backend.routes.forensics_and_memory",
      "agent_core.services.memory_crystal"
     ]
    ]
@@ -16999,7 +18391,7 @@
    "baslik": "Yetenek omurgası: koşucu → defter + politika kapısı → adaptör",
    "kenarlar": [
     [
-     "backend.api",
+     "backend.routes.forensics_and_memory",
      "agent_core.capabilities.runner"
     ],
     [
@@ -17028,11 +18420,11 @@
      "agent_core.scraper.vault_gate"
     ],
     [
-     "backend.api",
+     "backend.routes.minor_gate",
      "agent_core.safety.minor_gate"
     ],
     [
-     "backend.api",
+     "backend.routes.mission_runner",
      "agent_core.services.consent_ledger"
     ]
    ]

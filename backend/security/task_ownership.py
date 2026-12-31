@@ -33,15 +33,20 @@ import logging
 import os
 import sqlite3
 import threading
-from typing import Optional
+import json
+from collections.abc import Iterator, MutableMapping
+from pathlib import Path
+from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "MinorCaseStore",
     "TaskForbiddenError",
     "adopt",
     "db_path",
     "forget_owner",
+    "minor_cases_db_path",
     "owner_of",
     "record_owner",
     "task_access",
@@ -225,3 +230,185 @@ def task_access(task_id: str, principal: Optional[str]) -> Optional[str]:
         )
         return FORBIDDEN
     return None
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# [GENESIS G0.2] KALICI ÇOCUK KİLİDİ DEPOSU (SQLite + RAM fail-closed yedek)
+# ─────────────────────────────────────────────────────────────────────────────
+_minor_lock = threading.RLock()
+_minor_ram_fallback: dict[str, dict[str, Any]] = {}
+
+
+def minor_cases_db_path() -> str:
+    """Çocuk beyanları veritabanı yolu (süreç yeniden başlasa da kilit düşmez)."""
+    explicit = os.getenv("PINEAL_MINOR_CASES_DB", "").strip()
+    if explicit:
+        return os.path.abspath(explicit)
+    ledger = os.getenv("PINEAL_MINOR_LEDGER_PATH", "").strip()
+    if ledger:
+        return os.path.abspath(str(Path(ledger).with_suffix(".db")))
+    memory_root = os.getenv("PINEAL_MEMORY_PATH", "./memory/")
+    return os.path.abspath(os.path.join(memory_root, "minor_cases.db"))
+
+
+def _connect_minor() -> Optional[sqlite3.Connection]:
+    path = minor_cases_db_path()
+    try:
+        directory = os.path.dirname(path)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        conn = sqlite3.connect(path, timeout=5.0)
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS minor_cases ("
+            " client_id TEXT PRIMARY KEY,"
+            " payload TEXT NOT NULL,"
+            " updated_at REAL NOT NULL DEFAULT (strftime('%s','now')))"
+        )
+        conn.commit()
+        return conn
+    except (OSError, sqlite3.Error) as exc:
+        logger.error("MINOR_CASES_DB_UNAVAILABLE (RAM fail-closed aktif): %s", str(exc)[:160])
+        return None
+
+
+def _serialize_minor_value(value: Any) -> str:
+    from agent_core.safety import MinorCaseContext
+
+    if isinstance(value, MinorCaseContext):
+        return json.dumps(
+            {
+                "subject_is_minor": bool(value.subject_is_minor),
+                "case_type": value.case_type,
+                "family_notified": bool(value.family_notified),
+                "reason": value.reason,
+                "verified": bool(value.verified),
+                "council_approvals": list(value.council_approvals),
+                "case_id": value.case_id,
+            },
+            ensure_ascii=False,
+        )
+    if isinstance(value, dict):
+        return json.dumps(value, ensure_ascii=False)
+    return json.dumps({"__corrupt__": True}, ensure_ascii=False)
+
+
+def _deserialize_minor_payload(payload: str) -> Any:
+    from agent_core.safety import coerce_minor_case
+
+    try:
+        raw = json.loads(payload)
+    except Exception:
+        return ["__corrupt_sqlite_payload__"]
+    if isinstance(raw, dict) and raw.get("__corrupt__") is True:
+        return ["__corrupt_entry__"]
+    case = coerce_minor_case(raw)
+    return case if case is not None else ["__corrupt_none__"]
+
+
+class MinorCaseStore(MutableMapping[str, Any]):
+    """``app.state.minor_cases`` için sözlük-uyumlu, SQLite-kalıcı fail-closed depo."""
+
+    def _ram(self) -> dict[str, Any]:
+        return _minor_ram_fallback.setdefault(minor_cases_db_path(), {})
+
+    def __getitem__(self, key: str) -> Any:
+        with _minor_lock:
+            ram = self._ram()
+            conn = _connect_minor()
+            if conn is None:
+                if key in ram:
+                    return ram[key]
+                raise KeyError(key)
+            try:
+                row = conn.execute(
+                    "SELECT payload FROM minor_cases WHERE client_id = ?", (key,)
+                ).fetchone()
+            except sqlite3.Error:
+                if key in ram:
+                    return ram[key]
+                raise KeyError(key)
+            finally:
+                conn.close()
+            if row is not None:
+                return _deserialize_minor_payload(row[0])
+            if key in ram:
+                return ram[key]
+            raise KeyError(key)
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        serialized = _serialize_minor_value(value)
+        with _minor_lock:
+            self._ram()[key] = value
+            conn = _connect_minor()
+            if conn is None:
+                return
+            try:
+                conn.execute(
+                    "INSERT INTO minor_cases (client_id, payload, updated_at)"
+                    " VALUES (?, ?, strftime('%s','now'))"
+                    " ON CONFLICT(client_id) DO UPDATE SET"
+                    " payload = excluded.payload, updated_at = excluded.updated_at",
+                    (key, serialized),
+                )
+                conn.commit()
+            except sqlite3.Error as exc:
+                logger.error("MINOR_CASES_WRITE_FAILED (RAM fail-closed korundu): %s", str(exc)[:160])
+            finally:
+                conn.close()
+
+    def __delitem__(self, key: str) -> None:
+        with _minor_lock:
+            ram_had = key in self._ram()
+            self._ram().pop(key, None)
+            conn = _connect_minor()
+            if conn is None:
+                if not ram_had:
+                    raise KeyError(key)
+                return
+            try:
+                cur = conn.execute("DELETE FROM minor_cases WHERE client_id = ?", (key,))
+                conn.commit()
+                db_had = bool(cur.rowcount)
+            except sqlite3.Error as exc:
+                logger.error("MINOR_CASES_DELETE_FAILED: %s", str(exc)[:160])
+                db_had = False
+            finally:
+                conn.close()
+            if not (ram_had or db_had):
+                raise KeyError(key)
+
+    def __iter__(self) -> Iterator[str]:
+        with _minor_lock:
+            keys = set(self._ram().keys())
+            conn = _connect_minor()
+            if conn is not None:
+                try:
+                    rows = conn.execute("SELECT client_id FROM minor_cases").fetchall()
+                    keys.update(r[0] for r in rows)
+                except sqlite3.Error:
+                    pass
+                finally:
+                    conn.close()
+            return iter(sorted(keys))
+
+    def __len__(self) -> int:
+        return sum(1 for _ in self.__iter__())
+
+    def clear(self) -> None:
+        with _minor_lock:
+            self._ram().clear()
+            conn = _connect_minor()
+            if conn is not None:
+                try:
+                    conn.execute("DELETE FROM minor_cases")
+                    conn.commit()
+                except sqlite3.Error:
+                    pass
+                finally:
+                    conn.close()
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, dict):
+            return {k: self[k] for k in self} == other
+        return super().__eq__(other)
+

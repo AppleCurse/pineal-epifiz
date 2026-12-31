@@ -12,7 +12,10 @@ import logging
 import os
 from typing import Any, Dict, List, Mapping, Optional
 
-import cv2
+try:
+    import cv2
+except ImportError:  # deterministic-only runtime without OpenCV
+    cv2 = None  # type: ignore[assignment]
 import asyncio
 from agent_core.capabilities.egress import open_client, httpx
 import numpy as np

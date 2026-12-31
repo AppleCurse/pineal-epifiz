@@ -274,6 +274,10 @@ def register_brain_hub_routes(
                 return blocked
             if (locked := require_vault_open(payload.client_id)) is not None:
                 return locked
+            try:
+                gw = gateway_provider(payload.client_id)
+            except TypeError:
+                gw = gateway_provider()
             res = await execute_lilith_strategy(
                 LilithStrategyPayload(
                     client_id=payload.client_id,
@@ -282,7 +286,7 @@ def register_brain_hub_routes(
                     intent=payload.intent,
                     target_username=payload.target,
                 ),
-                gateway=gateway_provider(),
+                gateway=gw,
                 executor=executor,
             )
             return {"route": "lilith", "result": res}

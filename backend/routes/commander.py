@@ -183,6 +183,17 @@ def register_commander_routes(
     @app.post("/api/commander/inject")
     async def inject_commander_evidence(payload: CommanderInjectPayload, request: Request):
         """Operatörün bulduğu ikiz hesap veya ek kanıtı doğrudan sisteme mühürler."""
+        if require_minor_clearance is not None:
+            blocked = require_minor_clearance(payload.client_id, subject=payload.evidence_value)
+            if blocked is not None:
+                return blocked
+        if not rate_limit(f"commander_inject:{rate_identity(request)}", "api"):
+            return JSONResponse(
+                {"error": {"code": "RATE_LIMITED", "message": "Çok fazla kanıt enjeksiyonu."}},
+                status_code=429,
+            )
+        # Oda mührünü dosya yazımından ÖNCE doğrula (başka operatörün odasına yazma 403).
+        executor = get_executor(payload.client_id) if get_executor is not None else None
         ev_type = payload.evidence_type.strip()
         val = payload.evidence_value.strip()
         target_agent = payload.target_agent or "all"
@@ -214,21 +225,23 @@ def register_commander_routes(
             )
 
         applied = False
-        if get_executor is not None:
+        if executor is not None:
             try:
-                executor = get_executor(payload.client_id)
                 mem_dir = getattr(getattr(executor, "memory", None), "storage_path", None)
                 if mem_dir:
+                    from agent_core.utils.operator_scope import active_operator_namespace
+
+                    op_ns = active_operator_namespace()
+                    fname = f"learnings_{op_ns}.json" if op_ns else "learnings.json"
                     injector = getattr(executor, "injector", None)
                     if injector is not None and hasattr(injector, "resolve_path"):
                         dest = injector.resolve_path(str(mem_dir))
                     else:
-                        from agent_core.utils.operator_scope import active_operator_namespace
-
-                        op_ns = active_operator_namespace()
-                        fname = f"learnings_{op_ns}.json" if op_ns else "learnings.json"
                         dest = os.path.join(str(mem_dir), fname)
-                    await asyncio.to_thread(_store_evidence, dict(entry), key, dest)
+                    if os.path.abspath(dest) != os.path.abspath(
+                        os.path.join(".pineal_memory", fname)
+                    ):
+                        await asyncio.to_thread(_store_evidence, dict(entry), key, dest)
                     applied = True
                 bucket = getattr(executor, "injected_evidence", None)
                 if bucket is None:

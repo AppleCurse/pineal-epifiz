@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
+from fastapi import Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -112,7 +113,10 @@ def register_report_routes(
     broadcast_log: Callable[[str, str, str], None],
     flag_env: Callable[[str], bool],
     require_vault_open: Callable[[str], Any] | None = None,
+    require_minor_clearance: Callable[..., Any] | None = None,
+    rate_identity: Callable[[ Any], str] | None = None,
 ) -> None:
+
     def _record_package_owner(room: dict, manifest_path: str, artifacts: list[dict[str, Any]]) -> None:
         if manifest_path:
             mname = Path(manifest_path).name
@@ -122,7 +126,6 @@ def register_report_routes(
             apath = str(art.get("path") or "")
             if apath and art.get("available", True):
                 record_new_task(room, f"report_file:{Path(apath).name}", None)
-    """``/api/report/*`` rotalarını kaydeder."""
 
     @app.get("/api/report/status")
     async def api_report_status():
@@ -140,17 +143,22 @@ def register_report_routes(
         }
 
     @app.post("/api/report/build")
-    async def api_report_build(req: ReportBuildPayload):
+    async def api_report_build(req: ReportBuildPayload, request: Request):
         from agent_core.capabilities.base import CapabilityContext
         from agent_core.capabilities.policy import PolicyState
         from agent_core.capabilities.registry import bootstrap
         from agent_core.capabilities.runner import CapabilityRunner
 
+        if require_minor_clearance is not None:
+            blocked = require_minor_clearance(req.client_id, subject=req.subject or req.title)
+            if blocked is not None:
+                return blocked
         if require_vault_open is not None:
             locked = require_vault_open(req.client_id)
             if locked is not None:
                 return locked
-        if not rate_limit(f"report:{req.client_id}", "report"):
+        ident = rate_identity(request) if rate_identity is not None else req.client_id
+        if not rate_limit(f"report:{ident}", "report"):
             return JSONResponse(
                 {"error": {"code": "RATE_LIMITED", "message": "Çok fazla rapor isteği"}},
                 status_code=429,
@@ -321,3 +329,29 @@ def register_report_routes(
             )
         media_type = _MEDIA_TYPES.get(target.suffix.lower(), "application/octet-stream")
         return FileResponse(path=str(target), filename=target.name, media_type=media_type)
+
+    @app.get("/api/report/verify/{manifest_name}")
+    async def api_report_verify(manifest_name: str, client_id: str = "default"):
+        if not _SAFE_FILENAME_RE.fullmatch(manifest_name or "") or not manifest_name.endswith(".manifest.json"):
+            return JSONResponse(
+                {"error": {"code": "INVALID_FILENAME", "message": "Geçersiz manifest dosya adı"}},
+                status_code=400,
+            )
+        room = get_room(client_id)
+        if not guard_task(room, f"report:{manifest_name}", None):
+            raise TaskForbiddenError(manifest_name)
+        base_dir = report_factory.report_dir()
+        try:
+            target = Path(safe_child_path(str(base_dir), manifest_name))
+        except ValueError:
+            return JSONResponse(
+                {"error": {"code": "INVALID_FILENAME", "message": "Geçersiz manifest yolu"}},
+                status_code=400,
+            )
+        if not target.is_file():
+            return JSONResponse(
+                {"error": {"code": "NOT_FOUND", "message": f"Manifest bulunamadı: {manifest_name}"}},
+                status_code=404,
+            )
+        verification = report_factory.verify_report_package(target)
+        return {"manifest_name": manifest_name, **verification}

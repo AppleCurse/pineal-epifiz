@@ -233,6 +233,73 @@ def delete_task(
                     except (OSError, ValueError):
                         pass
 
+        # [GENESIS G0.6 · KVKK Md.7] Göreve/hedefe ait rapor paketlerini ve medya izlerini temizle.
+        reports_deleted = 0
+        try:
+            from pathlib import Path
+            from agent_core.services import media_forensics, report_factory
+
+            rdir = report_factory.report_dir()
+            match_tokens = {task_id.lower()}
+            if target_hint:
+                match_tokens.add(str(target_hint).strip().lower())
+                match_tokens.add(report_factory.slugify(str(target_hint)).lower())
+            if rdir.is_dir():
+                for mf_path in list(rdir.glob("*.manifest.json")):
+                    try:
+                        mdata = json.loads(mf_path.read_text(encoding="utf-8"))
+                    except Exception:
+                        continue
+                    if not isinstance(mdata, dict):
+                        continue
+                    subj = str(mdata.get("subject") or mdata.get("target") or "").strip().lower()
+                    mtid = str(mdata.get("task_id") or "").strip().lower()
+                    title = str(mdata.get("title") or "").strip().lower()
+                    slug_subj = report_factory.slugify(subj).lower() if subj else ""
+                    if not (
+                        (mtid and mtid == task_id.lower())
+                        or (subj and (subj in match_tokens or slug_subj in match_tokens))
+                        or task_id.lower() in title
+                        or task_id.lower() in mf_path.name.lower()
+                    ):
+                        continue
+                    for art in list(mdata.get("artifacts") or []) + list(mdata.get("files") or []):
+                        if not isinstance(art, dict):
+                            continue
+                        afn = Path(str(art.get("file") or art.get("path") or art.get("name") or "")).name
+                        if not afn:
+                            continue
+                        try:
+                            os.remove(safe_child_path(str(rdir), afn))
+                            reports_deleted += 1
+                        except (OSError, ValueError):
+                            pass
+                        forget_owner(f"report_file:{afn}")
+                    try:
+                        os.remove(safe_child_path(str(rdir), mf_path.name))
+                        reports_deleted += 1
+                    except (OSError, ValueError):
+                        pass
+                    forget_owner(f"report:{mf_path.name}")
+                    forget_owner(f"report_file:{mf_path.name}")
+
+            mdir = media_forensics.media_dir()
+            if mdir.is_dir():
+                for mp in list(mdir.iterdir()):
+                    if mp.is_file() and (
+                        mp.name.startswith(f"{task_id}_")
+                        or mp.name.startswith(f"{task_id}-")
+                        or mp.stem == task_id
+                    ):
+                        try:
+                            os.remove(safe_child_path(str(mdir), mp.name))
+                            reports_deleted += 1
+                        except (OSError, ValueError):
+                            pass
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("DELETE_TASK_ARTIFACT_PURGE_WARN: %s", exc)
+
         if not (
             removed_snapshot
             or file_deleted
@@ -240,6 +307,7 @@ def delete_task(
             or purged_changes
             or purged_hindsight
             or checkpoints_deleted
+            or reports_deleted
         ):
             return JSONResponse(
                 {"error": {"code": "NOT_FOUND", "message": f"Görev bulunamadı: {task_id}"}},
@@ -261,13 +329,14 @@ def delete_task(
         broadcast_log(
             client_id,
             "INFO",
-            f"VERİ SİLME: '{task_id}' görev izleri ve türev hafıza kayıtları kalıcı olarak silindi.",
+            f"VERİ SİLME: '{task_id}' görev izleri ve türev hafıza/rapor kayıtları kalıcı olarak silindi.",
         )
         return {
             "status": "deleted",
             "task_id": task_id,
             "snapshot_removed": removed_snapshot is not None,
             "memory_file_deleted": file_deleted,
+            "derived_artifacts_deleted": reports_deleted,
         }
 
     return api_delete_task

@@ -84,15 +84,16 @@ def test_initiate_and_brain_require_consent(tmp_path, monkeypatch):
         assert r.json()["error"]["code"] == "CONSENT_REQUIRED"
 
 
-def test_invalid_minor_case_does_not_lock_the_room(tmp_path, monkeypatch):
+def test_incomplete_minor_case_locks_the_room_fail_closed(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     cid = _cid()
+    adult_cid = _cid()
     with TestClient(app) as client:
         room = api.get_room(cid)
         room["vault"]["or_key"] = True
         declared = client.post("/api/minor/case", json={"client_id": cid})
         assert declared.status_code == 200
-        assert declared.json()["declared"] is False
+        assert declared.json()["declared"] is True
         assert declared.json()["reason_code"] == "case_type_not_allowed"
         started = client.post(
             "/api/initiate",
@@ -102,7 +103,10 @@ def test_invalid_minor_case_does_not_lock_the_room(tmp_path, monkeypatch):
                 "subject_consent": True,
             },
         )
-        assert started.status_code != 451, started.text[:200]
+        assert started.status_code == 451, started.text[:200]
+        adult_decl = client.post("/api/minor/case", json={"client_id": adult_cid, "subject_is_minor": False})
+        assert adult_decl.status_code == 200
+        assert adult_decl.json()["declared"] is False
 
 
 def test_calibration_returns_observation_id(tmp_path, monkeypatch):

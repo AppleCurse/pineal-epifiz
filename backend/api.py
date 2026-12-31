@@ -42,17 +42,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-from typing import Optional, Dict, Any, List
+from fastapi.responses import JSONResponse, StreamingResponse  # noqa: F401
+from pydantic import BaseModel, ConfigDict, Field, model_validator  # noqa: F401
+from typing import Optional, Dict, Any, List  # noqa: F401
 from contextlib import asynccontextmanager
 from collections import deque
 import asyncio
-import io
+import io  # noqa: F401
 import json
 import logging
-import importlib
-import shutil
+import importlib  # noqa: F401
+import shutil  # noqa: F401
 import os
 import hashlib
 import re
@@ -67,13 +67,13 @@ if sys.platform == 'win32':
 
 from agent_core.aspasia.aspasia_chief import AspasiaChief
 from agent_core.aspasia.interface import AspasiaCommandGateway
-from agent_core.chat.dialogue_manager import (
+from agent_core.chat.dialogue_manager import (  # noqa: F401
     DialogueInputError,
     DialogueManager,
     DialogueSessionCapacityError,
     MAX_DIALOGUE_MESSAGE_CHARS,
 )
-from agent_core.scraper.instagram_ghost import (
+from agent_core.scraper.instagram_ghost import (  # noqa: F401
     InstagramGhostScraper,
     InsufficientEvidenceError as ScraperInsufficientEvidenceError,
 )
@@ -83,24 +83,24 @@ from agent_core.services.dependency_health import (
     check_startup_dependencies,
 )
 from agent_core.schemas.telemetry import ErrorHaltEvent, Severity, TaskCancelledEvent
-from agent_core.services.routed_chat import (
+from agent_core.services.routed_chat import (  # noqa: F401
     RoutingRuntimeError,
     llm_backend_mode_from_env,
     routing_runtime_from_env,
 )
 from agent_core.services.runtime_status import rust_core_status
 from agent_core.services.task_lifecycle import TaskLifecycleRegistry
-from agent_core.services.token_optimizer import OptimizationPolicy, TokenOptimizer
-from agent_core.services.unified_router import RoutingStrategy
+from agent_core.services.token_optimizer import OptimizationPolicy, TokenOptimizer  # noqa: F401
+from agent_core.services.unified_router import RoutingStrategy  # noqa: F401
 from agent_core.shadow.shadow_executor import ShadowExecutor
 # [API-BÖLME 5 · 2026-10-18] Koşu kaydı serileştiricisi ayrı modüle taşındı
 # (tavan kuralı: satır eklemek yerine MODÜL ÇIKAR). Dış sözleşme bozulmaz —
 # aşağıdaki iki adres `backend.api` üzerinden yeniden ihraç edilir.
-from backend.services.task_rejection import record_terminal_reject
-from backend.services.vault_state import (
+from backend.services.task_rejection import record_terminal_reject  # noqa: F401
+from backend.services.vault_state import (  # noqa: F401
     _is_placeholder_key as _is_placeholder_key, _is_real_key, _cookie_pool_has_key, _room_vault_unlocked,
 )
-from backend.services.aspasia_state import build_state_payload
+from backend.services.aspasia_state import build_state_payload  # noqa: F401
 from backend.services.run_entries import (  # noqa: F401  # yeniden dışa aktarım
     run_display_fields as _run_display_fields,
     serialize_run_entry as _serialize_run_entry,
@@ -118,7 +118,7 @@ from agent_core.utils.security import (
     token_matches,
     validate_identifier,
 )
-from agent_core.task_executor import PinealExecutor, InsufficientEvidenceError
+from agent_core.task_executor import PinealExecutor, InsufficientEvidenceError  # noqa: F401
 from agent_core.version import VERSION
 # [P0 · DENETİM 2026-10-16] Kanal durumu sözleşmesi: "koştu / ÇALIŞMADI
 # (sebep) / hata" — boş liste değil. Dosya kuralları `backend/services/
@@ -129,7 +129,7 @@ from agent_core.domain.channel_status import (  # noqa: F401 (dış sözleşme)
     failed as channel_failed,
     serialize as serialize_channel_status,
 )
-from backend.services.web_dossier import instagram_channel_rows
+from backend.services.web_dossier import instagram_channel_rows  # noqa: F401
 
 # [LINT · 2026-11-11] Kanal defteri yardımcıları burada KULLANILMIYOR artık
 # (sahipleri: web_dossier / x_dispatch / osint_dossier). Dış sözleşme için
@@ -143,14 +143,14 @@ from backend.services.web_dossier import (  # noqa: F401
 )
 # [API-BÖLME 4 · 2026-10-16] Public-web araştırma gövdesi ayrı modüle taşındı;
 # ad + dış sözleşme korunur (yeniden ihraç).
-from backend.services.scrape_dispatch import run_scrape_attempts
+from backend.services.scrape_dispatch import run_scrape_attempts  # noqa: F401
 from backend.services.browser_capability import (
     browser_binary_status,
     remediation_hint,
 )
 # [API-BÖLME 7 · 2026-11-11] Sensör yolları (X / IG deneme döngüsü / açık
 # kaynak dosyası) kendi modüllerinde; adlar burada YENİDEN İHRAÇ edilir.
-from backend.services.x_dispatch import run_x_dispatch
+from backend.services.x_dispatch import run_x_dispatch  # noqa: F401
 from backend.services.osint_dossier import (  # noqa: F401 (yeniden ihraç, dış sözleşme)
     run_osint_dossier,
     summarize_osint_search_results as _summarize_osint_search_results,
@@ -159,7 +159,7 @@ from backend.services.web_research import (  # noqa: F401 (yeniden ihraç, dış
     extract_handle_from_url as _extract_handle_from_url,
     run_public_web_research as _run_public_web_research,
 )
-from backend.services.alternative_authorization import (
+from backend.services.alternative_authorization import (  # noqa: F401
     consume_room_authorization,
     offer_alternative_authorization,
     room_operator_id,
@@ -306,6 +306,8 @@ async def lifespan(application: FastAPI):
         room = application.state.rooms.get(client_id)
         if room is not None:
             _close_room(client_id, room)
+    if _detached_tasks:
+        await asyncio.gather(*list(_detached_tasks), return_exceptions=True)
     application.state.rooms.clear()
     _rooms_last_seen.clear()
     # Redis disconnect
@@ -581,8 +583,9 @@ async def auth_middleware(request: Request, call_next):
 # existing Svelte visualizers. Keep in sync with frontend/public/_headers.
 BROWSER_CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data: https:; connect-src 'self'; "
-    "font-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'"
+    "img-src 'self' data: blob: https:; connect-src 'self'; "
+    "font-src 'self' data:; media-src 'self' blob:; object-src 'none'; "
+    "base-uri 'self'; frame-ancestors 'none'"
 )
 
 
@@ -591,6 +594,7 @@ async def browser_security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["Content-Security-Policy"] = BROWSER_CONTENT_SECURITY_POLICY
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
 
@@ -705,6 +709,10 @@ RATE_LIMITS = {
     # [FAZ D · D4] Dil tespiti/çeviri: tespit saf hesaptır ama çeviri yerel
     # motor çalıştırır; ikisi de sınırsız istek kabul etmez.
     "language": (60, 60),
+    "language_peer": (300, 60),
+    "brain": (20, 60),
+    "lilith": (15, 60),
+    "hook_generate": (15, 60),
     # WebSocket EL SIKIŞMA kovası: YENİ BAĞLANTI hızını sınırlar (açık soket
     # sayısını değil). Meşru arayüz tek soket açar, kopmada yeniden bağlanır;
     # kapı accept()'ten önce çalışır. Ayrıntı: backend/routes/websocket.py.
@@ -813,7 +821,7 @@ def _rate_identity(request: Request) -> str:
 
 def rate_limit(key: str, bucket: str) -> bool:
     """True = izin ver; False = limit asildi (429)."""
-    limit, window = RATE_LIMITS.get(bucket, (999, 1))
+    limit, window = RATE_LIMITS.get(bucket, (10, 60))
     now = time.monotonic()
     _maybe_sweep_rate_buckets(now)
     bucket = _rate_buckets.get(key)
@@ -874,6 +882,7 @@ from backend.routes.language import (  # noqa: E402,F401 (API-BÖLME 2: yeniden 
 )
 from backend.routes.speech_state import speech_cache_sweeper as _speech_cache_sweeper, speech_finished as _speech_finished  # noqa: E402,F401
 from backend.security.task_ownership import (  # noqa: F401  (geriye dönük ihracat)
+    MinorCaseStore as _MinorCaseStore,
     TaskForbiddenError as TaskForbiddenError,
     adopt as _adopt_task,
     record_owner as _record_task_owner,
@@ -881,12 +890,9 @@ from backend.security.task_ownership import (  # noqa: F401  (geriye dönük ihr
 )
 
 # [ÇOCUK KİLİDİ — API girişi] Operatörün çocuk BEYANI burada yaşar: oda
-# YAŞAM DÖNGÜSÜNDEN BAĞIMSIZDIR. Bilinçli: kilit "küresel ve istisnasız"dır;
-# odaya bağlansaydı boşta kalan oda tahliye edilince (30 dk) beyan sessizce
-# kaybolur ve kilit KENDİLİĞİNDEN açılırdı. Buradan yalnız operatör siler
-# (`POST /api/minor/clear`), zaman aşımı değil. Yön bilinçli olarak DAR
-# taraftır: unutulan beyan bloklamaya devam eder, sessizce geçirmez.
-app.state.minor_cases = {}  # client_id -> MinorCaseContext (yalnız beyan edilmişse)
+# YAŞAM DÖNGÜSÜNDEN BAĞIMSIZDIR ve SQLite ile kalıcıdır (restart/eviction düşürmez).
+# Buradan yalnız operatör siler (`POST /api/minor/clear`), zaman aşımı değil.
+app.state.minor_cases = _MinorCaseStore()  # client_id -> MinorCaseContext (kalıcı)
 
 # W5: tarayici yetenegi probu (300sn cache). Telemetri artik import basarisi
 # degil, GERCEK capability raporlar (x_scraper / instagram_scraper / browser_installed).
@@ -908,22 +914,12 @@ async def _scraper_capability() -> dict:
         cached = _telemetry_capability["value"]
         if cached is not None and time.monotonic() - _telemetry_capability["ts"] < _TELEMETRY_CAPABILITY_TTL_S:
             return cached
-        result = {"instagram": False, "browser": False}
-        pinned = os.environ.get("PINEAL_CHROMIUM_PATH", "").strip()
-        if pinned and os.path.exists(pinned):
-            # [FIX] Pinlenmiş executable: sürücü spawn etmeden doğrula.
-            result["browser"] = True
-            result["instagram"] = True
-        else:
-            try:
-                if InstagramGhostScraper is not None:
-                    from playwright.async_api import async_playwright
-                    async with async_playwright() as p:
-                        exe = p.chromium.executable_path
-                        result["browser"] = bool(exe and os.path.exists(exe))
-                        result["instagram"] = result["browser"]
-            except Exception:
-                result = {"instagram": False, "browser": False}
+        state = browser_binary_status()
+        has_browser = bool(state.available)
+        result = {
+            "instagram": bool(has_browser and InstagramGhostScraper is not None),
+            "browser": has_browser,
+        }
         _telemetry_capability["ts"] = time.monotonic()
         _telemetry_capability["value"] = result
         return result
@@ -936,32 +932,20 @@ VAULT_FILE = default_vault_file()
 
 
 def _load_vault(vault_file: str = VAULT_FILE) -> dict:
-    """[AUDIT P0-3] Kasayı HER ZAMAN bir dict olarak döndürür.
+    """[AUDIT P0-3 · GENESIS G0.6] Kasayı symlink reddi + AES-256-GCM desteğiyle dict olarak okur.
 
-    Eskiden ``json.load`` bir try/except içindeydi ama sonrasındaki
-    ``vault.pop(...)`` / ``vault.get(...)`` çağrıları korumasızdı. Dosya bir
-    JSON dizisi/null/metin/sayı içerdiğinde (elle düzenleme, yarım kalan yazma)
-    ``get_room`` TypeError/AttributeError atıyordu ve get_room HER endpoint'in
-    giriş kapısı olduğu için tüm API 500 dönüyordu — üstelik sessizce, log yok.
+    Düz metin kasa dosyası mevcutsa ve PINEAL_VAULT_PASSPHRASE ayarlıysa
+    ilk yüklemede otomatik olarak AES-256-GCM zarfına geçirir (anahtarlar korunur).
     """
-    if not os.path.exists(vault_file):
-        return {}
-    try:
-        with open(vault_file, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except (json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
-        logger.warning(
-            "VAULT_CORRUPT: %s okunamadı (%s: %s); boş kasa ile devam ediliyor",
-            vault_file, type(exc).__name__, exc,
-        )
-        return {}
-    if not isinstance(data, dict):
-        logger.error(
-            "VAULT_SCHEMA_INVALID: %s bir JSON nesnesi değil (%s); yok sayıldı",
-            vault_file, type(data).__name__,
-        )
-        return {}
-    return data
+    from agent_core.utils.vault_path import read_vault_dict, seal_vault_file
+
+    data, status = read_vault_dict(vault_file)
+    if status == "ok_plaintext" and data and os.getenv("PINEAL_VAULT_PASSPHRASE", "").strip():
+        try:
+            seal_vault_file(data, vault_file)
+        except Exception as exc:
+            logger.warning("VAULT_MIGRATION_DEFERRED: %s (%s)", vault_file, type(exc).__name__)
+    return dict(data) if isinstance(data, dict) else {}
 
 
 # KASA SEMASI — yerel .pineal_vault.json'daki GERCEK yapi:
@@ -1363,33 +1347,25 @@ def get_room(client_id: str) -> dict:
         else:
             api_key = vault.pop("api_key", None) or file_or_key or os.getenv("OPENROUTER_API_KEY")
 
-        # [FORENSIC VAULT-INTERLOCK] Yalnızca GERÇEK anahtar bayrak kurar;
-        # placeholder (`sk-or-v1-YOUR...` ve türevleri) fail-closed reddedilir.
+        is_global_op = principal in (None, "root")
         if _is_real_key(api_key):
             executor.llm_gateway.set_key(api_key)
-            if shadow_executor is not None:
-                shadow_executor.llm_gateway.set_key(api_key)
-            if dialogue_manager is not None:
-                dialogue_manager.llm.set_key(api_key)
+            if is_global_op:
+                if shadow_executor is not None and getattr(shadow_executor, "llm_gateway", None) is not None:
+                    shadow_executor.llm_gateway.set_key(api_key)
+                if dialogue_manager is not None and getattr(dialogue_manager, "llm", None) is not None:
+                    dialogue_manager.llm.set_key(api_key)
             vault["or_key"] = True
-        # PINEAL_ROUTER_LIVE tek başına kasayı açmaz; anahtar şarttır
 
-        # Export direct keys to environment for underlying SDKs
-        # [FORENSIC VAULT-INTERLOCK] Placeholder ortama YAZILMAZ (env kirliliği yok).
-        if _is_real_key(file_provider_keys.get("google-gemini")):
-            os.environ.setdefault("GEMINI_API_KEY", file_provider_keys["google-gemini"])
-        if _is_real_key(file_provider_keys.get("google-gemini-backup")):
-            os.environ.setdefault("GEMINI_BACKUP_API_KEY", file_provider_keys["google-gemini-backup"])
+        if is_global_op:
+            if _is_real_key(file_provider_keys.get("google-gemini")):
+                os.environ.setdefault("GEMINI_API_KEY", file_provider_keys["google-gemini"])
+            if _is_real_key(file_provider_keys.get("google-gemini-backup")):
+                os.environ.setdefault("GEMINI_BACKUP_API_KEY", file_provider_keys["google-gemini-backup"])
 
-        # FAZ 3: dosyadan yuklenen dogrudan-saglayici anahtarlari (yukarida
-        # parse edildi; ham dict'ler odadan dusuruldu). Yalniz oda executor
-        # gateway'ine uygulanir (/api/vault'in aksine shadow/dialogue
-        # kapsanmaz — dosya yuklemesi oda-scoped'tur).
         if file_provider_keys:
             applied = []
             for provider_id, provider_key in file_provider_keys.items():
-                # [FORENSIC VAULT-INTERLOCK] Placeholder dosyadan bile gelse
-                # havuza girmez; atlanan ID dürüstçe raporlanır (sir DEĞERİ asla).
                 if not _is_real_key(provider_key):
                     file_skipped["malformed"].append(str(provider_id))
                     continue
@@ -1412,24 +1388,21 @@ def get_room(client_id: str) -> dict:
             )
 
         tavily = vault.get("tavily_key") or os.getenv("TAVILY_API_KEY")
-        # [FIX] .env.example/SearchEngine "SERPAPI_API_KEY" kullanır; eski
-        # "SERPAPI_KEY" yalnızca geriye uyumluluk için ikincil okunur.
         serpapi = vault.get("serpapi_key") or os.getenv("SERPAPI_API_KEY") or os.getenv("SERPAPI_KEY")
         exa = vault.get("exa_key") or os.getenv("EXA_API_KEY")
-        # [FORENSIC VAULT-INTERLOCK] Placeholder arama anahtarları ne ortama
-        # yazılır ne bayrak kurar (fail-closed).
         if not _is_real_key(tavily):
             tavily = None
         if not _is_real_key(serpapi):
             serpapi = None
         if not _is_real_key(exa):
             exa = None
-        if tavily:
-            os.environ.setdefault("TAVILY_API_KEY", tavily)
-        if serpapi:
-            os.environ.setdefault("SERPAPI_API_KEY", serpapi)
-        if exa:
-            os.environ.setdefault("EXA_API_KEY", exa)
+        if is_global_op:
+            if tavily:
+                os.environ.setdefault("TAVILY_API_KEY", tavily)
+            if serpapi:
+                os.environ.setdefault("SERPAPI_API_KEY", serpapi)
+            if exa:
+                os.environ.setdefault("EXA_API_KEY", exa)
         if tavily or serpapi or exa:
             executor.search_engine.set_keys(tavily=tavily, serpapi=serpapi, exa=exa)
             vault["search_keys"] = True
@@ -1513,397 +1486,6 @@ def _room_browser(room: dict) -> BrowserSession:
     return sess
 
 
-class OpenAIChatCompletionPayload(BaseModel):
-    """Supported, bounded subset of the OpenAI chat-completions request."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    model: str = Field(min_length=1, max_length=256)
-    messages: list[dict[str, Any]] = Field(min_length=1, max_length=1024)
-    temperature: Optional[float] = Field(default=None, ge=0, le=2)
-    top_p: Optional[float] = Field(default=None, ge=0, le=1)
-    max_tokens: Optional[int] = Field(default=None, ge=1, le=1_000_000)
-    max_completion_tokens: Optional[int] = Field(default=None, ge=1, le=1_000_000)
-    stop: Any = None
-    tools: Optional[list[dict[str, Any]]] = Field(default=None, max_length=128)
-    tool_choice: Any = None
-    response_format: Optional[dict[str, Any]] = None
-    seed: Optional[int] = None
-    user: Optional[str] = Field(default=None, max_length=256)
-    n: int = Field(default=1, ge=1, le=1)
-    stream: bool = False
-    stream_options: Optional[dict[str, Any]] = None
-
-    @model_validator(mode="after")
-    def validate_protocol_shape(self):
-        if self.max_tokens is not None and self.max_completion_tokens is not None:
-            raise ValueError("max_tokens and max_completion_tokens are mutually exclusive")
-        allowed_roles = {"system", "developer", "user", "assistant", "tool", "function"}
-        for message in self.messages:
-            if not isinstance(message, dict) or message.get("role") not in allowed_roles:
-                raise ValueError("every message requires a supported role")
-        encoded = json.dumps(
-            self.model_dump(mode="json"),
-            ensure_ascii=False,
-            separators=(",", ":"),
-        ).encode("utf-8")
-        if len(encoded) > 1_048_576:
-            raise ValueError("chat completion request exceeds 1 MiB")
-        return self
-
-
-def _openai_gateway():
-    return get_executor("openai-compatible").llm_gateway
-
-
-def _tool_optimization_policy(request: Request) -> tuple[str, OptimizationPolicy]:
-    requested = request.headers.get("x-pineal-tool-optimization")
-    mode = (requested or os.getenv("PINEAL_TOOL_OPTIMIZATION", "disabled")).strip().lower()
-    if mode in {"disabled", "off", "none"}:
-        return "disabled", OptimizationPolicy()
-    if mode == "safe":
-        return "safe", OptimizationPolicy(enabled=True)
-    if mode == "lossy":
-        return "lossy", OptimizationPolicy(
-            enabled=True,
-            engine_ids=(
-                "strip-ansi",
-                "compact-json",
-                "collapse-repeated-lines",
-                "head-tail",
-            ),
-            allow_lossy=True,
-        )
-    raise ValueError("tool optimization mode must be disabled, safe, or lossy")
-
-
-def _routing_strategy(request: Request) -> RoutingStrategy:
-    requested = request.headers.get("x-pineal-routing-strategy")
-    value = (requested or os.getenv("PINEAL_ROUTING_STRATEGY", "auto")).strip().lower()
-    try:
-        return RoutingStrategy(value)
-    except ValueError as exc:
-        raise ValueError("unknown Pineal routing strategy") from exc
-
-
-@app.get("/v1/models")
-async def openai_models():
-    gateway = _openai_gateway()
-    now = int(time.time())
-    models: dict[str, str] = {}
-    routed = app.state.openai_router
-    if app.state.llm_backend_mode == "unified" and routed is not None:
-        models.update({
-            model_id: "pineal-router"
-            for model_id in routed.executable_models(gateway)
-        })
-    else:
-        cloud_enabled = gateway.client is not None and (
-            os.getenv("LIVE_LLM_E2E") == "1" or gateway.live_unlocked
-        )
-        if cloud_enabled:
-            models.update({model_id: "openrouter" for model_id in gateway.MODEL_PRICING})
-        if gateway.use_local and gateway.local_client is not None:
-            models[gateway.local_model] = "local"
-    return {
-        "object": "list",
-        "data": [
-            {
-                "id": model_id,
-                "object": "model",
-                "created": now,
-                "owned_by": owner,
-            }
-            for model_id, owner in sorted(models.items())
-        ],
-    }
-
-
-def _stream_chunk_dict(chunk: Any) -> dict[str, Any]:
-    if hasattr(chunk, "model_dump"):
-        value = chunk.model_dump(mode="json", exclude_none=True)
-    elif isinstance(chunk, dict):
-        value = chunk
-    else:
-        raise ValueError("invalid upstream stream chunk")
-    if not isinstance(value, dict):
-        raise ValueError("invalid upstream stream chunk")
-    return value
-
-
-def _openai_streaming_response(
-    routed_stream,
-    *,
-    call_ids: tuple[str, ...],
-    optimization_mode: str,
-    optimization_bytes_saved: int,
-    optimization_lossy: bool,
-) -> StreamingResponse:
-    async def event_source():
-        chunks = routed_stream.stream.chunks
-        try:
-            async for chunk in chunks:
-                data = json.dumps(
-                    _stream_chunk_dict(chunk),
-                    ensure_ascii=False,
-                    separators=(",", ":"),
-                )
-                yield f"data: {data}\n\n"
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            error = _openai_error(
-                "The selected provider stream was interrupted after output began",
-                "server_error",
-                "stream_interrupted",
-            )
-            yield "data: " + json.dumps(error, separators=(",", ":")) + "\n\n"
-        finally:
-            # [AUDIT] Üretici (HTTP connection pool / websocket) kapanmazsa
-            # her istekte bir bağlantı sızar; aclose() idiomatic kapanış.
-            aclose = getattr(chunks, "aclose", None)
-            if aclose is not None:
-                try:
-                    await aclose()
-                except Exception as exc:
-                    logger.warning(
-                        "[event_source] beklenmeyen hata (Exception) yutulmadı — iz bırakıldı: %s", exc, exc_info=True
-                    )
-        yield "data: [DONE]\n\n"
-
-    plan = routed_stream.plan
-    headers = {
-        "Cache-Control": "no-store",
-        "X-Accel-Buffering": "no",
-        "X-Pineal-Call-ID": routed_stream.stream.call_id,
-        "X-Pineal-Call-IDs": ",".join(call_ids),
-        "X-Pineal-Route-ID": plan.route_id,
-        "X-Pineal-Route-Mode": plan.mode.value,
-        "X-Pineal-Routing-Strategy": plan.strategy.value,
-        "X-Pineal-Optimization-Mode": optimization_mode,
-        "X-Pineal-Optimization-Bytes-Saved": str(optimization_bytes_saved),
-        "X-Pineal-Optimization-Lossy": str(optimization_lossy).lower(),
-    }
-    return StreamingResponse(
-        event_source(),
-        media_type="text/event-stream",
-        headers=headers,
-    )
-
-
-@app.post("/v1/chat/completions")
-async def openai_chat_completions(payload: OpenAIChatCompletionPayload, request: Request):
-    from agent_core.services.llm_gateway import SpendCapExceeded
-
-    if payload.stream and app.state.llm_backend_mode != "unified":
-        return JSONResponse(
-            _openai_error(
-                "Streaming requires PINEAL_LLM_BACKEND=unified",
-                "invalid_request_error",
-                "streaming_requires_unified_backend",
-                "stream",
-            ),
-            status_code=400,
-        )
-    if payload.stream and payload.tools:
-        return JSONResponse(
-            _openai_error(
-                "Streaming tool calls are not enabled",
-                "invalid_request_error",
-                "streaming_tools_not_supported",
-                "tools",
-            ),
-            status_code=400,
-        )
-
-    try:
-        optimization_mode, optimization_policy = _tool_optimization_policy(request)
-    except ValueError as exc:
-        return JSONResponse(
-            _openai_error(
-                str(exc),
-                "invalid_request_error",
-                "invalid_optimization_mode",
-            ),
-            status_code=400,
-        )
-    try:
-        routing_strategy = _routing_strategy(request)
-    except ValueError as exc:
-        return JSONResponse(
-            _openai_error(
-                str(exc),
-                "invalid_request_error",
-                "invalid_routing_strategy",
-            ),
-            status_code=400,
-        )
-    optimized = _tool_output_optimizer.optimize(
-        {"messages": payload.messages, "tools": payload.tools},
-        optimization_policy,
-    )
-    optimized_messages = optimized.body["messages"]
-    optimized_tools = optimized.body["tools"]
-    lossy_applied = any(
-        engine_id in {"collapse-repeated-lines", "head-tail"}
-        and savings.applications > 0
-        for engine_id, savings in optimized.stats.engine_savings.items()
-    )
-
-    gateway = _openai_gateway()
-    routed = app.state.openai_router
-    effective_max_tokens = payload.max_tokens or payload.max_completion_tokens
-    route_plan = None
-    call_ids: tuple[str, ...] = ()
-    try:
-        with gateway.capture_calls(
-            task_id=_new_task_id(),
-            agent_id="openai-compatible",
-        ) as call_scope:
-            if app.state.llm_backend_mode == "unified":
-                if routed is None:
-                    raise RoutingRuntimeError("unified router is not configured")
-                if not routed.handles(payload.model):
-                    raise RoutingRuntimeError(
-                        f"unknown unified model group: {payload.model}"
-                    )
-                if payload.stream:
-                    routed_stream = await routed.start_chat_stream(
-                        gateway,
-                        messages=optimized_messages,
-                        model=payload.model,
-                        strategy=routing_strategy,
-                        temperature=payload.temperature,
-                        max_tokens=effective_max_tokens,
-                        top_p=payload.top_p,
-                        stop=payload.stop,
-                        response_format=payload.response_format,
-                        seed=payload.seed,
-                        user=payload.user,
-                        stream_options=payload.stream_options,
-                    )
-                    stream_call_ids = tuple(call_scope.call_ids)
-                    if routed_stream.stream.call_id not in stream_call_ids:
-                        stream_call_ids += (routed_stream.stream.call_id,)
-                    return _openai_streaming_response(
-                        routed_stream,
-                        call_ids=stream_call_ids,
-                        optimization_mode=optimization_mode,
-                        optimization_bytes_saved=optimized.stats.bytes_saved,
-                        optimization_lossy=lossy_applied,
-                    )
-                routed_result = await routed.chat_completion(
-                    gateway,
-                    messages=optimized_messages,
-                    model=payload.model,
-                    strategy=routing_strategy,
-                    temperature=payload.temperature,
-                    max_tokens=effective_max_tokens,
-                    top_p=payload.top_p,
-                    stop=payload.stop,
-                    tools=optimized_tools,
-                    tool_choice=payload.tool_choice,
-                    response_format=payload.response_format,
-                    seed=payload.seed,
-                    user=payload.user,
-                )
-                result = routed_result.result
-                route_plan = routed_result.plan
-            else:
-                result = await gateway.chat_completion(
-                    messages=optimized_messages,
-                    model=payload.model,
-                    temperature=payload.temperature,
-                    max_tokens=effective_max_tokens,
-                    top_p=payload.top_p,
-                    stop=payload.stop,
-                    tools=optimized_tools,
-                    tool_choice=payload.tool_choice,
-                    response_format=payload.response_format,
-                    seed=payload.seed,
-                    user=payload.user,
-                )
-            call_ids = tuple(call_scope.call_ids)
-    except SpendCapExceeded:
-        return JSONResponse(
-            _openai_error(
-                "Configured spend cap would be exceeded",
-                "insufficient_quota",
-                "spend_cap_exceeded",
-            ),
-            status_code=429,
-        )
-    except ValueError as exc:
-        return JSONResponse(
-            _openai_error(str(exc), "invalid_request_error", "invalid_request"),
-            status_code=400,
-        )
-    except RuntimeError as exc:
-        code = str(exc).split(":", 1)[0]
-        if code.startswith("UNKNOWN_PRICING"):
-            status_code = 400
-            message = "Requested model has no verified pricing record"
-            error_type = "invalid_request_error"
-            error_code = code.lower()
-        else:
-            upstream_status = getattr(exc, "status_code", None)
-            if isinstance(upstream_status, int) and 400 <= upstream_status <= 599:
-                status_code, message, error_type, error_code = _openai_upstream_error_details(
-                    upstream_status
-                )
-            elif "api key rejected" in str(exc).lower() or "auth_failed" in code.lower():
-                status_code = 502
-                message = "Configured upstream provider credentials were rejected"
-                error_type = "server_error"
-                error_code = "upstream_authentication_error"
-            elif "model_substitution_denied" in str(exc).lower():
-                status_code = 502
-                message = "Upstream provider returned a different model than requested"
-                error_type = "server_error"
-                error_code = "model_substitution_denied"
-            else:
-                status_code = 503
-                message = "Configured LLM provider is unavailable"
-                error_type = "server_error"
-                error_code = code.lower()
-        return JSONResponse(
-            _openai_error(message, error_type, error_code),
-            status_code=status_code,
-        )
-    except Exception as exc:
-        status_code, message, error_type, error_code = _openai_upstream_error_details(
-            getattr(exc, "status_code", None)
-        )
-        return JSONResponse(
-            _openai_error(message, error_type, error_code),
-            status_code=status_code,
-        )
-
-    response = result.response
-    if hasattr(response, "model_dump"):
-        body = response.model_dump(mode="json", exclude_none=True)
-    elif isinstance(response, dict):
-        body = response
-    else:
-        return JSONResponse(
-            _openai_error("Invalid upstream response", "server_error", "invalid_upstream_response"),
-            status_code=502,
-        )
-    response_headers = {
-        "Cache-Control": "no-store",
-        "X-Pineal-Call-ID": result.call_id,
-        "X-Pineal-Call-IDs": ",".join(call_ids),
-        "X-Pineal-Optimization-Mode": optimization_mode,
-        "X-Pineal-Optimization-Bytes-Saved": str(optimized.stats.bytes_saved),
-        "X-Pineal-Optimization-Lossy": str(lossy_applied).lower(),
-    }
-    if route_plan is not None:
-        response_headers.update({
-            "X-Pineal-Route-ID": route_plan.route_id,
-            "X-Pineal-Route-Mode": route_plan.mode.value,
-            "X-Pineal-Routing-Strategy": route_plan.strategy.value,
-        })
-    return JSONResponse(body, headers=response_headers)
 
 
 # ---------------------------------------------------------------
@@ -2399,1237 +1981,7 @@ async def websocket_endpoint(websocket: WebSocket, client_id: str):
     )
 
 
-class InvestigationContext(BaseModel):
-    """Operator-supplied context, not a verified observation about the subject."""
 
-    rituals: str = Field(default="", max_length=32_000)
-    playlist: str = Field(default="", max_length=32_000)
-    envies: str = Field(default="", max_length=32_000)
-    model_config = ConfigDict(extra="forbid")
-
-
-class InitiatePayload(BaseModel):
-    # [AUDIT 2026-09-11 P2] Public /api/initiate gövdesi sınırsız string
-    # kabul ediyordu (OpenAI ucu 1 MiB + alan limitliyken burası değildi).
-    # Bellek/istismar yüzeyini daraltmak için katı alan tavanları:
-    client_id: str = Field(max_length=_MAX_CLIENT_ID_LENGTH)
-    url: str = Field(max_length=8_192)
-    # [main 481edb8'den taşındı] Alanlar opsiyonel: `default=""` olmadan istemci
-    # bu üç alanı göndermezse 422 alıyordu. Bellek tavanı (max_length) korunur.
-    rituals: str = Field(default="", max_length=32_000)
-    playlist: str = Field(default="", max_length=32_000)
-    envies: str = Field(default="", max_length=32_000)
-    # New clients separate the operator's own data from unverified subject notes.
-    # None preserves the legacy top-level operator fields for older clients.
-    operator_context: Optional[InvestigationContext] = None
-    subject_context: Optional[InvestigationContext] = None
-    scraper_type: str = Field(default="instagram", max_length=64)
-    # ASPASIA TRUE CHIEF LAYER: kullanicinin AMACI (goal id'leri) görev
-    # verisiyle birlikte tasinir — ama AJAN SECIMI degil; sozlesme tek
-    # kaynagi CognitiveRouter.GOAL_FOCUS. Bos = eski davranis (compat).
-    aspasia_goals: List[str] = Field(default_factory=list, max_length=64)
-    outreach_intent: str = Field(default="", max_length=32_000)
-    # Kişisel veri (profil URL'si) işlenir; beyan yoksa kapı 423.
-    subject_consent: bool = False
-    consent_purpose: str = Field(default="profile_investigation", max_length=256)
-    # [037] fix: aggressiveness/evidence_th kabul ediliyordu ama HİÇBİR davranışa
-    # bağlanmamıştı (ölü API sözleşmesi). Kaldırıldı; eşik ayarı gerekiyorsa
-    # DecisionConfig üzerinden gerçek davranışla bağlanmalı. Eski istemcilerin
-    # bu alanları göndermesi pydantic tarafından sessizce yok sayılır.
-
-# [W4.2] Tek sahiplik: platform kararları agent_core/services/platform_registry'de.
-# Rust TaskManager (scripts/run_task.py) aynı registry'yi kullanır; ikinci bir
-# karar katmanı YARATILMAZ ([009] duplication dersi). Geriye uyumluluk için
-# isimler burada da geçerli.
-from agent_core.services.platform_registry import (
-    effective_scraper_type as _effective_scraper_type,
-    scrape_instagram,
-    scrape_x,
-    build_user_context,
-)
-# Geriye uyumluluk re-export'u: Dalga 1 sözleşme testleri bu adı backend.api'den
-# içe aktarıyor ([024]/[025]/[026] mapping testleri).
-from agent_core.services.platform_registry import (  # noqa: F401
-    ig_target_profile_update as _ig_target_profile_update,
-)
-
-
-def _x_sensor_ready() -> bool:
-    """X sensörü gerçekten kullanılabilir mi? (tek kaynak: capability spine).
-
-    Eskiden `/api/telemetry` alanı sabit `False` idi — sensör eklense bile
-    UI "yok" demeye devam ederdi. Şimdi kasa + env kapısı + kütüphane
-    durumunu registry'den okur; sebep makine-okunur olarak loglanır.
-    """
-    try:
-        from agent_core.capabilities import bootstrap
-        from agent_core.capabilities.state import policy_state
-
-        registry = bootstrap()
-        cap = registry.get("sensor.x.twscrape")
-        availability = cap.availability()
-        if not availability.available:
-            logger.debug("x sensörü kapalı: %s", availability.reason)
-            return False
-        from agent_core.capabilities.policy import PolicyKernel
-
-        state = policy_state(vault_locked=False, rate_ok=True)
-        return PolicyKernel().evaluate(cap.gates, state).allowed
-    except Exception as exc:  # telemetri asla API'yı düşürmez
-        logger.debug("x sensör durumu okunamadı: %s", type(exc).__name__)
-        return False
-
-
-def _new_task_id() -> str:
-    """[029] fix: saniye-çözünürlüklü op_HHMMSS çakışıyordu; aynı saniyede iki
-    görev (farklı client'lar dahil) aynı memory dosyasında birleşiyordu.
-    Tarihi saniye + uuid4 öneki -> CanonicalMemory task_id regex'i ile uyumlu."""
-    import uuid
-    return f"op_{datetime.now().strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:8]}"
-
-
-async def run_mission(req: InitiatePayload, task_id: Optional[str] = None):
-    client_id = req.client_id
-    executor = get_executor(client_id)
-    vault = get_vault(client_id)
-    
-    try:
-        # [009] Kullanıcı göndermediyse ASLA örnek/placeholder ritüel ÜRETME.
-        # Boş kullanıcı verisi -> boş listeler; MirrorOfTruth "user_data_missing"
-        # fallback'iyle çalışır. Sahte ritüel ile kullanıcı frekansı kirletilmez.
-        operator = req.operator_context or InvestigationContext(
-            rituals=req.rituals, playlist=req.playlist, envies=req.envies
-        )
-        user_rituals = [r.strip() for r in operator.rituals.split(",") if r.strip()]
-        user_playlist = [operator.playlist.strip()] if operator.playlist.strip() else []
-        user_envies = [e.strip() for e in operator.envies.split(",") if e.strip()]
-
-        # [BOSS-3] Kullanıcı bölümleri TEK kaynaktan kurulur: aynı yardımcı
-        # scripts/run_task.py (Rust/Tauri yolu) tarafından da kullanılır. Satır
-        # içi kopya, tüketici ajanlarla sözleşme ayrışmasına yol açmıştı
-        # (resonance_synthesizer bio/posts bekliyordu → her görevde erken dönüş).
-        payload = {
-            **build_user_context(user_rituals, user_playlist, user_envies),
-            # Preserve the original strings independently; subject notes are
-            # operator assertions, never inserted into collected evidence.
-            "operator_context": operator.model_dump(),
-            "subject_context": req.subject_context.model_dump() if req.subject_context else None,
-            "target_profile": {"bio": "", "posts": [], "post_times": [], "images": []},
-            # Amaç kaybi fix: Aspasia goal'leri payload'da yasar; router yoksa
-            # eski plani aynen kurar. Gecerlilik/uydurma filtresi router'da.
-            "aspasia_goals": list(req.aspasia_goals or []),
-            "outreach_intent": (getattr(req, "outreach_intent", "") or "").strip(),
-        }
-        
-        # Otonom Cookie Rotasyonu — canlı LCD oturumu önceliklidir.
-        cookie = ""
-        live_session = (vault.get("ig_sessionid", "") or "").strip()
-        if live_session:
-            cookie = live_session
-            broadcast_log(client_id, "INFO", "DAEMON: Canlı LCD oturum çerezi kullanılıyor.")
-        else:
-            cookie_pool = vault.get("x_cookie", "").strip()
-            if cookie_pool:
-                cookie_list = [c.strip() for c in cookie_pool.split('\n') if c.strip()]
-                if cookie_list:
-                    import random
-                    cookie = random.choice(cookie_list)
-                    broadcast_log(client_id, "INFO", "DAEMON: Rotasyondan rastgele cookie seçildi.")
-                
-        room = get_room(client_id)
-        operator_id = room_operator_id(room, _get_principal)
-        authorized_for_this_task = consume_room_authorization(
-            room,
-            alternative="cross_platform",
-            url=(req.url or "").strip(),
-            operator_id=operator_id,
-            task_id=task_id,
-        )
-        enable_cross = (
-            _flag_env("ENABLE_CROSS_PLATFORM")
-            or bool(vault.get("allow_cross_platform_fallback"))
-            or authorized_for_this_task
-        )
-        effective_type = _effective_scraper_type(req.url, req.scraper_type)
-        if req.url and effective_type == "cross" and not enable_cross:
-            broadcast_log(
-                client_id, "WARNING",
-                f"ÇAPRAZ OSINT KAPALI: {req.url} — Çapraz platform OSINT taraması sistem ayarlarında (ENABLE_CROSS_PLATFORM) devre dışı bırakılmış.",
-            )
-            offer_alternative_authorization(
-                room,
-                url=req.url,
-                task_id=task_id,
-                reason="cross_platform_disabled",
-                principal_getter=_get_principal,
-                broadcast_log=broadcast_log,
-                client_id=client_id,
-            )
-            broadcast_result_error(
-                client_id, "cross_platform_disabled",
-                "Çapraz platform araması şu an kapalı. Ayarlar ekranından 'Açık kaynak ve çapraz aramaya otomatik geç' seçeneğini açarak tekrar deneyebilirsiniz.",
-                task_id,
-            )
-            return
-        if req.url and effective_type == "unsupported_web":
-            if not enable_cross:
-                broadcast_log(
-                    client_id, "WARNING",
-                    f"PLATFORM DESTEKLENMİYOR: {req.url} — tanınmayan URL; çapraz arama (ENABLE_CROSS_PLATFORM) kapalı olduğu için analiz başlatılmadı.",
-                )
-                offer_alternative_authorization(
-                    room,
-                    url=req.url,
-                    task_id=task_id,
-                    reason="unsupported_platform",
-                    principal_getter=_get_principal,
-                    broadcast_log=broadcast_log,
-                    client_id=client_id,
-                )
-                broadcast_result_error(
-                    client_id, "unsupported_platform",
-                    "Bu bağlantı doğrudan kazınamaz. Ayarlar ekranından 'Açık kaynak ve çapraz aramaya otomatik geç' seçeneğini açarak inceleme başlatabilirsiniz.",
-                    task_id,
-                )
-                return
-            effective_type = "cross"
-        task_id = task_id or _new_task_id()
-
-        # [FAZ A · Retina] X DELİĞİ KAPANDI. Eskiden X'in sensörü yoktu: istek
-        # "yetki bekliyor" diye geri çevriliyor, yetki verildiğinde ise arama
-        # snippet'leri profil diye giydiriliyordu (uydurma takipçi sayısı
-        # dâhil). Artık X de Instagram gibi OMURGADAN kazınır:
-        #   platform_registry.scrape_x → capability spine → sensor.x.twscrape
-        # Sensör kanıt üretemezse sahte profil ÜRETİLMEZ; açık kaynak dosyası
-        # olduğu gibi işaretlenerek devam edilir (aşağıdaki web dosyası yolu).
-        x_sensor_reason = ""
-        x_profile: dict = {}
-        # [P0 · DENETİM 2026-10-16] Kanal durumu defteri: her sensör/araştırma
-        # "koştu / ÇALIŞMADI(sebep) / hata" üretir. Boş liste dönmek YASAK.
-        channel_runs: list[ChannelRun] = []
-        if req.url and effective_type == "x":
-            x_dispatch = await run_x_dispatch(
-                url=req.url,
-                vault_locked=not _check_vault_interlock(client_id),
-                scrape_x=scrape_x,
-                log=lambda lvl, msg: broadcast_log(client_id, lvl, msg),
-            )
-            x_sensor_reason = x_dispatch.reason
-            x_profile = x_dispatch.profile
-            channel_runs.extend(x_dispatch.channel_rows)
-
-        if req.url and effective_type == "instagram":
-            broadcast_log(client_id, "INFO", f"UPLINK: Hedefe sızılıyor -> {req.url} [INSTAGRAM]")
-            scrape_max = _bounded_env_int("PINEAL_SCRAPE_MAX_ATTEMPTS", 3, 1, 5)
-            # [ALTYAPI ÖLÇÜMÜ] Deneme döngüsü modülde (scrape_dispatch.py): tarayıcı
-            # ikilisi yoksa TEK denemede durur ve kurulum komutunu söyler.
-            attempt_result = await run_scrape_attempts(
-                url=req.url, cookie=cookie, max_attempts=scrape_max,
-                scrape=scrape_instagram,
-                log=lambda lvl, msg: broadcast_log(client_id, lvl, msg),
-            )
-            if attempt_result.insufficient_evidence is not None:
-                exc = attempt_result.insufficient_evidence
-                if not enable_cross:
-                    raise exc
-                # [GİZLİ HESAP KANIT KURTARMA] kurtarılan bio/isim/bağlı hesaplar:
-                priv_profile = getattr(exc, "profile_update", None) or {}
-                if priv_profile:
-                    payload["target_profile"].update(priv_profile)
-                    broadcast_log(
-                        client_id, "INFO",
-                        f"GİZLİ PROFİL KANITI KURTARILDI: bio='{priv_profile.get('bio', '')[:60]}', "
-                        f"takipçi={priv_profile.get('followers')}, takip={priv_profile.get('following')}"
-                    )
-                x_sensor_reason = str(exc)[:200]
-                broadcast_log(client_id, "WARNING", f"IG DOĞRUDAN KAZIMA KANIT ÜRETEMEDİ ({x_sensor_reason}); açık kaynak OSINT ile devam ediliyor.")
-                effective_type = "cross"
-            elif attempt_result.last_error is None:
-                payload["target_profile"].update(attempt_result.profile)
-                channel_runs.extend(
-                    instagram_channel_rows(
-                        post_count=len(payload["target_profile"].get("posts") or [])
-                    )
-                )
-                broadcast_log(client_id, "INFO", "TELEMETRİ: Veri ele geçirildi.")
-            elif enable_cross:
-                last_err = attempt_result.last_error
-                x_sensor_reason = f"{type(last_err).__name__}: {str(last_err)[:120]}"
-                broadcast_log(client_id, "WARNING", f"IG ALTYAPI HATASI ({x_sensor_reason}); açık kaynak OSINT ile devam ediliyor.")
-                effective_type = "cross"
-            else:
-                last_err = attempt_result.last_error
-                logger.error("HEDEF VERİSİ ALINAMADI: %s", str(last_err)[:200])
-                if attempt_result.infrastructure_failure:
-                    broadcast_log(client_id, "ERROR", remediation_hint())
-                broadcast_result_error(
-                    client_id, "failed", attempt_result.reject_message(), task_id,
-                )
-                return
-
-        if req.url and (effective_type == "cross" or (effective_type == "x" and not x_profile)):
-            osint = await run_osint_dossier(
-                url=req.url, effective_type=effective_type,
-                x_sensor_reason=x_sensor_reason,
-                target_profile=payload["target_profile"],
-                executor=executor, scrape_instagram=scrape_instagram, cookie=cookie,
-                log=lambda lvl, msg: broadcast_log(client_id, lvl, msg),
-            )
-            channel_runs.extend(osint.channel_rows)
-        if x_profile:
-            payload["target_profile"].update(x_profile)
-        if req.url and effective_type in ("instagram", "x"):
-            from agent_core.services.identity_context import enrich_public_identity_context
-            id_ctx = await enrich_public_identity_context(payload["target_profile"], getattr(executor, "search_engine", None))
-            if id_ctx:
-                payload["identity_context"] = id_ctx
-        # [FAZ A · Retina] Kasa gerçeği görev payload'ına yazılır: ajanlar
-        # capability omurgasını çağırırken durumu TAHMİN ETMEZ, operatörün
-        # mandalının tek sahibi olan interlock'tan okur (kasa kapalıysa hiçbir
-        # dış yetenek koşamaz). İkinci bir "env'den kasa okuma" katmanı yok.
-        # [ÇOCUK KİLİDİ] Beyan görev payload'ına da taşınır: omurga (koşucu)
-        # kilidi İKİNCİ kez uygular. Kapı zaten zorunlu tuttu; bu satır kuşak
-        # kuşak savunmadır — beyan kaybolsa bile kilit gevşemez, çünkü
-        # `coerce_minor_case` yarım/bozuk beyanı REDDEDER (fail-closed).
-        # [2026-10-23 · ONAY KABLOSU] Operatör çapraz arama için açık onay
-        # verdiyse (POST /api/scraper/authorize-alternative) bu görevde
-        # `sensor.identity.handle_probe` kapısı açılır. Onay yoksa hiçbir şey
-        # değişmez; env varsayılanı (KAPALI) korunur.
-        payload["policy"] = {
-            "vault_locked": not _check_vault_interlock(client_id),
-            "minor_case": _minor_case_for(client_id),
-            "cross_platform_authorized": bool(
-                authorized_for_this_task
-                or vault.get("allow_cross_platform_fallback")
-            ),
-            # [P1 · 2026-10-16] Hız kapısı bilinmiyorsa RET eder (fail-closed).
-            # Bu görev yolunda hız durumu ölçülmüyor; repo konvansiyonu (aynı
-            # dosyanın X kazıma yolu) `rate_ok=True` verir. Kasa kapısı ve
-            # ENABLE_* bayrakları ETKİLENMEZ.
-            "rate_ok": True,
-        }
-        # [P0 · DENETİM 2026-10-16] Kanal durumu defteri görev payload'ına taşınır;
-        # görev yürütücüsü bunu görev durumuna (WS telemetrisi) kopyalar.
-        payload["channel_status"] = serialize_channel_status(channel_runs)
-        # Arama motoru da aynı gerçeği görür. [KASA MANDALI] Eskiden burada
-        # "ücretsiz DuckDuckGo yolu bugünkü davranışını korur" yazıyordu — yani
-        # kasa kilitli olsa bile DuckDuckGo'ya istek ÇIKIYORDU. Bu delik
-        # kapatıldı: motor artık `search()` içinde, HTTP istemcisi
-        # OLUŞTURULMADAN önce mandala bakar ve kasa kilitliyse Tavily/SerpAPI/
-        # Exa/DuckDuckGo/SearXNG ayrımı yapmadan hepsini reddeder
-        # (status=VAULT_LOCKED, available=False). Canlı mandal oda kurulurken
-        # bağlandığı için bu anlık görüntü yalnız `rate_ok` gibi ek alanları taşır.
-        try:
-            executor.search_engine.set_policy(payload["policy"])
-        except Exception:
-            # Sessiz yutma YOK: politika aktarılamadıysa arama motoru dar
-            # tarafa (kilitli) düşer ve bunu operatörün görmesi gerekir.
-            logger.error(
-                "ARAMA MOTORU POLİTİKASI AKTARILAMADI — dar taraf: kasa KİLİTLİ "
-                "(dış arama reddedilecek)", exc_info=True,
-            )
-        (app.state.ckpt_input(task_id, payload, (app.state.rooms.get(client_id) or {}).get("_owner")) if hasattr(app.state, "ckpt_input") else None)
-        max_attempts = _bounded_env_int("PINEAL_TASK_MAX_ATTEMPTS", 3, 1, 3)
-        task_timeout = _bounded_env_int("PINEAL_TASK_TIMEOUT_SECONDS", 300, 1, 1800)
-        for attempt in range(1, max_attempts + 1):
-            try:
-                broadcast_log(
-                    client_id,
-                    "INFO",
-                    f"OPERASYON BAŞLATILIYOR (Deneme {attempt}/{max_attempts})...",
-                )
-                res = await asyncio.wait_for(
-                    executor.execute_task(payload, task_id),
-                    timeout=task_timeout,
-                )
-                setattr(res, "target_profile", payload.get("target_profile"))
-                broadcast_result(client_id, res)
-                return
-            except (InsufficientEvidenceError, ScraperInsufficientEvidenceError):
-                raise
-            except (asyncio.TimeoutError, TimeoutError):
-                # [BOSS-8] Zaman aşımı ARTIK yeniden başlatılmaz. Eski davranış:
-                # görev 300s'de iptal edilir, aynı ajanlar sıfırdan koşar ve
-                # LLM faturası 3'e katlanırdı — sonuç yine aynı darboğaz.
-                # Bunun yerine son kısmi durum 'timed_out' olarak yayınlanır.
-                _finalize_timed_out_mission(client_id, task_id, task_timeout)
-                return
-            except Exception as e:
-                broadcast_log(client_id, "ERROR", f"HATA: {type(e).__name__}: {str(e)[:100]}")
-                if attempt == max_attempts:
-                    broadcast_log(client_id, "ERROR", "SİSTEM PANİĞİ: MAKSİMUM DENEME AŞILDI.")
-                    # [028] fix: terminal durum MUTLAKA WS'ye düşer; exception'ı
-                    # yutmak UI'ı sonsuz 'işleniyor' durumunda asılı bırakır.
-                    broadcast_result_error(
-                        client_id, "failed",
-                        f"SİSTEM PANİĞİ: MAKSİMUM DENEME AŞILDI ({max_attempts}/{max_attempts}).",
-                        task_id,
-                    )
-                    return
-    except (InsufficientEvidenceError, ScraperInsufficientEvidenceError):
-        broadcast_result_error(
-            client_id, "halted_evidence", "DURDURULDU: YETERSİZ KANIT", task_id
-        )
-    except Exception as e:
-        broadcast_result_error(
-            client_id, "failed", f"SİSTEM PANİĞİ: {str(e)}", task_id
-        )
-
-def _finalize_timed_out_mission(client_id: str, task_id: str, budget_seconds: int) -> None:
-    """[BOSS-8] Görev bütçesi dolduğunda kısmi kanıtı terminal durumla yayınlar.
-
-    Eski davranışta timeout sessizce "failed" olur ve o ana kadar üretilen tüm
-    kanıt (ajan koşuları, kanıt zinciri, 7-sütun raporları) çöpe giderdi.
-    Oda kaydındaki son snapshot terminal işaretlenip `timed_out` durumuyla
-    yayınlanır; baştan koşma yoktur.
-    """
-    from agent_core.domain.pipeline_status import PipelineStatus
-
-    room = app.state.rooms.get(client_id)
-    partial = None
-    if room is not None:
-        partial = (room.get("active_tasks") or {}).get(task_id)
-    if partial is not None:
-        try:
-            partial.status = PipelineStatus.TIMED_OUT
-            partial.halted_reason = (
-                f"Görev bütçesi doldu ({budget_seconds}s). Kısmi kanıt korundu; "
-                "aynı darboğaz tekrar tıkanmasın diye görev baştan koşulmadı."
-            )
-        except Exception:  # pragma: no cover - savunma: şema dışı snapshot
-            partial = None
-    broadcast_log(
-        client_id,
-        "ERROR",
-        f"ZAMAN AŞIMI: görev {budget_seconds}s bütçesini aştı. Görev baştan "
-        "başlatılmadı (tekrarlanan tıkanma + 3x maliyet önlenir).",
-    )
-    if partial is not None:
-        broadcast_result(client_id, partial)
-    broadcast_result_error(
-        client_id, PipelineStatus.TIMED_OUT.value,
-        f"ZAMAN AŞIMI: {budget_seconds}s bütçesi doldu; kısmi kanıt yayınlandı.", task_id,
-    )
-
-
-def broadcast_result_error(client_id, status, msg, task_id: Optional[str] = None):
-    broadcast_log(client_id, "ERROR", msg)
-    # [SESSİZ RET 2026-11-11] Ret KALICI kayda da geçer; aksi hâlde görev
-    # geçmişte hiç görünmüyordu. Yardımcı ayrı modülde
-    # (`backend/services/task_rejection.py`) — api.py tavanı büyümesin.
-    room = app.state.rooms.get(client_id)
-    if room is not None and task_id:
-        record_terminal_reject(
-            (room.get("executor").memory if room.get("executor") else None),
-            task_id, status, msg,
-        )
-    # [BOSS-2] Terminal hata bildirimi oda kaydını da kapatır; aksi hâlde
-    # snapshot "processing" kalıp odayı kalıcı 503'e kilitliyordu.
-    room = app.state.rooms.get(client_id)
-    if room is not None:
-        _close_active_task(room, task_id, status)
-        if task_id:
-            room["latest_result"] = {"task_id": task_id, "status": status, "halted_reason": msg, **task_state_fields(status)}
-    payload = {"type": "result", "status": status, **task_state_fields(status)}
-    if task_id:
-        payload["task_id"] = task_id
-    _enqueue(client_id, ("result_error", payload))
-
-async def _send_result_error(room: dict, data: dict):
-    await _send_ws(room, _ws_json(data))
-
-def broadcast_result(client_id, res):
-    room = app.state.rooms.get(client_id)
-    if room is None:
-        return
-    _prune_room_stale_state(room)  # [AUDIT R1]
-    decision = _lifecycle(room).transition(res.task_id, res.status)
-    if not decision.accepted:
-        return
-    # [BOSS-2] Snapshot nesnesi terminal duruma geçmemişse (ör. iptal/istisna
-    # sonrası geç gelen sonuç) oda kaydı burada kapatılır.
-    _close_active_task(room, getattr(res, "task_id", None), getattr(res, "status", None)); (app.state.ckpt_persist(client_id, res) if hasattr(app.state, "ckpt_persist") else None)
-
-    def find(chain, name):
-        for e in chain:
-            if e["agent"] == name:
-                return e["result"]
-        return None
-
-    def _dump_field(val):
-        if val is None:
-            return None
-        if hasattr(val, "model_dump"):
-            return val.model_dump(mode="json")
-        return val
-
-    payload = {
-        "type": "result",
-        **task_state_fields(res),
-        "task_id": res.task_id,
-        "status": res.status,
-        "evidence_chain": redact_structure(getattr(res, "evidence_chain", []) or []),
-        "mirror": find(res.evidence_chain, "mirror_truth"),
-        "reading": find(res.evidence_chain, "human_behavior"),
-        "reso": find(res.evidence_chain, "resonance_calc"),
-        "hook": find(res.evidence_chain, "pattern_interrupt"),
-        # W4: zincir durumu final result'ta da korunur; UI snapshot bilgisini
-        # kaybetmesin diye planned/completed/runs buraya da girer.
-        "planned_agents": getattr(res, "planned_agents", []) or [],
-        "completed_agents": getattr(res, "completed_agents", []) or [],
-        "runs": {
-            name: _serialize_run_entry(run, with_timestamps=False)
-            for name, run in (getattr(res, "agent_runs", None) or {}).items()
-        },
-        "follower_audit": _dump_field(getattr(res, "follower_audit", None)),
-        "timing_forensics": _dump_field(getattr(res, "timing_forensics", None)),
-        "depth_report": _dump_field(getattr(res, "depth_report", None)),
-        "visual_evidence": _dump_field(getattr(res, "visual_evidence", None)),
-        "shadow_profile": _dump_field(getattr(res, "shadow_profile", None)),
-        "osint_footprint": _dump_field(getattr(res, "osint_footprint", None)),
-        "target_profile": getattr(res, "target_profile", None),
-        # [P0 · DENETİM 2026-10-16] Kanal durumu: "koştu / ÇALIŞMADI(sebep)".
-        "channel_status": getattr(res, "channel_status", None) or [],
-        **_pillar_payload_fields(res),
-        "telemetry": getattr(res, "telemetry", None)
-    }
-    # [FAZ B · B7] DEĞİŞİM İZLEME: her biten görev, aynı hedefin GEÇMİŞİNE bir
-    # parmak izi bırakır. Sonraki görev "ne değişti?" sorusunu cevaplayabilir.
-    # Yazma asla yayını bozmaz (try/except) ve önceki kayıt yoksa fark
-    # UYDURULMAZ (rapor `available:false` + sebep `no_baseline` kalır).
-    try:
-        payload["changes"] = _record_change_snapshot(room, res)
-    except Exception as exc:  # değişim izleme asıl sonucu asla bozmasın
-        logger.debug("change tracking skipped: %s", type(exc).__name__)
-    # [FAZ B · B2/B3] HAFIZA KRİSTALİ: görev bitince kanıt, hedefin KALICI
-    # hafızasına işlenir. Sonraki görev aynı hedefe bakarken "geçmişte ne
-    # bulmuştuk?" sorusunu cevaplayabilir (recall).
-    try:
-        payload["memory"] = _crystallize_task(room, res)
-    except Exception as exc:  # kristal asıl sonucu asla bozmasın
-        logger.debug("memory crystal skipped: %s", type(exc).__name__)
-
-    room["latest_result"] = payload
-    _enqueue(client_id, ("result", payload))
-
-
-def _record_change_snapshot(room: dict, res: Any) -> dict:
-    """Görevin kanıtını hedef geçmişine yazar + öncekiyle farkını döner."""
-    precomputed = getattr(res, "changes", None)
-    if isinstance(precomputed, dict) and "available" in precomputed:
-        return precomputed
-
-    from agent_core.services.change_tracker import (
-        build_snapshot,
-        diff_snapshots,
-        latest_before,
-        record_snapshot,
-    )
-
-    executor = room.get("executor")
-    storage = getattr(getattr(executor, "memory", None), "storage_path", "./memory/")
-    chain = list(getattr(res, "evidence_chain", []) or [])
-    profile = getattr(res, "target_profile", None) or {}
-
-    snapshot = build_snapshot(chain, profile, task_id=str(getattr(res, "task_id", "") or ""))
-    if not snapshot.target:
-        return {"available": False, "reason": "no_target", "machine_note": "DEĞİŞİM: hedef anahtarı yok."}
-
-    previous = latest_before(storage, snapshot.target, snapshot.task_id)
-    report = diff_snapshots(previous, snapshot)
-    record_snapshot(storage, snapshot)
-    return report.model_dump()
-
-def _crystallize_task(room: dict, res: Any) -> dict:
-    """Görevin kanıtını hedefin kristaline işler + özetini döner."""
-    from agent_core.services import memory_crystal
-    from agent_core.services.change_tracker import target_key
-
-    executor = room.get("executor")
-    storage = getattr(getattr(executor, "memory", None), "storage_path", "./memory/")
-    task_id = str(getattr(res, "task_id", "") or "")
-    profile = getattr(res, "target_profile", None) or {}
-
-    memory_payload: Any = {}
-    try:
-        memory_payload = executor.memory.get_task_memory(task_id) or {}
-    except Exception:  # bellek okunamazsa kanıt zinciriyle devam edilir
-        memory_payload = {}
-
-    evidence = memory_payload.get("evidence")
-    if not evidence:
-        evidence = list(getattr(res, "evidence_chain", []) or [])
-    if not isinstance(profile, dict):
-        profile = {}
-
-    target = target_key(profile, evidence if isinstance(evidence, list) else [])
-    if not target:
-        return {
-            "available": False,
-            "reason": "no_target",
-            "machine_note": "KRİSTAL: hedef anahtarı yok — hatıra işlenmedi.",
-        }
-
-    query = " ".join(
-        str(profile.get(field) or "")
-        for field in ("username", "name", "bio")
-    ).strip()
-    crystal = memory_crystal.crystallize(target, task_id, evidence, base=storage)
-    payload = memory_crystal.summarize(target, base=storage)
-    # Bu görev kendi hatıralarını geri çağırmaz (yalnız GEÇMİŞ bağlam).
-    payload["recall_preview"] = [
-        hit.model_dump()
-        for hit in memory_crystal.recall(
-            target, query or target, base=storage, exclude_task_id=task_id
-        ).hits
-    ]
-    payload["crystallized_task"] = task_id
-    payload["machine_note"] = crystal.machine_note or payload.get("machine_note", "")
-    return payload
-
-
-async def _send_result(room: dict, data: dict):
-    result_telemetry = dict(data.get("telemetry") or {})
-    result_telemetry["delivery"] = _delivery_status(room)
-    result_telemetry["lifecycle"] = _lifecycle(room).metrics()
-    data = {**data, "telemetry": result_telemetry}
-    await _send_ws(room, _ws_json(data))
-
-@app.post("/api/initiate")
-async def api_initiate(req: InitiatePayload, request: Request):
-    if not rate_limit(f"initiate:{_rate_identity(request)}", "initiate"):
-        return JSONResponse(
-            {"error": {"code": "RATE_LIMITED", "message": "Çok fazla görev başlatma isteği; bir dakika içinde tekrar deneyin."}},
-            status_code=429,
-        )
-    # [ÇOCUK KİLİDİ — API GİRİŞİ] Kasa kapısından ÖNCE ve url koşulundan
-    # BAĞIMSIZ: beyan varsa oda kilitlidir; boş url'li görev dâhil hiçbir
-    # istek gövdesi çalışmaz (çocuk kilidi istisnasızdır).
-    if (blocked := _require_minor_clearance(req.client_id, subject=req.url)) is not None:
-        return blocked
-    if (denied := _require_subject_consent(req.subject_consent, "hedef profili / URL kişisel veridir")) is not None:
-        return denied
-    # VAULT INTERLOCK: anahtar çevrilmeden dünyaya OSINT/Scraper isteği yok.
-    # [KASA MANDALI] Artık elle yazılmış ikinci bir kopya değil, tüm
-    # dış-çıkış uçlarının paylaştığı TEK kapı (`_require_vault_open`).
-    if req.url and req.url.strip():
-        if (locked := _require_vault_open(req.client_id)) is not None:
-            return locked
-    room = get_room(req.client_id)
-    if _active_tasks_full(room):
-        return JSONResponse(
-            {
-                "error": {
-                    "code": "ACTIVE_TASKS_FULL",
-                    "message": (
-                        f"Oda aktif görev tavanını doldurdu (>{_ROOM_ACTIVE_TASKS_CAP}); "
-                        "aktif görevler tamamlanana kadar yeni görev başlatılamaz."
-                    ),
-                }
-            },
-            status_code=503,
-        )
-    task_id = _new_task_id()
-    # GÖREV SAHİPLİĞİ KAYDI: kanıt dosyası üretilmeden ÖNCE yazılır; aksi halde
-    # kayıt ile dosya arasındaki pencerede görev sahipsiz görünür ve başka bir
-    # operatör sahiplenebilirdi. `_owner` oda mühründen gelir (`get_room`).
-    try:
-        from agent_core.services.consent_ledger import record_consent_entry
-
-        record_consent_entry(
-            task_id=task_id,
-            subject=req.url,
-            client_id=req.client_id,
-            operator_id=str(room.get("_owner") or _get_principal() or "anonymous"),
-            consent_declared=True,
-            purpose=req.consent_purpose or req.outreach_intent or "profile_investigation",
-            retention_days=room.get("vault", {}).get("retention_days"),
-            channel="api_initiate",
-            storage_root=getattr(get_executor(req.client_id).memory, "storage_path", None),
-        )
-    except Exception:
-        logger.warning("Rıza defteri kaydı yazılamadı", exc_info=True)
-        return JSONResponse(
-            {"error": {"code": "CONSENT_LEDGER_UNAVAILABLE", "message": "Rıza kaydı yazılamadı; görev başlatılmadı."}},
-            status_code=503,
-        )
-    if not _record_task_owner(task_id, room.get("_owner") or _get_principal()):
-        return JSONResponse(
-            {"error": {"code": "TASK_OWNERSHIP_UNAVAILABLE", "message": "Görev sahipliği kaydedilemedi; görev başlatılmadı."}},
-            status_code=503,
-        )
-    _lifecycle(room).transition(task_id, "processing")
-    # Agent Rack: görev başladı — tüm slotlar BEKLEMEDE (Wait).
-    # [RÖNTGEN 2026-09-23] Eskiden burada "tahmini plan" bahanesiyle
-    # set_all_ready() çağrılıyordu: daha tek bir ajan çalışmadan rack 12/12
-    # READY gösteriyordu. Ready/Active geçişlerinin TEK kaynağı executor'ın
-    # gerçek ajan geçişleridir (PinealExecutor._rack_update).
-    if HAS_AGENT_RACK and get_tracker:
-        try:
-            tracker = get_tracker()
-            await tracker.set_all_wait()
-        except Exception as exc:
-            logger.warning(
-                "[api_initiate] beklenmeyen hata (Exception) yutulmadı — iz bırakıldı: %s", exc, exc_info=True
-            )
-    mission = asyncio.create_task(run_mission(req, task_id))
-    room["mission_tasks"][task_id] = mission
-
-    def _on_mission_done(_task, _room=room):
-        _room["mission_tasks"].pop(task_id, None)
-        _room.setdefault("_finished_missions", set()).add(task_id)
-        _finalize_finished_missions(_room)
-
-    mission.add_done_callback(_on_mission_done)
-    return {"status": "started", "task_id": task_id}
-
-class VaultPayload(BaseModel):
-    client_id: str
-    x_cookie: str = ""
-    ig_cookie: str = ""
-    ig_sessionid: str = ""
-    api_key: str = ""
-    tavily_key: str = ""
-    serpapi_key: str = ""
-    exa_key: str = ""
-    local_url: str = ""
-    local_model: str = ""
-    # Optional so omitted != explicit false (UI toggle must be able to turn local OFF).
-    use_local: Optional[bool] = None
-    # FAZ 3: dogrudan-saglayici anahtarlari {provider_id: key}. Yalniz odaya
-    # ozel gateway bellegine yazilir; degerler asla loglanmaz/dondurulmez.
-    provider_keys: Optional[Dict[str, str]] = None
-    capability_profile: Optional[str] = None
-    allow_cross_platform_fallback: Optional[bool] = None
-    retention_days: Optional[int] = Field(default=None, ge=1, le=3650)
-    
-@app.post("/api/vault")
-async def api_vault(req: VaultPayload):
-    # [FORENSIC VAULT-INTERLOCK] Placeholder fail-closed: ret HER ŞEYDEN ÖNCE
-    # yapılır, böylece reddedilen istek HİÇBİR bayrak kuramaz (kısmi mutasyon yok).
-    if req.api_key and not _is_real_key(req.api_key):
-        return JSONResponse(
-            {"error": {"code": "PLACEHOLDER_KEY", "message": "KASA REDDETTİ: API anahtarı placeholder (ör. sk-or-v1-YOUR...); gerçek anahtar girin."}},
-            status_code=400,
-        )
-    if req.x_cookie and not _cookie_pool_has_key(req.x_cookie):
-        return JSONResponse(
-            {"error": {"code": "PLACEHOLDER_KEY", "message": "KASA REDDETTİ: cookie havuzunda gerçek anahtar malzemesi yok (boş/placeholder)."}},
-            status_code=400,
-        )
-    ig_session = req.ig_sessionid or req.ig_cookie
-    if ig_session and not _is_real_key(ig_session):
-        return JSONResponse(
-            {"error": {"code": "PLACEHOLDER_KEY", "message": "KASA REDDETTİ: Instagram oturum çerezi placeholder (boş/örnek); gerçek sessionid girin."}},
-            status_code=400,
-        )
-    vault = get_vault(req.client_id)
-    executor = get_executor(req.client_id)
-    credential_submitted = bool(req.x_cookie or req.api_key or ig_session)
-    if req.x_cookie:
-        vault["x_cookie"] = req.x_cookie
-        broadcast_log(req.client_id, "INFO", "KASA: Twitter/X Cookie belleğe mühürlendi.")
-    if ig_session:
-        vault["ig_sessionid"] = ig_session.strip()
-        broadcast_log(req.client_id, "INFO", "KASA: Instagram oturum çerezi (sessionid) belleğe mühürlendi.")
-    if req.api_key:
-        executor.llm_gateway.set_key(req.api_key, unlock_live=True)
-        if shadow_executor is not None:
-            shadow_executor.llm_gateway.set_key(req.api_key, unlock_live=True)
-        if dialogue_manager is not None:
-            dialogue_manager.llm.set_key(req.api_key, unlock_live=True)
-        if aspasia_chief is not None and getattr(aspasia_chief, "llm", None) is not None:
-            aspasia_chief.llm.set_key(req.api_key, unlock_live=True)
-        vault["or_key"] = True
-        broadcast_log(req.client_id, "INFO", "KASA: API Anahtarı girildi. Ağ geçidi aktif — canlı LLM kilidi açıldı.")
-        
-    # FAZ 3: dogrudan-saglayici anahtarlari (oda gateway bellegi; degerler
-    # loglanmaz, yalniz uygulanan saglayici ID'leri isaretlenir).
-    if req.provider_keys:
-        applied = []
-        gateways = [executor.llm_gateway]
-        if shadow_executor is not None:
-            gateways.append(shadow_executor.llm_gateway)
-        if dialogue_manager is not None:
-            gateways.append(dialogue_manager.llm)
-        if aspasia_chief is not None and getattr(aspasia_chief, "llm", None) is not None:
-            gateways.append(aspasia_chief.llm)
-        for provider_id, provider_key in req.provider_keys.items():
-            # [FORENSIC VAULT-INTERLOCK] Placeholder havuza girmez; atlanan
-            # ID dürüstçe raporlanır (değer asla loglanmaz).
-            if not _is_real_key(provider_key):
-                broadcast_log(req.client_id, "WARNING", f"KASA: placeholder saglayici anahtari reddedildi: {provider_id}")
-                continue
-            ok = True
-            for gateway in gateways:
-                try:
-                    gateway.set_provider_key(provider_id, provider_key)
-                except (ValueError, AttributeError):
-                    ok = False
-            if ok:
-                applied.append(str(provider_id))
-            else:
-                broadcast_log(req.client_id, "WARNING", f"KASA: saglayici anahtari uygulanamadi: {provider_id}")
-        if applied:
-            credential_submitted = True
-            vault["provider_keys_set"] = sorted(set(applied))
-            broadcast_log(req.client_id, "INFO", f"KASA: {len(applied)} dogrudan-saglayici anahtari havuza eklendi.")
-
-    if req.local_url or req.local_model or req.use_local is not None:
-        active = bool(req.use_local) if req.use_local is not None else bool(vault.get("use_local", False))
-        executor.llm_gateway.set_local_config(
-            base_url=req.local_url or None,
-            model_name=req.local_model or None,
-            active=active,
-        )
-        if aspasia_chief is not None and getattr(aspasia_chief, "llm", None) is not None:
-            aspasia_chief.llm.set_local_config(
-                base_url=req.local_url or None,
-                model_name=req.local_model or None,
-                active=active,
-            )
-        if req.use_local is not None:
-            vault["use_local"] = active
-        broadcast_log(req.client_id, "INFO", f"KASA: Yerel Kısıtlamasız LLM Yapılandırıldı ({req.local_model or 'Ollama/LM Studio'}).")
-
-    if req.tavily_key or req.serpapi_key or req.exa_key:
-        # [FORENSIC VAULT-INTERLOCK] Yalnızca GERÇEK arama anahtarları
-        # uygulanır ve bayrak kurar; placeholder sessizce bayrak kuramaz.
-        real_search = {
-            name: val for name, val in (
-                ("tavily", req.tavily_key),
-                ("serpapi", req.serpapi_key),
-                ("exa", req.exa_key),
-            ) if _is_real_key(val)
-        }
-        provided = [name for name, val in (
-            ("tavily", req.tavily_key),
-            ("serpapi", req.serpapi_key),
-            ("exa", req.exa_key),
-        ) if val]
-        rejected = [name for name in provided if name not in real_search]
-        if rejected:
-            broadcast_log(req.client_id, "WARNING", f"KASA: placeholder arama anahtari reddedildi: {', '.join(rejected)}")
-        if real_search:
-            executor.search_engine.set_keys(
-                tavily=real_search.get("tavily"),
-                serpapi=real_search.get("serpapi"),
-                exa=real_search.get("exa"),
-            )
-        # Kasa durumu değişti: omurga politikası da yenilenir (tek kaynak).
-        try:
-            executor.search_engine.set_policy(
-                {"vault_locked": not _check_vault_interlock(req.client_id)}
-            )
-        except Exception:
-            logger.error(
-                "ARAMA MOTORU POLİTİKASI AKTARILAMADI (/api/vault) — dar taraf: "
-                "kasa KİLİTLİ",
-            )
-            get_room(req.client_id)["vault_manually_locked"] = True
-            return JSONResponse({"error": {"code": "VAULT_POLICY_FAILED", "message": "Kasa politikası uygulanamadı; kasa kilitli."}}, status_code=503)
-        if real_search:
-            vault["search_keys"] = True
-            credential_submitted = True
-            broadcast_log(req.client_id, "INFO", "KASA: Arama Motoru anahtarları mühürlendi.")
-
-    if req.capability_profile is not None and str(req.capability_profile).strip() != "":
-        from agent_core.capabilities.state import set_runtime_capability_profile
-
-        try:
-            applied_profile = set_runtime_capability_profile(req.capability_profile)
-        except ValueError:
-            return JSONResponse(
-                {"error": {"code": "INVALID_CAPABILITY_PROFILE", "message": "Geçersiz çalışma kipi seçimi."}},
-                status_code=400,
-            )
-        vault["capability_profile"] = applied_profile
-        broadcast_log(req.client_id, "INFO", f"AYARLAR: Çalışma kipi güncellendi ({applied_profile}).")
-
-    if req.allow_cross_platform_fallback is not None:
-        vault["allow_cross_platform_fallback"] = bool(req.allow_cross_platform_fallback)
-
-    if req.retention_days is not None:
-        vault["retention_days"] = int(req.retention_days)
-        os.environ["PINEAL_RETENTION_DAYS"] = str(int(req.retention_days))
-        try:
-            executor.memory.purge_expired(float(req.retention_days))
-        except Exception:
-            logger.debug("Saklama süresi temizliği atlandı", exc_info=True)
-
-    # Only newly submitted key material may reopen a manually locked room.
-    if credential_submitted and _room_vault_unlocked(vault):
-        get_room(req.client_id)["vault_manually_locked"] = False
-    return {"status": "secured"}
-
-class OverridePayload(BaseModel):
-    client_id: str
-    # [FIX #3] Sınırsız str alanları learnings.json'a sınırsız büyütme
-    # + inject promptuna sınırsız enjeksiyon oluyordu; sınırlar hem
-    # depolamayı hem prompt maliyetini sınırlar.
-    fact: str = Field(min_length=1, max_length=2000)
-    tag: str = Field(min_length=1, max_length=64)
-
-
-def _read_learnings_safe(lp: str) -> tuple:
-    """[AUDIT P2-9] learnings.json'ı her zaman (liste, sorun) olarak döndürür.
-
-    Eskiden `json.load` try/except'i OLMADAN çağrılıyordu: dosya bir kez
-    bozulursa (elle düzenleme, yarım yazma) endpoint KALICI 500 üretiyordu.
-    Bozuk/şemasız dosya [] sayılır; orijinal baytlar ayrı yedeklenir (aşağı).
-    """
-    if not os.path.exists(lp):
-        return [], None
-    try:
-        with open(lp, encoding="utf-8") as f:
-            data = json.load(f)
-    except (json.JSONDecodeError, UnicodeDecodeError, OSError, RecursionError) as exc:
-        # [AUDIT N2] RecursionError: derin nested JSON (geçerli JSON ama
-        # ~60.000 seviye) json.load'ı RecursionError'a düşürür; eski catch
-        # tuple'ında YOKTU -> endpoint KALICI 500 üretiyordu ve dosya
-        # quarantine'edilmiyordu (dosya bozulmadan kaldığı için her istek
-        # aynı 500'ü veriyordu).
-        logger.warning(
-            "LEARNINGS_CORRUPT: %s okunamadı (%s: %s); boş liste + yedek",
-            lp, type(exc).__name__, str(exc)[:80],
-        )
-        return [], "corrupt"
-    if not isinstance(data, list):
-        logger.error("LEARNINGS_SCHEMA_INVALID: %s bir JSON listesi değil (%s)", lp, type(data).__name__)
-        return [], "schema"
-    return data, None
-
-
-def _quarantine_learnings(lp: str, problem: str) -> Optional[str]:
-    """Bozuk dosyayı okunabilir kalıcılıkla yedekler; dönen değer yedek yolu.
-
-    [AUDIT N3] Yedekler ARTIK Sınırlı: her bozuk olay 1 dosya üretiyordu
-    (ölçülen: 20 olay -> 20 dosya) ve hiçbir temizleyici yoktu — R1 deseninin
-    disk versiyonu. Yedek başına `PINEAL_LEARNINGS_BACKUP_KEEP` (5) son
-    yedek tutulur; en eski fazlası silinir. Ad içindeki mikrosaniye damgası
-    sözlük sıralamasında kronolojiktir.
-    """
-    stamp = datetime.now().strftime("%Y%m%dT%H%M%S%f")
-    backup = f"{lp}.{problem}.{stamp}"
-    try:
-        os.replace(lp, backup)
-    except OSError as exc:
-        logger.warning("LEARNINGS_BACKUP_FAILED: %s (%s)", lp, str(exc)[:80])
-        return None
-    try:
-        keep = max(1, int(os.getenv("PINEAL_LEARNINGS_BACKUP_KEEP", "5")))
-    except (TypeError, ValueError):
-        keep = 5
-    base, _ = os.path.split(lp)
-    prefix = os.path.basename(lp) + "."
-    try:
-        backups = sorted(
-            (
-                name for name in os.listdir(base)
-                if name.startswith(prefix) and name[len(prefix):].split(".")[0] in ("corrupt", "schema")
-            )
-        )
-        for name in backups[:-keep]:
-            try:
-                os.remove(os.path.join(base, name))
-            except OSError as exc:
-                # Eski yedek temizliği: dosya zaten gone/erişilemez — debug izi.
-                logger.debug("[_quarantine_learnings] eski yedek silinemedi: %s -> %s", name, exc)
-    except OSError as exc:
-        # Listeleme/erişim hatası: karantina yine de üst katmana bildirilir.
-        logger.warning("[_quarantine_learnings] yedekler listelenemedi — iz bırakıldı: %s", exc, exc_info=True)
-    return backup
-
-
-def _write_learnings_atomic(lp: str, data: list) -> None:
-    """[AUDIT P2-9] Atomik yazım: yarım/kısmi dosya bir daha asla oluşmaz."""
-    tmp = f"{lp}.tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, lp)
-
-
-@app.post("/api/override")
-async def api_override(req: OverridePayload):
-    quarantined = None
-    if req.fact.strip():
-        executor = get_executor(req.client_id)
-        mem_dir = executor.memory.storage_path
-        lp = executor.injector.resolve_path(mem_dir)
-        def _locked_override_write():
-            from backend.routes.commander import locked_learnings
-            with locked_learnings(lp):
-                learn, problem = _read_learnings_safe(lp)
-                backup = _quarantine_learnings(lp, problem) if problem else None
-                learn.append({"fact": req.fact.strip(), "tag": req.tag.strip(), "ts": datetime.now().isoformat(), "hash": hashlib.sha256(req.fact.strip().encode()).hexdigest()[:12]})
-                _write_learnings_atomic(lp, learn)
-                return backup
-        quarantined = await asyncio.to_thread(_locked_override_write)
-        if quarantined:
-            broadcast_log(req.client_id, "WARNING", f"HAFIZA: bozuk learnings.json yedeklendi ({os.path.basename(quarantined)}); kayıtsız devam")
-        broadcast_log(req.client_id, "INFO", f"HAFIZA: Yeni konsept mühürlendi [{req.tag.strip()}]")
-    return {"status": "sealed", "quarantined": quarantined}
-
-# [API-BÖLME 3 · 2026-10-16] `/api/telemetry` ucu `backend/routes/telemetry.py`
-# modülüne taşındı (api.py tek-modül tavanı; bkz. API_MONOLITH_SPLIT_PLAN §4).
-# Dış sözleşme korunur: ad, yol ve gövde aynen; yalnız bağımlılıklar ENJEKTE
-# edilir. `api_telemetry` adı dışarıdan yeniden ihraç edilir. Kayıt, bağımlılık
-# tanımları TAMAMlandıktan sonra yapılır (aşağıda `app.include_router` bloğu).
-def _agent_statuses_snapshot() -> dict:
-    """Agent Rack durum anlık görüntüsü (hata halinde boş sözlük)."""
-    if not HAS_AGENT_RACK or not get_tracker:
-        return {}
-    try:
-        tracker = get_tracker()
-        return tracker.get_all_statuses() if tracker else {}
-    except Exception:
-        return {}
-
-
-
-
-
-# ─── v5.0: Agent Rack + Vault + Dialogue Manager canlı köprüleri ─────────
-
-@app.get("/api/agents/status")
-async def api_agents_status():
-    """12 ajanin anlik durumu - Agent Rack beslenir.
-
-    ``source`` UI'nin KAYNAK satırını besler ve GERÇEK taşıyıcıyı beyan eder:
-      - ``redis_bus``  : PING'lenmiş Redis bağlantısı üzerinden okundu
-      - ``in_memory``  : Redis yok/bağlanamadı, süreç-içi bellek
-      - ``fallback``   : Agent Rack modülü hiç yüklenmedi
-      - ``error``      : okuma patladı
-    [RÖNTGEN 2026-09-23] Eskiden tracker varsa koşulsuz ``redis_bus``
-    yazılıyordu; Redis kapalıyken bile UI "REDIS PUB/SUB" etiketi basıyordu.
-    """
-    if not HAS_AGENT_RACK or not get_tracker:
-        return {"agents": [], "source": "fallback", "count": 0}
-    try:
-        tracker = get_tracker()
-        agents = tracker.get_status_list()
-        state_fn = getattr(getattr(tracker, "redis_bus", None), "connection_state", None)
-        source = state_fn() if callable(state_fn) else "in_memory"
-        return {
-            "agents": agents, "source": source, "count": len(agents),
-            # Çok-süreçli işaretçi filosu: sinyal kaybı (deaf/unreachable)
-            # AÇIKça yüzeye çıkar — son sinyalin yaşı ve dinamik eşik.
-            "beacon": await _beacon_liveness(getattr(app.state, "redis_bus", None)),
-        }
-    except Exception as e:
-        logger.warning(f"Agent status okuma hatasi: {e}")
-        return {"agents": [], "source": "error", "error": str(e)[:100], "count": 0}
-
-
-@app.post("/api/agents/status/{agent_id}")
-async def api_update_agent_status(agent_id: str, status: str, metadata: Optional[dict] = None):
-    """Ajan durumunu guncelle - Docker Compose servisleri buraya POST eder"""
-    if not HAS_AGENT_RACK or not get_tracker:
-        return {"status": "fallback", "agent_id": agent_id}
-    try:
-        tracker = get_tracker()
-        result = await tracker.update_status(agent_id, status, metadata)
-        # WS uzerinden de yayinla
-        # Tum odalara broadcast
-        for client_id in list(app.state.rooms.keys()):
-            room = app.state.rooms.get(client_id)
-            if room:
-                payload = _ws_json({
-                    "type": "agent_status_update",
-                    "agent_id": agent_id,
-                    "status": status,
-                    "timestamp": result.get("timestamp"),
-                    "metadata": metadata or {}
-                })
-                # Kuyruga ekle - dogrudan WS gonderimi
-                try:
-                    await _send_ws(room, payload)
-                except Exception as exc:
-                    logger.warning(
-                        "[api_update_agent_status] beklenmeyen hata (Exception) yutulmadı — iz bırakıldı: %s", exc, exc_info=True
-                    )
-        return {"status": "updated", "agent": result}
-    except Exception as e:
-        return JSONResponse({"error": {"code": "AGENT_UPDATE_FAILED", "message": str(e)[:200]}}, status_code=500)
-
-
-class VaultStatusPayload(BaseModel):
-    client_id: str = "default"
-    action: Optional[str] = None
-
-
-@app.get("/api/vault/status")
-async def api_vault_status(client_id: str = "default"):
-    """Vault kilit durumu - mandal baglantisi.
-
-    [FORENSIC VAULT-INTERLOCK] `locked`/`can_scrape`, `/api/initiate` ile
-    AYNI kapıdan (`_check_vault_interlock`) okunur: dosya varlığı kilidi
-    açmaz, yalnızca gerçek anahtar malzemesi açar.
-    """
-    room = get_room(client_id)
-    vault = room["vault"]
-    unlocked = _check_vault_interlock(client_id)
-    file_vault = _load_vault()
-    return {
-        "locked": not unlocked,
-        "has_api_key": vault.get("or_key") is True,
-        "has_session": _is_real_key(vault.get("ig_sessionid")),
-        "has_cookie": _cookie_pool_has_key(vault.get("x_cookie")),
-        "file_vault_exists": bool(file_vault),
-        "file_vault_has_keys": _vault_file_has_key_material(file_vault),
-        "can_scrape": unlocked,  # Vault kilidi: anahtar yoksa OSINT/Scraper cikmaz
-        "message": "VAULT ACIK - dis dunya erisimi serbest" if unlocked else "VAULT KILITLI - operator anahtari cevirmeden OSINT/Scraper cikmaz"
-    }
-
-
-@app.get("/api/llm/routing")
-async def api_llm_routing(client_id: str = "default"):
-    """Salt-okunur ajan/ozellik -> model yonlendirme haritasi ve aktif saglayici durumu (sir donmez)."""
-    room = get_room(client_id)
-    vault = room["vault"]
-    executor = get_executor(client_id)
-    snapshot = executor.llm_gateway.effective_routing_snapshot()
-    from agent_core.capabilities.state import capability_profile_summary
-
-    return {
-        "provider_keys_set": list(vault.get("provider_keys_set") or []),
-        "has_openrouter": vault.get("or_key") is True,
-        "use_local": bool(vault.get("use_local", False)),
-        "has_tavily": bool(vault.get("tavily") or getattr(executor.search_engine, "tavily_key", None) or os.getenv("TAVILY_API_KEY")),
-        "has_serpapi": bool(vault.get("serpapi")),
-        "has_exa": bool(vault.get("exa")),
-        "capability_profile": vault.get("capability_profile") or capability_profile_summary().get("profile", "strict"),
-        "allow_cross_platform_fallback": bool(vault.get("allow_cross_platform_fallback", False)),
-        "retention_days": int(vault.get("retention_days") or os.environ.get("PINEAL_RETENTION_DAYS") or 30),
-        "routing": snapshot,
-    }
-
-
-@app.post("/api/vault/status")
-async def api_vault_status_toggle(payload: VaultStatusPayload):
-    """Vault kilit durumu gecisi (POST /api/vault/status toggle)"""
-    if payload.action == "lock":
-        return await api_vault_lock(payload)
-    elif payload.action == "unlock":
-        return await api_vault_unlock(payload)
-    return await api_vault_status(payload.client_id)
-
-
-@app.post("/api/vault/lock")
-async def api_vault_lock(payload: VaultStatusPayload):
-    """Vault'u kilitle - dis dunya erisimini durdur"""
-    room = get_room(payload.client_id)
-    # Anahtar silinmez: yalnız dış-çıkış mandalı kapanır. Unlock aynı
-    # malzemeyle tekrar açabilmeli.
-    room["vault_manually_locked"] = True
-    broadcast_log(payload.client_id, "WARNING", "VAULT KILITLENDI: Dis dunya erisimi durduruldu, OSINT/Scraper bloklandi")
-    return {"status": "locked", "message": "Kasa kilitlendi, dis dunya erisimi durduruldu"}
-
-
-@app.post("/api/vault/unlock")
-async def api_vault_unlock(payload: VaultStatusPayload):
-    """Vault kilidini ac - backend tarafinda sadece durum raporu, gercek acma /api/vault ile"""
-    room = get_room(payload.client_id)
-    previously_locked = room.get("vault_manually_locked", False)
-    room["vault_manually_locked"] = False
-    if not _check_vault_interlock(payload.client_id):
-        room["vault_manually_locked"] = previously_locked
-        return JSONResponse(
-            {"error": {"code": "VAULT_LOCKED", "message": "Kasada anahtar yok, once /api/vault ile anahtar girin"}},
-            status_code=423
-        )
-    broadcast_log(payload.client_id, "INFO", "VAULT ACILDI: Dis dunya erisimi serbest")
-    return {"status": "unlocked", "can_scrape": True}
-
-
-# Vault interlock helper
-_VAULT_KEY_FIELDS = (
-    "api_key",       # OpenRouter master (eski düz şema)
-    "or_key",        # oda kasasında "gerçek anahtar uygulandı" bayrağı
-    "ig_sessionid",  # Instagram oturum kimliği
-    "x_cookie",      # Instagram çerez malzemesi
-    "tavily_key",
-    "serpapi_key",
-    "exa_key",
-)
-
-# Yer tutucu değerler anahtar DEĞİLDİR: .env.example'dan kopyalanan
-# "sk-or-v1-YOUR..." satırı kasayı açmamalı.
-_VAULT_PLACEHOLDER_MARKERS = ("your", "changeme", "placeholder", "xxx", "<", "ornek", "örnek")
-
-
-def _vault_bears_key_material(vault: dict) -> bool:
-    """Kasa dict'i GERÇEK anahtar/oturum malzemesi taşıyor mu?
-
-    [RÖNTGEN 2026-09-23] `.pineal_vault.json` dosyasının VARLIĞI yetki
-    değildi ama eski `_check_vault_interlock` onu öyle sayıyordu
-    (`or ... or _load_vault()`): `{"providers": {}}` gibi bomboş bir dosya
-    bile dış-dünya mandalını açıyordu. Bu yardımcı "dosya var" ile "anahtar
-    var" ayrımını tek yerde yapar:
-      - providers/provider_keys içinde uygulanabilir anahtar, VEYA
-      - _VAULT_KEY_FIELDS'te yer tutucu olmayan gerçek değer.
-    """
-    if not isinstance(vault, dict) or not vault:
-        return False
-    applied, openrouter_key, _skipped = _extract_vault_provider_keys(vault)
-    # `_extract_*` yer tutucu süzmez; çıkarılan her değer gerçeklik kapısından
-    # geçirilir (örn. providers.gemini.api_key="PLACEHOLDER" mandalı açamaz).
-    if openrouter_key and _is_real_key(openrouter_key):
-        return True
-    if any(_is_real_key(key) for key in applied.values()):
-        return True
-    for field in _VAULT_KEY_FIELDS:
-        raw = vault.get(field)
-        if raw is True:  # oda kasasında "uygulandı" bayrağı
-            return True
-        if not isinstance(raw, str):
-            continue
-        value = raw.strip()
-        if not value:
-            continue
-        lowered = value.lower()
-        if any(marker in lowered for marker in _VAULT_PLACEHOLDER_MARKERS):
-            continue
-        return True
-    return False
-
-
-def _check_vault_interlock(client_id: str) -> bool:
-    """True = acik, False = kilitli (dis dunya erisimi yok).
-
-    [RÖNTGEN 2026-09-23] Eskiden son koşul `_load_vault()` idi: diskteki
-    `.pineal_vault.json` dosyasının VARLIĞI (içinde tek anahtar olmasa bile,
-    ör. `{"providers": {}}`) mandalı açıyordu. Dosya varlığı yetki değildir;
-    kasa ancak GERÇEK anahtar/oturum malzemesi taşıyorsa açıktır.
-    """
-    try:
-        room = get_room(client_id)
-        if room.get("vault_manually_locked"):
-            return False
-        # PINEAL_ROUTER_LIVE tek başına mandalı açamaz (anahtar malzemesi aranır)
-        vault = room["vault"]
-        unlocked = bool(
-            vault.get("or_key") or vault.get("ig_sessionid") or vault.get("x_cookie")
-        )
-        if not unlocked:
-            # Dosya kasası: VARLIK değil, GERÇEK anahtar malzemesi aranır.
-            unlocked = _vault_bears_key_material(_load_vault())
-    except Exception:
-        # Fail-closed (dar taraf: KİLİTLİ) — ama arıza YUTULMAZ: mandalın
-        # neden okunamadığı logda görünür, yoksa "kasa kilitli" ile "kasa
-        # kontrolü çöktü" ayırt edilemez.
-        logger.error(
-            "KASA MANDALI DEĞERLENDİRİLEMEDİ — dar taraf: KİLİTLİ (client_id=%s)",
-            client_id, exc_info=True,
-        )
-        unlocked = False
-    # [E-GÖZ2-3 · YAPRAK HAT] Karar, `_require_vault_open` içinde yaprak kasa
-    # kapısına (agent_core.scraper.vault_gate) bildirilir — sınır kapısı
-    # atlanırsa yaprak katmanı ikinci savunmadır. Kararın tek sahibi
-    # `_check_vault_interlock`'tür; yaprak uydurmaz.
-    return unlocked
 
 
 # [API-BÖLME 7 · 2026-10-23] Mobil danışman köprüsü `/api/mobile/coach`
@@ -3640,55 +1992,11 @@ from backend.routes.hook_studio import register_hook_studio_routes
 from backend.routes.lilith import register_lilith_routes
 from backend.routes.brain_hub import register_brain_hub_routes
 
-register_mobile_coach_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=lambda: getattr(aspasia_chief, "llm", None))
-register_hook_studio_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=lambda: getattr(aspasia_chief, "llm", None), get_executor=get_executor, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
-register_lilith_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=lambda: getattr(aspasia_chief, "llm", None), get_executor=get_executor, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
-register_brain_hub_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, get_room=get_room, get_executor=get_executor, gateway_provider=lambda: getattr(aspasia_chief, "llm", None), aspasia_provider=lambda: aspasia_chief, check_vault_interlock=_check_vault_interlock, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
+def _room_gateway(client_id: Optional[str] = None):
+    if _get_principal() not in (None, "root") and client_id:
+        return get_executor(client_id).llm_gateway
+    return getattr(aspasia_chief, "llm", None)
 
-app.include_router(
-    build_speech_router(
-        rate_limit=rate_limit,
-        check_vault_interlock=_check_vault_interlock,
-        broadcast_speech=broadcast_speech,
-        broadcast_log=broadcast_log,
-        speech_finished=_speech_finished,
-    )
-)
-
-# [API-BÖLME 3 · 2026-10-16] `/api/telemetry` ucu ayrı modüle taşındı; kayıt
-# burada yapılır çünkü bağımlılıklar (`_check_vault_interlock` vb.) yukarıda
-# tanımlanır. Yol ve gövde değişmedi.
-api_telemetry = build_telemetry_endpoint(
-    TelemetryDeps(
-        get_room=get_room,
-        check_vault_interlock=_check_vault_interlock,
-        scraper_capability=_scraper_capability,
-        delivery_status=_delivery_status,
-        lifecycle_metrics=lambda room: _lifecycle(room).metrics(),
-        x_sensor_ready=_x_sensor_ready,
-        is_real_key=_is_real_key,
-        agent_statuses_provider=_agent_statuses_snapshot,
-        runtime_status_provider=rust_core_status,
-    )
-)
-app.get("/api/telemetry")(api_telemetry)
-
-
-# ─── KASA MANDALI (Tüzük Md.4) — dış dünyaya açılan HER kapının tek kilidi ───
-#
-# Kural: kasa kilitliyse sistemde TEK BİR dış ağ veya tarayıcı hareketi
-# olamaz. Eskiden bu kural yalnızca `/api/initiate` içinde, elle yazılmış bir
-# `if` bloğu olarak yaşıyordu; tarayıcı uçları (`/api/browser/*`), deneysel
-# OSINT uçları (maigret/holehe/crawl4ai/socid) ve scraper yetkilendirmesi
-# kasanın kilidine HİÇ BAKMIYORDU. Yani "VAULT KİLİTLİ - dış dünya erişimi
-# yok" mesajı ekranda dururken arkada tarayıcı açılabiliyor, profil
-# taranabiliyor ve public-web araması çıkıyordu. Bu bir kilitti değil,
-# dekorasyondu.
-#
-# Şimdi: tek yardımcı (`_require_vault_open`), tek envanter
-# (`VAULT_EGRESS_ROUTES`) ve route tablosuna karşı koşan bir makine denetimi
-# (tests/unit/test_vault_egress_lock.py). Yeni bir dış-çıkış ucu eklenip
-# buraya yazılmamak mümkün değil — test kırmızı yanar.
 
 VAULT_LOCKED_MESSAGE = (
     "VAULT KİLİTLİ: Operatör anahtarı çevrilmeden dış dünyaya hiçbir istek "
@@ -3711,25 +2019,17 @@ VAULT_EGRESS_ROUTES: frozenset = frozenset({
     "/api/experimental/holehe/scan",
     "/api/experimental/crawl/fetch",
     "/api/experimental/socid/extract",
-    # Keyfi kod icrası = keyfi ağ erişimi (üstelik LLM anahtarı da verilir).
-    # ENABLE_INTERPRETER kapalıyken zaten 403; kasa kilitliyken 423.
     "/api/experimental/interpreter/execute",
     "/api/scraper/authorize-alternative",
     "/api/experimental/shadow/analyze",
+    "/api/experimental/shadow/generate",
+    "/api/experimental/chat/respond",
 })
 
 #: Bilinçli muafiyetler — denetimde GÖRÜNÜR olsun diye isim isim yazıldı.
-#: Muafiyet gerekçesi olmayan bir uç buraya EKLENEMEZ (test reddeder).
 VAULT_EGRESS_EXEMPT_ROUTES: frozenset = frozenset({
-    # Dış hareket DEĞİL: açık kanalı KAPATIR. Reddedilirse arkada canlı
-    # Chromium süreci sızar (zombi) — yani muafiyet kilidi güçlendirir.
     "/api/browser/close",
-    # Salt-okunur envanter raporu: tarayıcı başlatmaz, binary indirme
-    # TETİKLEMEZ (kendi docstring'i de bunu beyan eder).
     "/api/experimental/stealth",
-    # Yerel hesaplama / LLM yönlendirme; dış OSINT veya tarayıcı yok.
-    "/api/experimental/shadow/generate",
-    "/api/experimental/chat/respond",
 })
 
 
@@ -3823,1103 +2123,11 @@ MINOR_BLOCKED_MESSAGE = (
 )
 
 
-class MinorCasePayload(BaseModel):
-    """Operatörün çocuk vakası beyanı (oda bazlı; şartlar `MinorGate`'te).
 
-    `subject_is_minor` varsayılanı ``True``'dur: bu uca gelen gövde ZATEN bir
-    çocuk beyanıdır, "emin değilim" diye gönderilmez. Beyan edip dört şartı
-    doldurmamak kilidi açmaz — yalnız `POST /api/minor/clear` kaldırır.
-    """
 
-    client_id: str = Field(default="default", max_length=_MAX_CLIENT_ID_LENGTH)
-    subject_is_minor: bool = True
-    case_type: str = Field(default="", max_length=64)
-    family_notified: bool = False
-    reason: str = Field(default="", max_length=4_000)
-    verified: bool = False
-    council_approvals: List[str] = Field(default_factory=list, max_length=32)
-    case_id: str = Field(default="", max_length=128)
 
 
-class ClientRefPayload(BaseModel):
-    """Yalnız oda kimliği taşıyan gövde (beyan kaldırma vb.)."""
 
-    client_id: str = Field(default="default", max_length=_MAX_CLIENT_ID_LENGTH)
-
-
-
-def _require_room_seal(client_id: str):
-    """Oda mührü — ama odayı OLUŞTURMADAN (salt-okunur/beyan uçları için).
-
-    Ret durumunda ``RoomForbiddenError`` fırlatır; gövde oda reddiyle birebir
-    aynıdır (oda adı ve beyanın varlığı doğrulanmaz). ``None`` -> serbest.
-    """
-    if _check_room_seal(client_id, app.state.rooms, _get_principal()) == "forbidden":
-        raise RoomForbiddenError(client_id)
-    return None
-
-
-def _minor_case_for(client_id: str):
-    """Odaya ait çocuk BEYANI — yoksa ``None``. Oda OLUŞTURMAZ (salt okunur).
-
-    Okuma yolu bilinçli olarak yan etkisizdir: durum sorguları oda açıp
-    bellek tüketmemelidir. Beyan oda sözlüğünde DEĞİL, süreç geneli
-    `app.state.minor_cases` içinde tutulur — oda tahliyesi (30 dk boşta)
-    beyanı düşürseydi kilit sessizce açılırdı.
-    """
-    from agent_core.safety import coerce_minor_case
-
-    return coerce_minor_case(app.state.minor_cases.get(client_id))
-
-
-def _minor_ledger_record(case, decision, *, client_id: str, subject: str = "") -> None:
-    """Kararı denetim defterine yazar — SESSİZ YUTMA YOK.
-
-    Defter yazılamazsa kilit GEVŞEMEZ (karar zaten verilmiş ve uygulanmıştır)
-    ama arıza operatörün göreceği biçimde loglanır.
-    """
-    from agent_core.safety import MinorCaseLedger
-
-    try:
-        MinorCaseLedger().record(
-            case, decision, capability_id="api.door", subject=subject,
-        )
-    except Exception:
-        logger.error(
-            "ÇOCUK KİLİDİ DEFTERİ YAZILAMADI (karar uygulandı, kayıt eksik) "
-            "client_id=%s reason=%s",
-            client_id, getattr(decision, "reason_code", "?"), exc_info=True,
-        )
-
-
-def _minor_blocked_response(client_id: str, decision) -> JSONResponse:
-    """Çocuk kilidi reddi (451: hukuki/etik gerekçeyle reddedildi)."""
-    return JSONResponse(
-        {
-            "error": {
-                "code": "MINOR_BLOCKED",
-                "message": MINOR_BLOCKED_MESSAGE,
-                "reason_code": getattr(decision, "reason_code", ""),
-                "detail": getattr(decision, "detail", ""),
-            },
-            "minor_case": {
-                "subject_is_minor": True,
-                "reason_code": getattr(decision, "reason_code", ""),
-            },
-            "client_id": client_id,
-        },
-        status_code=451,
-    )
-
-
-def _evaluate_declared_case(
-    client_id: str, case, *, subject: str = ""
-) -> Optional[JSONResponse]:
-    """Tek beyanı değerlendirir: ``None`` = geçti, 451 = durdu (defter yazılır)."""
-    from agent_core.safety import MinorDecision, MinorGate
-
-    try:
-        decision = MinorGate().evaluate(case)
-    except Exception:
-        # Sessiz yutma YOK (fail-closed): kilit değerlendirilemiyorsa DAR
-        # taraf seçilir — istek reddedilir, çünkü "belki geçer" demek
-        # kilidin varlığını anlamsız kılardı.
-        logger.error(
-            "ÇOCUK KİLİDİ DEĞERLENDİRİLEMEDİ — dar taraf: RED (client_id=%s)",
-            client_id, exc_info=True,
-        )
-        return _minor_blocked_response(
-            client_id,
-            MinorDecision.deny("gate_error", "Kilit değerlendirilemedi; dar taraf: ret."),
-        )
-    _minor_ledger_record(case, decision, client_id=client_id, subject=subject)
-    if decision.allowed:
-        return None
-    logger.warning(
-        "ÇOCUK KİLİDİ: istek KAPIDA reddedildi (client_id=%s, reason=%s)",
-        client_id, decision.reason_code,
-    )
-    return _minor_blocked_response(client_id, decision)
-
-
-def _require_minor_clearance(
-    client_id: Optional[str], *, subject: str = ""
-) -> Optional[JSONResponse]:
-    """ÇOCUK KİLİDİ KAPISI. Beyan yoksa ``None``; şartlar eksikse 451 döner.
-
-    Her dış-ağ/tarayıcı ucu gövdesinin İLK işi olarak bunu çağırmak zorundadır
-    (kasa kapısından ÖNCE)::
-
-        if (blocked := _require_minor_clearance(req.client_id)) is not None:
-            return blocked
-
-    Beyan YOKLUĞU "yetişkin" demek değildir: bu katman yaş uydurmaz, karar
-    mercii operatördür (ürün kuralı: yetişkin için sistem engel koymaz).
-    Beyan VARSA şartlar `MinorGate` ile değerlendirilir ve karar istisnasız
-    uygulanır; onaylı vakada istek normal akışına devam eder.
-
-    ``client_id=None`` → uç, gövdesinde oda ADI taşımıyor ama hedef materyali
-    işliyor (profil/ileti/görev). "Odayı söyleyemedim" bir KAÇIŞ YOLU DEĞİLDİR:
-    bu modda beyan edilmiş odalardan dört şartı sağlamayan BİRİ varsa istek
-    reddedilir. Fail-closed yön bilinçli: oda adı taşımayan ucun beyanı
-    atlamasına izin vermek, kilidi isteğe bağlı kılardı.
-    """
-    if client_id is None:
-        for other_id in list(app.state.minor_cases):
-            case = _minor_case_for(other_id)
-            if case is None:
-                continue
-            blocked = _evaluate_declared_case(other_id, case, subject=subject)
-            if blocked is not None:
-                return blocked
-        return None
-    case = _minor_case_for(client_id)
-    if case is None:
-        return None
-    return _evaluate_declared_case(client_id, case, subject=subject)
-
-
-@app.post("/api/minor/case")
-async def api_minor_case_register(req: MinorCasePayload):
-    """Operatörün çocuk beyanını kaydeder (oda bazlı — TEK kaynak).
-
-    Kayıt, beyanı "onay" değil "dur" olarak kurar: dört şart tamam değilse
-    yanıt `allowed:false` döner ve o odanın TÜM dış-çıkış kapıları 451 verir.
-    Bağımsız vaka/onay altyapısı yokken beyan izin vermez ve kilit kapalı kalır.
-    """
-    if not req.client_id or len(req.client_id) > _MAX_CLIENT_ID_LENGTH:
-        return JSONResponse(
-            {"error": {"code": "INVALID_CLIENT_ID", "message": "Geçersiz client_id"}},
-            status_code=400,
-        )
-    try:
-        validate_identifier(req.client_id, field="client_id")
-    except ValueError:
-        return JSONResponse(
-            {"error": {"code": "INVALID_CLIENT_ID", "message": "Geçersiz client_id"}},
-            status_code=400,
-        )
-    # ÇAPRAZ OPERATÖR YAZMASI KAPANDI: başka operatörün odasına beyan
-    # KONULAMAZ (kilidi kilitleyerek DoS ya da sahte "onaylı vaka" üretme).
-    _require_room_seal(req.client_id)
-    if (
-        req.client_id not in app.state.minor_cases
-        and len(app.state.minor_cases) >= _MINOR_CASE_MAX_ENTRIES
-    ):
-        return JSONResponse(
-            {
-                "error": {
-                    "code": "MINOR_CASE_CAPACITY",
-                    "message": (
-                        "Çocuk beyanı deposu dolu; önce kapanmış beyanları "
-                        "temizleyin (POST /api/minor/clear)."
-                    ),
-                }
-            },
-            status_code=503,
-        )
-    from agent_core.safety import MinorCaseContext, MinorGate, coerce_minor_case
-
-    case = coerce_minor_case(req.model_dump())
-    if case is None:
-        case = MinorCaseContext(subject_is_minor=bool(req.subject_is_minor))
-    decision = MinorGate().evaluate(case)
-    # Geçersiz vaka tipi kilit KAPAMAZ: reddedilen beyan odaya yazılmaz.
-    persisted = decision.reason_code != "case_type_not_allowed"
-    if persisted:
-        app.state.minor_cases[req.client_id] = case
-    _minor_ledger_record(case, decision, client_id=req.client_id)
-    return {
-        "client_id": req.client_id,
-        "declared": persisted,
-        "subject_is_minor": case.subject_is_minor,
-        "allowed": decision.allowed,
-        "reason_code": decision.reason_code,
-        "detail": decision.detail,
-        "case_id": case.case_id,
-    }
-
-
-@app.post("/api/minor/clear")
-async def api_minor_case_clear(req: ClientRefPayload):
-    """Çocuk beyanını KALDIRIR (vaka kapandı) — kilidi zaman aşımı açmaz."""
-    # EN KRİTİK MÜHÜR: beyanı silmek çocuk KİLİDİNİ AÇAR. Başka bir operatör
-    # bunu yapabiliyordu; artık 403 (GO_LIVE.md §5.1).
-    _require_room_seal(req.client_id)
-    had = app.state.minor_cases.pop(req.client_id, None) is not None
-    if had:
-        logger.info("ÇOCUK KİLİDİ: beyan operatör tarafından kaldırıldı (client_id=%s)", req.client_id)
-    return {"client_id": req.client_id, "cleared": had}
-
-
-@app.get("/api/minor/state")
-async def api_minor_case_state(client_id: str = "default"):
-    """Dürüst durum: beyan var mı, geçiyor mu, geçmiyorsa NEDEN."""
-    if not client_id or len(client_id) > _MAX_CLIENT_ID_LENGTH:
-        return JSONResponse(
-            {"error": {"code": "INVALID_CLIENT_ID", "message": "Geçersiz client_id"}},
-            status_code=400,
-        )
-    # ÇAPRAZ OPERATÖR SIZINTISI KAPANDI: beyan durumu başka operatörün odası
-    # için okunamaz (case_type/case_id sızıyordu). Oda OLUŞTURMAZ.
-    _require_room_seal(client_id)
-    case = _minor_case_for(client_id)
-    if case is None:
-        return {
-            "client_id": client_id,
-            "declared": False,
-            "cleared": True,
-            "reason_code": "not_declared",
-            "detail": (
-                "Bu oda için çocuk beyanı yok. Bu katman yaş UYDURMAZ; "
-                "hedefin çocuk olduğu biliniyorsa operatör beyan etmelidir."
-            ),
-        }
-    from agent_core.safety import MinorGate
-
-    decision = MinorGate().evaluate(case)
-    return {
-        "client_id": client_id,
-        "declared": True,
-        "cleared": decision.allowed,
-        "subject_is_minor": True,
-        "case_type": case.case_type,
-        "case_id": case.case_id,
-        "allowed": decision.allowed,
-        "reason_code": decision.reason_code,
-        "detail": decision.detail,
-    }
-
-
-def _dialogue_scope_prefix(request: Request) -> str:
-    """Server-derived identity prefix for in-memory dialogue session keys.
-
-    Dialogue sessions are not rooms, so they must not use caller-supplied
-    ``task_id`` as their whole storage key. The auth middleware's rate identity
-    is already derived from the configured token (or client address in local
-    development); hashing it keeps raw identity material out of session keys.
-    """
-    identity = getattr(request.state, "rate_identity", None)
-    if not isinstance(identity, str) or not identity:
-        identity = _get_principal()
-    if not identity:
-        identity = client_ip(
-            forwarded_for=request.headers.get("x-forwarded-for"),
-            socket_host=request.client.host if request.client else None,
-        )
-    if not identity:
-        identity = "unknown"
-    return hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24] + ":"
-
-
-@app.get("/api/dialogue/sessions")
-async def api_dialogue_sessions(request: Request):
-    """List only the authenticated caller's scoped dialogue sessions."""
-    if dialogue_manager is None:
-        return {"sessions": [], "count": 0}
-    try:
-        prefix = _dialogue_scope_prefix(request)
-        sessions = []
-        for session_key, ctx in dialogue_manager.sessions.items():
-            if not session_key.startswith(prefix):
-                continue
-            sessions.append({
-                "task_id": session_key[len(prefix):],
-                "history_count": len(ctx.history),
-                "last_seen": ctx.last_seen,
-                "target_profile": bool(ctx.target_profile),
-            })
-        return {"sessions": sessions, "count": len(sessions), "evicted": dialogue_manager.evicted}
-    except Exception as e:
-        return {"sessions": [], "count": 0, "error": str(e)[:100]}
-
-class SocidExtractPayload(BaseModel):
-    url: str
-    # [KASA MANDALI] Kasa ODA bazlıdır; uç artık hangi odanın mandalına
-    # bakacağını bilir. Gönderilmezse varsayılan oda (dar taraf: kilitli).
-    client_id: str = Field(default="default", max_length=_MAX_CLIENT_ID_LENGTH)
-
-
-class MaigretScanPayload(BaseModel):
-    username: str
-    subject_consent: bool = Field(default=False, strict=True)
-    limit: Optional[int] = None
-    timeout: Optional[int] = None
-    # [KASA MANDALI] Kasa ODA bazlıdır; uç artık hangi odanın mandalına
-    # bakacağını bilir. Gönderilmezse varsayılan oda (dar taraf: kilitli).
-    client_id: str = Field(default="default", max_length=_MAX_CLIENT_ID_LENGTH)
-
-
-# ─── [E5 · Md.1] MOTOR YOKSA "ÇALIŞIYOR" GÖRÜNTÜSÜ DE YOK ────────────────────
-# ÖLÇÜM (2026-10-07, kasa açık + motorlar kapalı): maigret/holehe/crawl uçları
-# **200** dönüyordu (`available:false`, `reason:"disabled"`). Gövde dürüsttü ama
-# HTTP seviyesi "istek işlendi" diyordu; arayüz/istemci akışı boş bir süreci
-# başarılmış bir iş gibi okuyabiliyordu. Bu, motorun kendisi YOKKEN doğan bir
-# görüntüdür ve Md.1 (uydurma yasağı) kapsamındadır.
-#
-# SINIR BİLİNÇLİ: 400 yalnız MOTOR/KAPI yokluğunda verilir. Motor ÇALIŞIP da
-# dürüstçe "sonuç yok/hata" döndüğünde sözleşme AYNEN korunur (200 +
-# `available:false` + makine-okunur sebep): `timeout`, `scan_error`,
-# `network_error`, `no_record`, `provider_errors` bir başarısızlık değil,
-# dürüst bir sonuçtur. Bu ayrım olmadan "her şeyi 400 yapan kapı" yazmış olurduk.
-ENGINE_UNAVAILABLE_REASONS: frozenset = frozenset({
-    "disabled",          # ENABLE_* kapısı kapalı (operatör açmadı)
-    "library_missing",   # motor kütüphanesi kurulu değil
-    "dependency_broken", # bağımlılık yüklendi ama kırık/eksik
-    "db_unavailable",    # motorun veritabanı (ör. maigret DB) yüklenemedi
-})
-
-
-def _module_unavailable_response(
-    client_id: Optional[str], module: str, *, detail: str = ""
-) -> JSONResponse:
-    """Modül/ajan bu süreçte YÜKLÜ DEĞİL → 503 ``MODULE_UNAVAILABLE``.
-
-    E5'in kardeşi: motor kapısı kapalıyken 400 `MOTOR_UNAVAILABLE` döner;
-    burada ise sunucu tarafı YETENEK yok (modül/ajan hiç yüklenmemiş). Ortak
-    kural aynı — "çalışmayan şey 200 dönmez". İstek istemci hatası olmadığı
-    için 400 değil **503** seçildi; ayrıntılı gerekçe:
-    `tests/unit/test_experimental_engine_contract.py`.
-
-    Gövde makine-okunur: `error.code` + `error.module` + `available:false`.
-    """
-    body: Dict[str, Any] = {
-        "error": {
-            "code": "MODULE_UNAVAILABLE",
-            "message": f"{module} bu süreçte yüklü değil; istek İŞLENMEDİ.",
-            "module": module,
-            "detail": detail,
-        },
-        "module": module,
-        "available": False,
-    }
-    if client_id:
-        body["client_id"] = client_id
-    return JSONResponse(body, status_code=503)
-
-
-def _engine_unavailable_response(result) -> Optional[JSONResponse]:
-    """Motor/kapı YOKSA 400 ``MOTOR_UNAVAILABLE``; aksi hâlde ``None``.
-
-    Gövde, dürüst sözleşmeyi KAYBETMEZ: sonucun tüm alanları (`available:false`,
-    `reason`, ...) korunur ve üzerine makine-okunur bir `error` bloğu eklenir.
-    Çağrı biçimi (kasa/kilit kapılarıyla aynı):
-
-        result = await motor(...)
-        if (unavailable := _engine_unavailable_response(result)) is not None:
-            return unavailable
-    """
-    if getattr(result, "available", True) is not False:
-        return None
-    reason = getattr(result, "reason", None)
-    if reason not in ENGINE_UNAVAILABLE_REASONS:
-        return None
-    body = result.model_dump()
-    body["error"] = {
-        "code": "MOTOR_UNAVAILABLE",
-        "message": (
-            f"Deneysel motor kullanılamıyor (sebep: {reason}): istek "
-            "ÇALIŞTIRILMADI. Sonuç yok — boş sonuç da yok. İlgili ENABLE_* "
-            "bayrağını ve motor bağımlılıklarını kontrol edin."
-        ),
-        "reason": reason,
-    }
-    return JSONResponse(body, status_code=400)
-
-
-@app.post("/api/experimental/maigret/scan")
-async def maigret_scan(payload: MaigretScanPayload):
-    """Kullanıcı adını maigret DB'sinde tarar (FAZ 2).
-
-    Kapı: ENABLE_MAIGRET=true (varsayılan kapalı). Dürüst sonuç: kayıt
-    çıkmazsa `available:false` + makine-okunur sebep; site/hesap uydurulmaz.
-    """
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız; politika kapılarından öncedir).
-    if (blocked := _require_minor_clearance(payload.client_id, subject=payload.username)) is not None:
-        return blocked
-    # [KASA MANDALI] Bu uç 3300+ dış siteye istek atar: kasa kilitliyse motor
-    # HİÇ ÇAĞRILMAZ, kapıda 423 Locked döner (Tüzük Md.4).
-    if (locked := _require_vault_open(payload.client_id)) is not None:
-        return locked
-    if (denied := _require_subject_consent(payload.subject_consent, "kullanıcı adı kişisel veridir")) is not None:
-        return denied
-    from backend.security.scanner_consent import record_scanner_consent
-    if (failed := record_scanner_consent(payload.client_id, payload.username, "maigret_scan", get_room, _get_principal, _new_task_id)) is not None:
-        return failed
-    from agent_core.services.maigret_scanner import scan_username
-    result = await scan_username(
-        payload.username, limit=payload.limit, site_timeout=payload.timeout
-    )
-    if (unavailable := _engine_unavailable_response(result)) is not None:
-        return unavailable
-    return result.model_dump()
-
-
-class HoleheScanPayload(BaseModel):
-    email: str
-    subject_consent: bool = Field(default=False, strict=True)
-    limit: Optional[int] = None
-    timeout: Optional[int] = None
-    # [KASA MANDALI] Kasa ODA bazlıdır; uç artık hangi odanın mandalına
-    # bakacağını bilir. Gönderilmezse varsayılan oda (dar taraf: kilitli).
-    client_id: str = Field(default="default", max_length=_MAX_CLIENT_ID_LENGTH)
-
-
-@app.post("/api/experimental/holehe/scan")
-async def holehe_scan(payload: HoleheScanPayload):
-    """E-postanın sitelerdeki kaydını holehe ile tarar (FAZ 3, deneysel).
-
-    Kapı: ENABLE_HOLEHE=true (varsayılan kapalı). Dürüst sonuç: kayıt
-    çıkmazsa `available:false` + makine-okunur sebep; site uydurulmaz.
-    holehe'nin istisnaları rateLimit olarak maskelemesi hata sayılır —
-    kapalı ağda asla "kayıtlı değil" iddia edilmez.
-    """
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız; politika kapılarından öncedir).
-    if (blocked := _require_minor_clearance(payload.client_id, subject=payload.email)) is not None:
-        return blocked
-    # [KASA MANDALI] Dış site taraması: kasa kilitliyse kapıda 423 Locked.
-    if (locked := _require_vault_open(payload.client_id)) is not None:
-        return locked
-    if (denied := _require_subject_consent(payload.subject_consent, "e-posta adresi kişisel veridir")) is not None:
-        return denied
-    from backend.security.scanner_consent import record_scanner_consent
-    if (failed := record_scanner_consent(payload.client_id, payload.email, "holehe_scan", get_room, _get_principal, _new_task_id)) is not None:
-        return failed
-    from agent_core.services.holehe_scanner import scan_email
-    result = await scan_email(
-        payload.email, limit=payload.limit, site_timeout=payload.timeout,
-    )
-    if (unavailable := _engine_unavailable_response(result)) is not None:
-        return unavailable
-    return result.model_dump()
-
-
-class CrawlFetchPayload(BaseModel):
-    url: str
-    # [KASA MANDALI] Kasa ODA bazlıdır; uç artık hangi odanın mandalına
-    # bakacağını bilir. Gönderilmezse varsayılan oda (dar taraf: kilitli).
-    client_id: str = Field(default="default", max_length=_MAX_CLIENT_ID_LENGTH)
-
-
-@app.post("/api/experimental/crawl/fetch")
-async def crawl_fetch(payload: CrawlFetchPayload):
-    """Public-web sayfasını güvenli taşıma sonrası Crawl4AI markdown'a çevirir.
-
-    Kapı: ENABLE_CRAWL4AI=true (varsayılan kapalı). HTTP isteği DNS-pinned
-    `safe_get` ile yapılır; JS/browser renderer, ağ adresi sabitlenebilir olana
-    dek fail-closed kapalıdır. İçerik çekilemezse `available:false` + sebep.
-    """
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız; politika kapılarından öncedir).
-    if (blocked := _require_minor_clearance(payload.client_id, subject=payload.url)) is not None:
-        return blocked
-    # [KASA MANDALI] Public-web sayfası ÇEKİLİR (dış ağ): kasa kilitliyse 423.
-    if (locked := _require_vault_open(payload.client_id)) is not None:
-        return locked
-    from agent_core.services.crawl_enricher import fetch_readable
-    result = await fetch_readable(payload.url)
-    if (unavailable := _engine_unavailable_response(result)) is not None:
-        return unavailable
-    return result.model_dump()
-
-
-@app.get("/api/experimental/stealth")
-async def stealth_resolve(provider: Optional[str] = None):
-    """STEALTH_PROVIDER seçimini ve dürüst kullanılabilirliği gösterir (FAZ 5).
-
-    Salt-okunur: tarayıcı başlatmaz, binary indirmeyi TETİKLEMEZ. invisible/
-    cloak yalnız operatörün env ile gösterdiği binary varsa available döner;
-    yoksa makine-okunur sebep (binary_missing / library_missing).
-    """
-    from agent_core.services.stealth_provider import resolve_stealth
-    return resolve_stealth(override=provider).model_dump()
-
-
-@app.post("/api/experimental/socid/extract")
-async def socid_extract(payload: SocidExtractPayload):
-    """Profil URL'sinden yapılandırılmış kimlik kaydı çıkarır (socid-extractor).
-
-    Dürüst sonuç sözleşmesi: kayıt çıkmazsa `available:false` + makine-okunur
-    sebep döner; alan uydurulmaz. SSRF guard'lı (private/loopback engelli).
-    """
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız; politika kapılarından öncedir).
-    if (blocked := _require_minor_clearance(payload.client_id, subject=payload.url)) is not None:
-        return blocked
-    # [KASA MANDALI] Profil URL'si DIŞARIDAN çekilir: kasa kilitliyse 423.
-    if (locked := _require_vault_open(payload.client_id)) is not None:
-        return locked
-    from agent_core.services.socid_enricher import extract_profile
-    record = await extract_profile(payload.url)
-    if (unavailable := _engine_unavailable_response(record)) is not None:
-        return unavailable
-    return record.model_dump()
-
-
-@app.post("/api/experimental/shadow/analyze")
-async def shadow_analyze(profile: dict):
-    """Dark Triad analizi"""
-    # [ÇOCUK KİLİDİ] Bu uç bir HEDEF PROFİLİ işler ama gövdesinde oda adı
-    # taşımaz: any-mod (beyan edilmiş çözülmemiş vaka varsa ret).
-    if (blocked := _require_minor_clearance(None)) is not None:
-        return blocked
-    declared_room = profile.get("client_id") if isinstance(profile, dict) else None
-    room_id = declared_room if isinstance(declared_room, str) and declared_room else "default"
-    if (locked := _require_vault_open(room_id)) is not None:
-        return locked
-    if shadow_executor is None:
-        # [E5] "Modül yüklü değil" 200 dönmez: çalışmayan bir çağrı başarılı
-        # görünmesin (Md.1).
-        return _module_unavailable_response(None, "shadow_protocol")
-    from agent_core.psychology.dark_triad import DarkTriadAnalyzer
-    analyzer = DarkTriadAnalyzer()
-    result = analyzer.analyze(profile)
-    return result.model_dump()
-
-@app.post("/api/experimental/shadow/generate")
-async def shadow_generate(task: dict):
-    """Shadow mesaj üretimi"""
-    # [ÇOCUK KİLİDİ] Görev gövdesi oda adı taşıyorsa O oda, yoksa any-mod.
-    declared_room = task.get("client_id") if isinstance(task, dict) else None
-    if (blocked := _require_minor_clearance(
-        declared_room if isinstance(declared_room, str) and declared_room else None
-    )) is not None:
-        return blocked
-    if shadow_executor is None:
-        return _module_unavailable_response(declared_room, "shadow_protocol")
-    result = await shadow_executor.execute(task)
-    return result.model_dump()
-
-class ChatPayload(BaseModel):
-    # [AUDIT R3] DialogueManager ayrıca profil JSON boyutunu ve mesaj geçmişini
-    # sınırlar; geniş geçmiş/serbest metinle oturum başına sınırsız bellek yoktur.
-    task_id: str = Field(min_length=1, max_length=_MAX_TASK_ID_LENGTH)
-    target_profile: dict
-    user_profile: dict
-    target_message: str = Field(max_length=MAX_DIALOGUE_MESSAGE_CHARS)
-
-@app.post("/api/experimental/chat/respond")
-async def chat_respond(payload: ChatPayload, request: Request):
-    """Hedefin mesajına otonom karşı hamle üretir"""
-    # [ÇOCUK KİLİDİ] Hedefe DÖNÜK mesaj üretimi; oda adı yok → any-mod.
-    if (blocked := _require_minor_clearance(None)) is not None:
-        return blocked
-    if dialogue_manager is None:
-        # [E5] Çalışmayan çağrı 200 dönmez (Md.1).
-        return _module_unavailable_response(payload.task_id, "dialogue_manager")
-
-    try:
-        scoped_task_id = _dialogue_scope_prefix(request) + payload.task_id
-        if scoped_task_id not in dialogue_manager.sessions:
-            dialogue_manager.start_session(
-                scoped_task_id, payload.target_profile, payload.user_profile
-            )
-
-        res = await dialogue_manager.generate_response(
-            scoped_task_id, payload.target_message
-        )
-        return res.model_dump()
-    except DialogueInputError as e:
-        return JSONResponse(
-            {
-                "error": {"code": "INVALID_DIALOGUE_INPUT", "message": str(e)},
-                "available": False,
-                "task_id": payload.task_id,
-            },
-            status_code=422,
-        )
-    except DialogueSessionCapacityError as e:
-        return JSONResponse(
-            {
-                "error": {"code": "DIALOGUE_CAPACITY", "message": str(e)},
-                "available": False,
-                "task_id": payload.task_id,
-            },
-            status_code=503,
-        )
-    except Exception as e:
-        # [E5] Üretim BAŞARISIZ olursa yanıt da başarısız olmalı: eskiden
-        # `200 + {"error": {...}}` dönüyordu — yani başarısız bir çağrı HTTP
-        # seviyesinde "tamamlandı" görünüyordu. Kod (DIALOGUE_FAILED) korunur;
-        # yalnız durum düzeltilir. 502: hata YUKARI AKIŞTAN (LLM/oturum) gelir.
-        logger.error("Dialogue generation failed: %s", type(e).__name__)
-        return JSONResponse(
-            {
-                "error": {
-                    "code": "DIALOGUE_FAILED",
-                    "message": (
-                        f"Karşı hamle üretilemedi ({type(e).__name__}); istek "
-                        "TAMAMLANMADI."
-                    ),
-                    "detail": type(e).__name__,
-                },
-                "available": False,
-                "reason": type(e).__name__,
-                "task_id": payload.task_id,
-            },
-            status_code=200,
-        )
-
-class AspasiaChatPayload(BaseModel):
-    client_id: str
-    user_message: str
-    model_override: Optional[str] = None
-    image_data: Optional[str] = None
-
-
-def _aspasia_command_dispatch(spec: dict) -> "str | None":
-    """ASPASIA PROMOTION — komutların TEK yetkili yazma kanalı.
-
-    /api/initiate ile BİREBİR aynı akış: görev kimliği _new_task_id, yaşam
-    döngüsü TaskLifecycleRegistry, yürütme run_mission, takip mission_tasks.
-    Kota/harcama/routing politikaları içinde bulunduğumuz gerçek gateway
-    yığınındadır; bu fonksiyon hiçbir politika katmanını atlatmaz ve yeni bir
-    planlama beyni kurmaz (ajan planı = executor'ın CognitiveRouter'ı).
-    """
-    client_id = spec["client_id"]
-    if _require_minor_clearance(client_id, subject=str(spec.get("target_url") or "")) is not None:
-        return None
-    if spec.get("subject_consent") is not True:
-        return None
-    if _require_vault_open(client_id) is not None:
-        return None
-    room = get_room(client_id)
-    # [AUDIT N1] /api/initiate ile aynı doyma kuralı (tek yazma kanalı).
-    if _active_tasks_full(room):
-        return None  # komut kabul edilmez; gateway "reason" ile yanıtlar
-    req = InitiatePayload(
-        client_id=client_id,
-        url=spec["target_url"],
-        # [009] doktrini: kullanicidan gelmeyen rituel/sarki/ozlem verisi
-        # ASLA uydurulmaz — Aspasia komutu yalnizca kullaniciya ait alanlari tasir.
-        rituals="",
-        playlist="",
-        envies="",
-        subject_consent=True,
-        consent_purpose=str(spec.get("purpose") or "aspasia_command"),
-        # AMAÇ TAŞIMA (Phase 1): kullanici mesajindaki odak, görev verisiyle
-        # birlikte CognitiveRouter'a kadar gider; burada planlama YAPILMAZ.
-        aspasia_goals=list(spec.get("goals") or []),
-    )
-    task_id = _new_task_id()
-    # GÖREV SAHİPLİĞİ KAYDI (bkz. /api/initiate): ASPASIA komutu da kanıt
-    # üretir, dolayısıyla aynı kalıcı sahiplik kaydı gerekir.
-    try:
-        from agent_core.services.consent_ledger import record_consent_entry
-
-        record_consent_entry(
-            task_id=task_id,
-            subject=spec["target_url"],
-            client_id=client_id,
-            operator_id=str(room.get("_owner") or _get_principal() or "anonymous"),
-            consent_declared=True,
-            purpose=str(spec.get("purpose") or "aspasia_command"),
-            retention_days=room.get("vault", {}).get("retention_days"),
-            channel="aspasia_command",
-            storage_root=getattr(get_executor(client_id).memory, "storage_path", None),
-        )
-    except Exception:
-        logger.warning("Aspasia komutu rıza defteri kaydı yazılamadı", exc_info=True)
-        return None
-    if not _record_task_owner(task_id, room.get("_owner") or _get_principal()):
-        return None
-    _lifecycle(room).transition(task_id, "processing")
-    mission = asyncio.create_task(run_mission(req, task_id))
-    room["mission_tasks"][task_id] = mission
-
-    def _on_mission_done(_task, _room=room):
-        # [BOSS-2] Görev bitti/iptal edildi: terminal olmayan oda kaydı kalmasın.
-        _room["mission_tasks"].pop(task_id, None)
-        _room.setdefault("_finished_missions", set()).add(task_id)
-        _finalize_finished_missions(_room)
-
-    mission.add_done_callback(_on_mission_done)
-    return task_id
-
-
-class AspasiaCommandPayload(BaseModel):
-    client_id: str
-    user_message: str
-    subject_consent: bool = False
-    purpose: str = Field(default="profile_investigation", max_length=256)
-
-
-@app.post("/api/aspasia/command")
-async def aspasia_command(payload: AspasiaCommandPayload, request: Request):
-    """Aspasia: doğal dil niyeti -> yapılandırılmış komut -> gerçek orchestrator.
-
-    Kabul edilen tek yazma eylemi run_profile_analysis'tir ve hedef doğrulama
-    (gerçek scraper host sözleşmesi) + gateway politika yığınını aynen geçer.
-    """
-    if not rate_limit(f"aspasia:{_rate_identity(request)}", "aspasia"):
-        return JSONResponse(
-            {"error": {"code": "RATE_LIMITED", "message": "Aspasia yoğun; kısa bir mola verin."}},
-            status_code=429,
-        )
-    if (blocked := _require_minor_clearance(payload.client_id, subject=payload.user_message)) is not None:
-        return blocked
-    if (locked := _require_vault_open(payload.client_id)) is not None:
-        return locked
-    room = get_room(payload.client_id)
-    aspasia = room.get("aspasia") or aspasia_chief
-    if not aspasia or getattr(aspasia, "commands", None) is None:
-        return JSONResponse(
-            {"error": {"code": "COMMANDS_UNAVAILABLE", "message": "Aspasia komut kanalı tanımlı değil"}},
-            status_code=503,
-        )
-    result = await aspasia.commands.submit(
-        payload.user_message,
-        client_id=payload.client_id,
-        subject_consent=payload.subject_consent,
-        purpose=payload.purpose,
-    )
-    if result.reason == "consent_required":
-        return _require_subject_consent(payload.subject_consent, "hedef profili / URL kişisel veridir")
-    if result.accepted and result.task_id:
-        broadcast_log(payload.client_id, "INFO",
-                      f"ASPASIA KOMUT [{result.command_id}] {result.intent} → görev {result.task_id}")
-    return result.model_dump()
-
-
-@app.get("/api/aspasia/state")
-async def aspasia_state(
-    client_id: str = "default",
-    offset: int = 0,
-    limit: int = 40,
-):
-    """Read-only denetim görünümü: registry + görev durumu + bütçe + kota + anomaliler.
-
-    Yeni bir telemetri sistemi DOĞMAZ; hepsi mevcut SoT okuyucularıdır
-    (gateway call_log/budget, QuotaGovernor, executor.agents, lifecycle).
-
-    [API-BÖLME 6] Gövde `backend/services/aspasia_state.py` modülüne taşındı
-    (api.py tavanı; kural: satır eklemek yerine MODÜL ÇIKAR). Uç sözleşmesi
-    aynen korunur; `offset`/`limit` ile çağrı izi penceresi sayfalanır
-    (varsayılanlar eski davranışın aynısı).
-    """
-    room = get_room(client_id)
-    executor = room.get("executor")
-    return build_state_payload(
-        room=room,
-        executor=executor,
-        chief_gateway=aspasia_chief.llm,
-        offset=offset,
-        limit=limit,
-    )
-
-
-@app.post("/api/aspasia/chat")
-async def aspasia_chat(payload: AspasiaChatPayload, request: Request):
-    """Aspasia Kokpit Şefi ile canlı Sokratik diyalog"""
-    if (locked := _require_vault_open(payload.client_id)) is not None:
-        return locked
-    if not rate_limit(f"aspasia:{_rate_identity(request)}", "aspasia"):
-        return JSONResponse(
-            {"error": {"code": "RATE_LIMITED", "message": "Aspasia yoğun; kısa bir mola verin."}},
-            status_code=429,
-        )
-    room = get_room(payload.client_id)
-    aspasia = room.get("aspasia") or aspasia_chief
-    if not aspasia:
-        return {"error": {"code": "ASPASIA_UNAVAILABLE", "message": "Aspasia Kokpit Şefi yüklenemedi"}}
-    
-    resp = await aspasia.chat(payload.user_message, room, payload.model_override, payload.image_data)
-    return resp.model_dump()
-
-
-class BrowserClientPayload(BaseModel):
-    client_id: str
-
-
-class BrowserOpenPayload(BaseModel):
-    client_id: str
-    url: str = ""
-
-
-class BrowserClickPayload(BaseModel):
-    client_id: str
-    x: int = 0
-    y: int = 0
-
-
-class BrowserTypePayload(BaseModel):
-    client_id: str
-    text: str = Field(max_length=500)
-
-
-class BrowserPressPayload(BaseModel):
-    client_id: str
-    key: str = Field(max_length=24)
-
-
-def _browser_error_response(e: Exception):
-    from agent_core.services.browser_session import (
-        BrowserNotOpenError,
-        BrowserUnavailableError,
-        VaultLockedError,
-    )
-
-    # [KASA MANDALI] Tarayıcı katmanı kasayı kilitli görürse 423 Locked.
-    # API kapısındaki denetim atlanmış olsa bile burası ikinci sürgüdür.
-    if isinstance(e, VaultLockedError):
-        return JSONResponse(
-            {
-                "error": {"code": "VAULT_LOCKED", "message": str(e)[:200]},
-                "vault_locked": True,
-            },
-            status_code=423,
-        )
-    if isinstance(e, BrowserUnavailableError):
-        return JSONResponse(
-            {"error": {"code": "BROWSER_UNAVAILABLE", "message": str(e)[:200]}},
-            status_code=503,
-        )
-    if isinstance(e, BrowserNotOpenError):
-        return JSONResponse(
-            {"error": {"code": "BROWSER_NOT_OPEN", "message": str(e)[:200]}},
-            status_code=409,
-        )
-    if isinstance(e, ValueError):
-        return JSONResponse(
-            {"error": {"code": "BROWSER_BAD_REQUEST", "message": str(e)[:200]}},
-            status_code=400,
-        )
-    return JSONResponse(
-        {"error": {"code": "BROWSER_ERROR", "message": str(e)[:200]}}, status_code=500
-    )
-
-
-@app.post("/api/browser/open")
-async def api_browser_open(req: BrowserOpenPayload):
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız).
-    if (blocked := _require_minor_clearance(req.client_id, subject=req.url)) is not None:
-        return blocked
-    # [KASA MANDALI] Kasa kilitliyse tarayıcı AÇILAMAZ (dış dünyaya kanal).
-    if (locked := _require_vault_open(req.client_id)) is not None:
-        return locked
-    room = get_room(req.client_id)
-    try:
-        result = await _room_browser(room).open(req.url)
-    except Exception as e:
-        return _browser_error_response(e)
-    broadcast_log(req.client_id, "INFO", f"TARAYICI: Canlı oturum açıldı -> {result.get('url', '')[:80]}")
-    return result
-
-
-@app.get("/api/browser/shot")
-async def api_browser_shot(client_id: str):
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız).
-    if (blocked := _require_minor_clearance(client_id)) is not None:
-        return blocked
-    # [KASA MANDALI] Ekran görüntüsü hedef siteden veri çeker -> dış hareket.
-    if (locked := _require_vault_open(client_id)) is not None:
-        return locked
-    room = get_room(client_id)
-    try:
-        png = await _room_browser(room).shot()
-    except Exception as e:
-        return _browser_error_response(e)
-    return StreamingResponse(io.BytesIO(png), media_type="image/png")
-
-
-@app.get("/api/browser/state")
-async def api_browser_state(client_id: str):
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız).
-    if (blocked := _require_minor_clearance(client_id)) is not None:
-        return blocked
-    # [KASA MANDALI] Durum okuması da kapıdan geçer: kilitliyken "tarayıcı
-    # hazır" görüntüsü vermek kilidin etrafından dolaşmaktır.
-    if (locked := _require_vault_open(client_id)) is not None:
-        return locked
-    room = get_room(client_id)
-    st = await _room_browser(room).state()
-    st["saved_session"] = "ig_sessionid" in room.get("vault", {})
-    return st
-
-
-@app.post("/api/browser/click")
-async def api_browser_click(req: BrowserClickPayload):
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız).
-    if (blocked := _require_minor_clearance(req.client_id)) is not None:
-        return blocked
-    if (locked := _require_vault_open(req.client_id)) is not None:
-        return locked
-    room = get_room(req.client_id)
-    try:
-        return await _room_browser(room).click(req.x, req.y)
-    except Exception as e:
-        return _browser_error_response(e)
-
-
-@app.post("/api/browser/type")
-async def api_browser_type(req: BrowserTypePayload):
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız).
-    if (blocked := _require_minor_clearance(req.client_id)) is not None:
-        return blocked
-    if (locked := _require_vault_open(req.client_id)) is not None:
-        return locked
-    room = get_room(req.client_id)
-    try:
-        # NOT: metin yalnızca tarayıcıya yazılır; loga/hafızaya alınmaz.
-        return await _room_browser(room).type_text(req.text)
-    except Exception as e:
-        return _browser_error_response(e)
-
-
-@app.post("/api/browser/press")
-async def api_browser_press(req: BrowserPressPayload):
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız).
-    if (blocked := _require_minor_clearance(req.client_id)) is not None:
-        return blocked
-    if (locked := _require_vault_open(req.client_id)) is not None:
-        return locked
-    room = get_room(req.client_id)
-    try:
-        return await _room_browser(room).press(req.key)
-    except Exception as e:
-        return _browser_error_response(e)
-
-
-@app.post("/api/browser/back")
-async def api_browser_back(req: BrowserClientPayload):
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız).
-    if (blocked := _require_minor_clearance(req.client_id)) is not None:
-        return blocked
-    if (locked := _require_vault_open(req.client_id)) is not None:
-        return locked
-    room = get_room(req.client_id)
-    try:
-        return await _room_browser(room).back()
-    except Exception as e:
-        return _browser_error_response(e)
-
-
-@app.post("/api/browser/save")
-async def api_browser_save(req: BrowserClientPayload):
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız).
-    if (blocked := _require_minor_clearance(req.client_id)) is not None:
-        return blocked
-    if (locked := _require_vault_open(req.client_id)) is not None:
-        return locked
-    room = get_room(req.client_id)
-    try:
-        sessionid = await _room_browser(room).session_cookie()
-    except Exception as e:
-        return _browser_error_response(e)
-    if not sessionid:
-        return {
-            "status": "no_session",
-            "saved": False,
-            "hint": "Tarayıcıda Instagram girişi tamamlanmamış (sessionid yok).",
-        }
-    room["vault"]["ig_sessionid"] = sessionid
-    broadcast_log(req.client_id, "INFO", "KASA: Canlı IG oturumu mühürlendi (sessionid).")
-    return {"status": "saved", "saved": True}
-
-
-@app.post("/api/browser/close")
-async def api_browser_close(req: BrowserClientPayload):
-    # [KASA MANDALI — BİLİNÇLİ MUAFİYET] `close` dışarıya ÇIKMAZ; açık
-    # Chromium kanalını KAPATIR. Kasa kilitliyken reddedilirse arkada canlı
-    # tarayıcı süreci sızar (zombi) — yani muafiyet kilidi zayıflatmaz,
-    # güçlendirir. Bkz. VAULT_EGRESS_EXEMPT_ROUTES.
-    room = get_room(req.client_id)
-    return await _room_browser(room).close()
-
-
-class IntervenePayload(BaseModel):
-    client_id: str
-    action_type: str
-    target_agent: Optional[str] = None
-    parameters: dict = Field(default_factory=dict)
-    reason: str = ""
-
-
-class InterventionRecord(BaseModel):
-    client_id: str
-    action_type: str
-    target_agent: Optional[str] = None
-    parameters: dict = Field(default_factory=dict)
-    reason: str = ""
-    requested_at: str
-    outcome: str
-
-
-@app.post("/api/executor/intervene")
-async def executor_intervene(req: IntervenePayload):
-    """Record intervention requests without mutating shared executor safety state."""
-    room = get_room(req.client_id)
-    record = InterventionRecord(
-        client_id=req.client_id,
-        action_type=req.action_type,
-        target_agent=req.target_agent,
-        parameters=req.parameters,
-        reason=req.reason,
-        requested_at=datetime.now().isoformat(),
-        outcome="review_required",
-    )
-    room.setdefault("interventions", []).append(record.model_dump())
-
-    # These actions previously rewrote uncertainty or deleted agents from the
-    # room's shared executor. They are now auditable requests, not bypasses.
-    if req.action_type in {"OVERRIDE_CONFIDENCE", "SKIP_AGENT", "HALT"}:
-        broadcast_log(req.client_id, "WARNING", f"MÜDAHALE KAYDEDİLDİ: {req.action_type}; otomatik uygulanmadı.")
-        return {
-            "status": "review_required",
-            "message": "Talep kaydedildi. Kanıt/güvenlik kuralları otomatik olarak değiştirilmedi.",
-            "intervention": record.model_dump(),
-        }
-
-    return {
-        "status": "acknowledged",
-        "message": "Müdahale talebi kaydedildi; uygulanmadan önce inceleme gerekir.",
-        "intervention": record.model_dump(),
-    }
-
-class InterpreterPayload(BaseModel):
-    client_id: str
-    prompt: str
-    auto_run: bool = False
-
-@app.post("/api/experimental/interpreter/execute")
-async def interpreter_execute(req: InterpreterPayload):
-    """Open Interpreter ile otonom kod icra eder"""
-    # [ÇOCUK KİLİDİ] Kasa kapısından ÖNCE (istisnasız).
-    if (blocked := _require_minor_clearance(req.client_id)) is not None:
-        return blocked
-    # [KASA MANDALI] Keyfi kod icrası dış ağa sınırsız çıkış demektir; kasa
-    # kilitliyse HİÇ BAŞLAMAZ (env kapısından bile önce: kasa istisnasızdır,
-    # bkz. PolicyKernel._GATE_ORDER — kasa, ENABLE_* bayraklarından öncedir).
-    if (locked := _require_vault_open(req.client_id)) is not None:
-        return locked
-    from agent_core.capabilities.state import flag_enabled as _flag_enabled
-    if not _flag_enabled("ENABLE_INTERPRETER"):
-        raise HTTPException(status_code=403, detail="Interpreter endpoint is disabled by default for security.")
-        
-    room = get_room(req.client_id)
-    executor = room.get("executor")
-    # [E5] Oda kurulmamışsa `executor` None olabilir; eskiden burada
-    # AttributeError → 500 sızıyordu. Artık dürüst 503.
-    interpreter_agent = executor.agents.get("interpreter") if executor else None
-
-    if not interpreter_agent:
-        # [E5] Ajan aktif değilse çağrı 200 dönmez: kod icra edilmedi.
-        return _module_unavailable_response(
-            req.client_id, "interpreter_agent",
-            detail="ENABLE_INTERPRETER açık ama ajan bu odada kayıtlı değil.",
-        )
-        
-    broadcast_log(req.client_id, "INFO", "INTERPRETER: Yanıt isteniyor; icra henüz doğrulanmadı.")
-    res = await interpreter_agent.execute_task(
-        prompt=req.prompt,
-        api_key=executor.llm_gateway.api_key,
-        auto_run=req.auto_run
-    )
-    
-    if res.status == "error":
-        broadcast_log(req.client_id, "ERROR", "INTERPRETER: Yanıt alınamadı.")
-    else:
-        broadcast_log(req.client_id, "INFO", f"INTERPRETER: Yanıt durumu {res.status}; icra doğrulanmadı.")
-        
-    return res.model_dump()
 
 # --- Görev geçmişi ve veri silme (FAZ 3 / etik çerçeve: kişisel veri hedefli
 #     sistemde retention hakkı): bellekteki kanıt dosyaları listelenir ve
@@ -4933,7 +2141,6 @@ async def interpreter_execute(req: InterpreterPayload):
 app.get("/api/tasks")(
     list_visible_tasks(get_room=get_room, principal_getter=_get_principal)
 )
-register_support_routes(app, get_room=get_room, principal_getter=_get_principal, require_vault_open=_require_vault_open, require_minor_clearance=_require_minor_clearance, broadcast_log=broadcast_log, broadcast_result=broadcast_result, broadcast_result_error=broadcast_result_error, lifecycle_registry=_lifecycle, rate_limit=rate_limit, rate_identity=_rate_identity)
 
 
 
@@ -5008,637 +2215,6 @@ def _terminate_mission(client_id: str, task_id: str, action: str, reason: str):
     }
 
 
-@app.get("/api/tasks/{task_id}/changes")
-async def api_task_changes(
-    task_id: str = Path(min_length=1, max_length=_MAX_TASK_ID_LENGTH),
-    client_id: str = "default",
-):
-    """[FAZ B · B7] Bu görev, aynı hedefin ÖNCEKİ taramasına göre ne değişti?
-
-    Önceki kayıt yoksa `available:false` + `no_baseline` döner; fark
-    UYDURULMAZ. Görev bitiminde parmak izi otomatik yazılır (broadcast_result).
-    """
-    try:
-        validate_identifier(task_id, field="task_id")
-    except ValueError:
-        return JSONResponse(
-            {"error": {"code": "INVALID_TASK_ID", "message": "Invalid task identifier"}},
-            status_code=400,
-        )
-
-    room = get_room(client_id)
-    if _task_access(task_id, room.get("_owner") or _get_principal()) == "forbidden":
-        raise TaskForbiddenError(task_id)
-    latest = room.get("latest_result") or {}
-    if latest.get("task_id") == task_id and isinstance(latest.get("changes"), dict):
-        return latest["changes"]
-
-    executor = room.get("executor")
-    if executor is None:
-        return JSONResponse(
-            {"error": {"code": "NO_EXECUTOR", "message": "Oda hazır değil"}},
-            status_code=503,
-        )
-    from agent_core.services.change_tracker import build_snapshot, diff_snapshots, latest_before
-
-    try:
-        memory = executor.memory.get_task_memory(task_id)
-    except Exception as exc:
-        return JSONResponse(
-            {
-                "error": {
-                    "code": "MEMORY_UNAVAILABLE",
-                    "message": f"Görev belleği okunamadı: {type(exc).__name__}",
-                }
-            },
-            status_code=409,
-        )
-    snapshot = build_snapshot(
-        (memory or {}).get("evidence") or [],
-        (memory or {}).get("target_profile") or {},
-        task_id=task_id,
-    )
-    previous = latest_before(
-        getattr(executor.memory, "storage_path", "./memory/"), snapshot.target, task_id
-    )
-    return diff_snapshots(previous, snapshot).model_dump()
-
-
-@app.get("/api/tasks/{task_id}/graph")
-async def api_task_graph(
-    task_id: str = Path(min_length=1, max_length=_MAX_TASK_ID_LENGTH),
-    client_id: str = "default",
-):
-    """[FAZ B · B4] Görevin kanıtından GERÇEK ilişki grafı.
-
-    `HolographicResonanceMesh` artık rastgele düğüm üretmiyor: bu uçtan
-    beslenir. Kanıt yoksa graf BOŞ döner (`available:false` + sebep) — arayüz
-    boş graf için uydurma düğüm ÇİZMEZ.
-    """
-    try:
-        validate_identifier(task_id, field="task_id")
-    except ValueError:
-        return JSONResponse(
-            {"error": {"code": "INVALID_TASK_ID", "message": "Invalid task identifier"}},
-            status_code=400,
-        )
-
-    room = get_room(client_id)
-    if _task_access(task_id, room.get("_owner") or _get_principal()) == "forbidden":
-        raise TaskForbiddenError(task_id)
-    executor = room.get("executor")
-    if executor is None:
-        return JSONResponse(
-            {"error": {"code": "NO_EXECUTOR", "message": "Oda hazır değil"}},
-            status_code=503,
-        )
-
-    try:
-        memory = executor.memory.get_task_memory(task_id)
-    except Exception as exc:  # bozuk bellek gizlenmez
-        logger.warning("graph: bellek okunamadı: %s", type(exc).__name__)
-        return JSONResponse(
-            {
-                "error": {
-                    "code": "MEMORY_UNAVAILABLE",
-                    "message": f"Görev belleği okunamadı: {type(exc).__name__}",
-                }
-            },
-            status_code=409,
-        )
-
-    from agent_core.services.graph_builder import graph_from_task_memory
-
-    graph = graph_from_task_memory(memory, (memory or {}).get("target_profile"))
-    payload = graph.model_dump()
-    # [SESSİZ RET 2026-11-11] "Kanıt yok" tek başına yanıltıcıydı: görev hiç
-    # ÇALIŞMAMIŞ olabilir (platform desteklenmiyor, çapraz OSINT kapalı,
-    # kazıma altyapısı tükendi) ya da çalışıp kanıt üretememiş olabilir.
-    # Depoya yazılan terminal durum buraya taşınır; arayüz nedeni gösterebilir.
-    stored_status = (memory or {}).get("status")
-    stored_reason = (memory or {}).get("halted_reason")
-    payload["memory_state"] = (memory or {}).get("memory_state") or (
-        "READY" if memory else "EMPTY"
-    )
-    if stored_status:
-        payload["task_status"] = stored_status
-    if stored_reason:
-        payload["halted_reason"] = stored_reason
-        # Kanıt yoksa ve görev terminal bir retle bittiyse "no_evidence" yerine
-        # gerçek makine-okunur nedeni bildir.
-        if not payload.get("available") and not payload.get("reason"):
-            payload["reason"] = "terminal_reject"
-    return payload
-
-
-class CalibrationObservationPayload(BaseModel):
-    """[FAZ B · B5] Elle ölçüm girişi: skor + (varsa) operatör etiketi."""
-
-    score: float = Field(ge=0.0, le=1.0)
-    scope: str = Field(default="quote", max_length=32)
-    truth: Optional[bool] = None
-    task_id: str = Field(default="", max_length=128)
-    claim_id: str = Field(default="", max_length=128)
-    note: str = Field(default="", max_length=200)
-
-
-class CalibrationAdjudicationPayload(BaseModel):
-    """[FAZ B · B5] Bir ölçüme operatörün etiket koyması (karar mercii operatör)."""
-
-    observation_id: str = Field(min_length=1, max_length=64)
-    truth: bool
-
-
-@app.get("/api/memory/{target}")
-async def api_memory_crystal(target: str = Path(min_length=1, max_length=128)):
-    """[FAZ B · B2/B3] Hedefin KALICI hafıza kristali: kaç hatıra, hangi görevler.
-
-    Görev bitince hafıza sıfırlanmıyor: kristal hedef başına yaşar. Yoksa
-    `available:false` döner — geçmiş UYDURULMAZ.
-    """
-    from agent_core.services import memory_crystal
-
-    return memory_crystal.summarize(target)
-
-
-@app.get("/api/memory/{target}/recall")
-async def api_memory_recall(
-    target: str = Path(min_length=1, max_length=128),
-    query: str = "",
-    k: int = 8,
-    exclude_task_id: str = "",
-):
-    """[FAZ B · B2/B3] Kristalden ilgili hatıraları ÇEKER (deterministik vektör).
-
-    Sorgu verilmezse hedefin kendi adıyla aranır. Sonuçta her hatıranın NEDEN
-    seçildiği (benzerlik/tazelik/kanıt) açıkça yazar — gizli skor yok.
-    """
-    from agent_core.services import memory_crystal
-
-    result = memory_crystal.recall(
-        target,
-        query or target,
-        k=max(1, min(50, k)),
-        exclude_task_id=exclude_task_id,
-    )
-    return result.model_dump()
-
-
-@app.get("/api/telemetry/taste")
-async def api_telemetry_taste(limit: int = 20):
-    """[FAZ C · C1] Jenerik yanıt telemetrisi: kaç yanıt DÜŞTÜ, neden düştü.
-
-    Aspasia'nın dili artık bir prompt umudu değil, ölçülen bir katman:
-    jenerik bulunan yanıt kullanıcıya çıkmaz ve buraya yazılır. Eşik aynı
-    kalibrasyon disiplinine bağlıdır (`taste` kapsamı) — ölçülmeden değişmez.
-    """
-    from agent_core.services import taste_filter
-
-    return taste_filter.telemetry_summary(limit=max(1, min(100, limit)))
-
-
-@app.get("/api/calibration")
-async def api_calibration(scope: str = ""):
-    """[FAZ B · B5] Eşik kalibrasyonunun GERÇEK durumu.
-
-    Sabit 0.70 eşiğinin yerini alan ÖLÇÜLEN eşik burada görünür: kaynağı
-    (`varsayılan` / `kalibre` / `elle_sabitleme`), güven aralığı, geri test
-    tablosu ve güvenilirlik diyagramı. Veri yetersizse eşik DEĞİŞMEMİŞTİR ve
-    bu açıkça yazar — "ölçülmüş gibi" yapılmaz.
-    """
-    from agent_core.services import threshold_calibration as calib
-
-    scopes = [scope] if scope else [calib.SCOPE_QUOTE, calib.SCOPE_CONFIDENCE]
-    return {
-        "scopes": {name: calib.summary(scope=name) for name in scopes},
-        "ledger": {
-            "dir": calib.storage_dir(),
-            "rows": len(calib.load()),
-            "labeled": sum(1 for row in calib.load() if row.truth is not None),
-        },
-        "min_samples": calib.min_samples(),
-    }
-
-
-@app.post("/api/calibration/observations")
-async def api_calibration_record(req: CalibrationObservationPayload):
-    """[FAZ B · B5] Ledger'a ölçüm yaz (ham metin DEĞİL: yalnız skor + kimlik)."""
-    from agent_core.services import threshold_calibration as calib
-
-    obs = calib.record(
-        req.score,
-        scope=req.scope,
-        matched=req.score >= calib.resolved_threshold(req.scope).value,
-        task_id=req.task_id,
-        claim_id=req.claim_id,
-        truth=req.truth,
-        note=req.note,
-    )
-    if obs is None:
-        return JSONResponse(
-            {
-                "status": "not_recorded",
-                "reason": "gözlem_kapali",
-                "hint": "PINEAL_CALIB_OBSERVE=true",
-            },
-            status_code=409,
-        )
-    dumped = obs.model_dump()
-    return {
-        "status": "recorded",
-        "id": obs.observation_id,
-        "observation_id": obs.observation_id,
-        "observation": dumped,
-    }
-
-
-@app.post("/api/calibration/adjudicate")
-async def api_calibration_adjudicate(req: CalibrationAdjudicationPayload):
-    """[FAZ B · B5] Operatör bir ölçümü ETİKETLER: eşiği değiştiren veri budur."""
-    from agent_core.services import threshold_calibration as calib
-
-    if not calib.adjudicate(req.observation_id, req.truth):
-        return JSONResponse(
-            {"error": {"code": "OBSERVATION_NOT_FOUND", "message": "Kayıt bulunamadı"}},
-            status_code=404,
-        )
-    return {
-        "status": "adjudicated",
-        "observation_id": req.observation_id,
-        "truth": req.truth,
-        "threshold": calib.summary(scope=calib.SCOPE_QUOTE),
-    }
-
-
-@app.get("/api/tasks/{task_id}/memory")
-async def api_task_memory(
-    task_id: str = Path(min_length=1, max_length=_MAX_TASK_ID_LENGTH),
-    client_id: str = "default",
-):
-    """[FAZ B · B2/B3] Görevin hedefinin KALICI hafıza kristali.
-
-    `HolographicResonanceMesh` grafi (B4) ve değişim raporu (B7) ile aynı
-    desende: kanıt yoksa hafıza UYDURULMAZ (`available:false` + sebep).
-    Hatıralar önceki taramalardan gelir; bu görevin kendi kanıtı hariçtir.
-    """
-    try:
-        validate_identifier(task_id, field="task_id")
-    except ValueError:
-        return JSONResponse(
-            {"error": {"code": "INVALID_TASK_ID", "message": "Invalid task identifier"}},
-            status_code=400,
-        )
-
-    room = get_room(client_id)
-    executor = room.get("executor")
-    if executor is None:
-        return JSONResponse(
-            {"error": {"code": "NO_EXECUTOR", "message": "Oda hazır değil"}},
-            status_code=503,
-        )
-
-    try:
-        memory = executor.memory.get_task_memory(task_id)
-    except Exception as exc:  # bozuk bellek gizlenmez
-        logger.warning("memory crystal: bellek okunamadı: %s", type(exc).__name__)
-        return JSONResponse(
-            {
-                "error": {
-                    "code": "MEMORY_UNAVAILABLE",
-                    "message": f"Görev belleği okunamadı: {type(exc).__name__}",
-                }
-            },
-            status_code=409,
-        )
-
-    from agent_core.services import memory_crystal
-    from agent_core.services.change_tracker import target_key
-
-    storage = getattr(executor.memory, "storage_path", None)
-    payload = memory or {}
-    evidence = payload.get("evidence") or []
-    profile = payload.get("target_profile") or {}
-    if not isinstance(profile, dict):
-        profile = {}
-
-    target = target_key(profile, evidence if isinstance(evidence, list) else [])
-    if not target:
-        return {
-            "available": False,
-            "reason": "no_target",
-            "machine_note": "KRİSTAL: hedef anahtarı yok — hatıra uydurulmadı.",
-        }
-
-    query = " ".join(str(profile.get(field) or "") for field in ("username", "name", "bio")).strip()
-    summary = memory_crystal.summarize(target, base=storage)
-    result = memory_crystal.recall(
-        target, query or target, k=5, base=storage, exclude_task_id=str(task_id or "")
-    )
-    summary["recalled"] = [hit.model_dump() for hit in result.hits]
-    summary["recall_note"] = result.machine_note
-    return summary
-
-
-# ---------------------------------------------------------------------------
-# [FAZ D · D4] DİL: tespit deterministik (model/ağ yok), çeviri YEREL.
-# Uydurma yok: sinyal yoksa etiket dönmez, motor yoksa çeviri dönmez.
-# ---------------------------------------------------------------------------
-
-
-class JuryVotePayload(BaseModel):
-    """[FAZ D · D2] Yerel jüri oylaması: iddia + kanıt metni."""
-
-    claim: str = Field(min_length=1, max_length=20000)
-    evidence: str = Field(min_length=1, max_length=40000)
-    client_id: str = Field(default="default", max_length=128)
-
-
-@app.get("/api/jury/status")
-async def api_jury_status():
-    """[FAZ D · D2] Jürinin GERÇEK durumu: uç yerel mi, kaç BAĞIMSIZ koltuk,
-    hangi kapı, yeter sayı. Model tanımlı değilse 'hazır' denmez."""
-    from agent_core.services import local_jury
-
-    return local_jury.status()
-
-
-@app.post("/api/jury/vote")
-async def api_jury_vote(req: JuryVotePayload):
-    """[FAZ D · D2] Aynı kanıt yerel jüriye sorulur: kural açıkça döner.
-
-    Konsensüs yoksa sonuç 'karar üretilmedi' olur (``consensus: false`` +
-    ``rule``); koltuk dökümü gizlenmez. Uzak uç yoktur: veri makineden çıkmaz.
-    """
-    from agent_core.capabilities.base import CapabilityContext
-    from agent_core.capabilities.policy import PolicyState
-    from agent_core.capabilities.registry import bootstrap
-    from agent_core.capabilities.runner import CapabilityRunner
-    from agent_core.services import local_jury
-
-    if not rate_limit(f"jury:{req.client_id}", "jury"):
-        return JSONResponse(
-            {"error": {"code": "RATE_LIMITED", "message": "Çok fazla jüri isteği"}},
-            status_code=429,
-        )
-
-    runner = CapabilityRunner(registry=bootstrap())
-    state = PolicyState(
-        enabled_flags={local_jury.GATE: _flag_env(local_jury.GATE)},
-        vault_locked=not _check_vault_interlock(req.client_id),
-        rate_ok=True,
-    )
-    result = await runner.run(
-        "verifier.jury.local",
-        CapabilityContext(subject=req.claim, params={"evidence": req.evidence}),
-        state=state,
-    )
-    notes = dict(result.notes or {})
-    payload = {
-        "available": bool(result.available),
-        "denied_by": result.denied_by,
-        "reason": result.unavailable_reason,
-        "verdict": notes.get("verdict", ""),
-        "rule": notes.get("rule", ""),
-        "consensus": bool(notes.get("consensus", False)),
-        "seats_run": notes.get("seats_run", 0),
-        "counted": notes.get("counted", 0),
-        "quorum_required": notes.get("quorum_required", 1),
-        "tally": notes.get("tally", {}),
-        "dissent": notes.get("dissent", []),
-        "seat_errors": notes.get("seat_errors", {}),
-        "seats": notes.get("seats", []),
-        "endpoint": notes.get("endpoint", ""),
-        "machine_note": notes.get("machine_note", ""),
-        "evidence_ids": [item.evidence_id for item in result.items],
-    }
-    if result.denied_by:
-        broadcast_log(req.client_id, "WARNING", f"JÜRİ: oylama engellendi — kapı:{result.denied_by}")
-    elif payload["consensus"]:
-        broadcast_log(
-            req.client_id,
-            "INFO",
-            f"JÜRİ: {payload['verdict']} ({payload['rule']}, {payload['counted']} koltuk)",
-        )
-    else:
-        broadcast_log(
-            req.client_id,
-            "INFO",
-            f"JÜRİ: konsensüs yok — {payload['rule'] or payload['reason']} (karar iddia edilmedi)",
-        )
-    return payload
-
-
-class MediaAnalyzePayload(BaseModel):
-    """[FAZ D · D3] Medya adli hattı: kaynak (URL/yol) + modlar."""
-
-    source: str = Field(min_length=1, max_length=2048)
-    client_id: str = Field(default="default", max_length=128)
-    modes: list[str] = Field(default_factory=lambda: ["fetch", "frames"])
-    sample_every: int = Field(default=5, ge=1, le=120)
-    top_k: int = Field(default=3, ge=1, le=20)
-
-
-#: Mod başına yanıtta taşınan kanıt satırı tavanı.
-MAX_MEDIA_EVIDENCE = 25
-
-_MEDIA_MODES = {
-    "fetch": "sensor.media.fetch",
-    "frames": "analyzer.media.frames",
-    "transcript": "extractor.media.transcript",
-    "similarity": "analyzer.media.similarity",
-}
-
-
-@app.get("/api/media/status")
-async def api_media_status():
-    """[FAZ D · D3] Medya hattının GERÇEK durumu: hangi araç var, hangi mod hazır.
-
-    ffmpeg/yt-dlp/whisper yoksa "hazır" denmez; sebep makine-okunur.
-    """
-    from agent_core.capabilities import bootstrap
-    from agent_core.services import media_forensics
-
-    registry = bootstrap()
-    rows = []
-    for mode, cap_id in _MEDIA_MODES.items():
-        cap = registry.get(cap_id)
-        availability = cap.availability()
-        rows.append(
-            {
-                "mode": mode,
-                "capability_id": cap_id,
-                "available": availability.available,
-                "reason": availability.reason,
-                "gates": sorted(cap.gates),
-            }
-        )
-    return {
-        "gate": media_forensics.GATE,
-        "media_dir": str(media_forensics.media_dir()),
-        "tools": {
-            "yt-dlp": bool(shutil.which("yt-dlp")),
-            "ffmpeg": bool(shutil.which("ffmpeg")),
-            "opencv": bool(importlib.util.find_spec("cv2")),
-            "transcribe_engine": media_forensics.resolve_engine()[0] or "",
-        },
-        "transcribe_engine_reason": media_forensics.resolve_engine()[1],
-        "modes": rows,
-        "any_available": any(row["available"] for row in rows),
-    }
-
-
-@app.post("/api/media/analyze")
-async def api_media_analyze(req: MediaAnalyzePayload):
-    """[FAZ D · D3] Medyayı omurgadan işler: indir · kare kare ölç · yazıya dök · eşleştir.
-
-    Her mod aynı mandaldan geçer (kasa + kapı). Ölçülmeyen şey iddia edilmez;
-    araç yoksa sebep makine-okunurdur.
-    """
-    from agent_core.capabilities.base import CapabilityContext
-    from agent_core.capabilities.policy import PolicyState
-    from agent_core.capabilities.registry import bootstrap
-    from agent_core.capabilities.runner import CapabilityRunner
-    from agent_core.services import media_forensics
-
-    if not rate_limit(f"media:{req.client_id}", "media"):
-        return JSONResponse(
-            {"error": {"code": "RATE_LIMITED", "message": "Çok fazla medya isteği"}},
-            status_code=429,
-        )
-
-    wanted = [str(m).strip().lower() for m in (req.modes or [])]
-    unknown = [m for m in wanted if m not in _MEDIA_MODES]
-    if unknown:
-        return JSONResponse(
-            {"error": {"code": "UNKNOWN_MODE", "message": f"Bilinmeyen mod: {', '.join(unknown)}"}},
-            status_code=400,
-        )
-    if not wanted:
-        wanted = ["fetch", "frames"]
-
-    runner = CapabilityRunner(registry=bootstrap())
-    state = PolicyState(
-        enabled_flags={media_forensics.GATE: _flag_env(media_forensics.GATE)},
-        vault_locked=not _check_vault_interlock(req.client_id),
-        rate_ok=True,
-    )
-
-    results: dict[str, Any] = {}
-    for mode in wanted:
-        cap_id = _MEDIA_MODES[mode]
-        result = await runner.run(
-            cap_id,
-            CapabilityContext(
-                subject=req.source,
-                params={
-                    "source": req.source,
-                    "sample_every": req.sample_every,
-                    "top_k": req.top_k,
-                },
-            ),
-            state=state,
-        )
-        results[mode] = {
-            "capability_id": cap_id,
-            "available": bool(result.available),
-            "denied_by": result.denied_by,
-            "reason": result.unavailable_reason,
-            "evidence": [
-                {
-                    "evidence_id": item.evidence_id,
-                    "epistemic_type": item.epistemic_type,
-                    "measurement_layer": (
-                        "semantic_inference" if item.epistemic_type == "inference" else "technical_measurement"
-                    ),
-                    "source_engine": item.source_engine,
-                    "content": item.content[:400],
-                    "provenance_refs": list(item.provenance_refs)[:5],
-                }
-                for item in result.items[:MAX_MEDIA_EVIDENCE]
-            ],
-            "notes": dict(result.notes or {}),
-        }
-        if result.denied_by:
-            broadcast_log(req.client_id, "WARNING", f"MEDYA: {mode} engellendi — kapı:{result.denied_by}")
-        elif not result.available:
-            broadcast_log(req.client_id, "WARNING", f"MEDYA: {mode} hazır değil — {result.unavailable_reason}")
-        else:
-            broadcast_log(req.client_id, "INFO", f"MEDYA: {mode} tamam — {len(result.items)} kanıt")
-
-    return {
-        "source": req.source,
-        "gate": media_forensics.GATE,
-        "modes": results,
-        "evidence_total": sum(len(r["evidence"]) for r in results.values()),
-    }
-
-
-# [API-BÖLME 8] /api/report/* uçları backend/routes/reports.py modülüne taşındı.
-
-from backend.routes.company import (  # noqa: E402,F401 (API-BÖLME 7: yeniden ihraç, dış sözleşme)
-    CompanyScanPayload,
-    _COMPANY_MODES,
-    register_company_routes,
-)
-
-
-@app.get("/api/mcp/status")
-async def api_mcp_status(client_id: str = "default"):
-    """[FAZ D · D1] MCP ihracının GERÇEK durumu: kaç yetenek araç olarak açık,
-    hangi sürümler konuşuluyor, kasa mandalı ne durumda.
-
-    Yetenek sayısı ``CapabilityRegistry``den okunur (ikinci envanter yok);
-    kasa durumu ``_check_vault_interlock`` ile ``/api/initiate`` ile AYNI
-    kapıdan gelir. Bu uç hiçbir yeteneği KOŞTURMAZ; yalnızca rapor eder.
-    """
-    from agent_core.mcp import protocol as _mcp_protocol
-    from agent_core.mcp.tools import build_tools
-
-    try:
-        from agent_core.capabilities import bootstrap as _caps_bootstrap
-
-        registry = _caps_bootstrap()
-        capabilities = len(registry.ids())
-        tools = len(build_tools(registry)) + 1  # + pineal_status (sunucunun kendi aracı)
-    except Exception as exc:  # envanter okunamazsa uydurma sayı dönmez
-        logger.warning("MCP durumu okunamadı: %s", type(exc).__name__)
-        return JSONResponse(
-            {"available": False, "reason": f"registry_error:{type(exc).__name__}"},
-            status_code=503,
-        )
-
-    unlocked = _check_vault_interlock(client_id)
-    try:
-        from agent_core.mcp.state_bridge import limiter_from_env
-
-        limiter = limiter_from_env()
-        rate_limit = {"limit": limiter.limit, "window_seconds": limiter.window}
-    except Exception:  # pragma: no cover - savunma
-        rate_limit = {}
-    from agent_core.mcp.server import server_version
-
-    return {
-        "available": True,
-        "transport": "stdio",
-        "command": "python -m agent_core.mcp",
-        "capabilities": capabilities,
-        "tools": tools,
-        "server_version": server_version(),
-        "protocol_current": _mcp_protocol.PROTOCOL_VERSION,
-        "protocol_supported": list(_mcp_protocol.SUPPORTED_PROTOCOL_VERSIONS),
-        "vault_locked": not unlocked,
-        "rate_limit": rate_limit,
-        "skills_dir": "skills",
-        "gate": "vault",
-        "message": (
-            "MCP açık — her yetenek araç olarak yayınlanıyor; çağrılar aynı "
-            "kapılardan geçer."
-            if unlocked
-            else "MCP araçları KİLİTLİ — kasa kapalıyken hiçbir yetenek koşmaz."
-        ),
-    }
-
-
 def _flag_env(name: str) -> bool:
     """Env kapısı okuma — TEK KAYNAK: ``agent_core.capabilities.state.flag_enabled``.
 
@@ -5653,27 +2229,6 @@ def _flag_env(name: str) -> bool:
     except Exception as exc:  # fail-closed + görünür (sessiz çökme yok)
         logger.warning("_flag_env: %s okunamadı (%s) — dar taraf: kapalı", name, type(exc).__name__)
         return False
-
-# [API-BÖLME 2] /api/language uçları ayrı modüle taşındı (tek-modül tavanı,
-# docs/reports/API_MONOLITH_SPLIT_PLAN.md §4). Sözleşme değişmedi: aynı yol,
-# aynı gövde; bağımlılıklar enjekte edilir.
-register_language_routes(
-    app,
-    rate_limit=rate_limit,
-    check_vault_interlock=_check_vault_interlock,
-    broadcast_log=broadcast_log,
-    flag_env=_flag_env,
-)
-
-register_company_routes(
-    app,
-    rate_limit=rate_limit,
-    check_vault_interlock=_check_vault_interlock,
-    broadcast_log=broadcast_log,
-    flag_env=_flag_env,
-    require_vault_open=_require_vault_open,
-)
-
 
 
 @app.post("/api/tasks/{task_id}/cancel")
@@ -5694,6 +2249,85 @@ app.delete("/api/tasks/{task_id}")(
     delete_task(get_room=get_room, broadcast_log=broadcast_log)
 )
 
+# [2026-11-21] Statik arayüz YALNIZ frontend/dist'ten sunulur. Eskiden dist
+# yoksa montaj kaynağı "frontend/" idi — yani gerçek derleme yoksa ham kaynak
+# ağacı (src/, package.json, .env.example, configler) HTTP'ye açılıyordu;
+# ayrıca o sayfa çalışmazdı zaten (tarayıcı ham .ts'i koşturamaz). Dist yoksa
+# arayüz monte EDİLMEZ ve nedeni loglanır (arayüz içindir: cd frontend &&
+# npm run build); API uçları etkilenmez.
+
+# ── Extracted route modules (GENESIS G4) ────────────────────────────────────
+from backend.routes.mission_runner import register_mission_runner_routes, InvestigationContext, InitiatePayload, _effective_scraper_type, _ig_target_profile_update, _x_sensor_ready, _new_task_id, run_mission, _finalize_timed_out_mission, broadcast_result_error, _send_result_error, broadcast_result, _record_change_snapshot, _crystallize_task, _send_result, api_initiate, scrape_x, scrape_instagram  # noqa: E402,F401
+from backend.routes.openai_compat import register_openai_compat_routes, OpenAIChatCompletionPayload, _openai_gateway  # noqa: E402,F401
+from backend.routes.vault_and_agents import register_vault_and_agents_routes, VaultPayload, _is_loopback_local_url, _read_learnings_safe, _quarantine_learnings, _write_learnings_atomic, _agent_statuses_snapshot, api_agents_status, api_vault, VaultStatusPayload, _VAULT_KEY_FIELDS, _VAULT_PLACEHOLDER_MARKERS, _vault_bears_key_material, _check_vault_interlock, OverridePayload  # noqa: E402,F401
+from backend.routes.minor_gate import register_minor_gate_routes, MinorCasePayload, ClientRefPayload, _require_room_seal, _minor_case_for, _minor_ledger_record, _minor_blocked_response, _evaluate_declared_case, _require_minor_clearance, _dialogue_scope_prefix  # noqa: E402,F401
+from backend.routes.experimental_routes import register_experimental_routes, SocidExtractPayload, MaigretScanPayload, ENGINE_UNAVAILABLE_REASONS, _module_unavailable_response, _engine_unavailable_response, HoleheScanPayload, CrawlFetchPayload, _implicit_operator_room, ChatPayload, AspasiaChatPayload, _aspasia_command_dispatch, AspasiaCommandPayload, IntervenePayload, InterventionRecord, executor_intervene, InterpreterPayload, shadow_generate  # noqa: E402,F401
+from backend.routes.browser_routes import register_browser_routes, BrowserClientPayload, BrowserOpenPayload, BrowserClickPayload, BrowserTypePayload, BrowserPressPayload, _browser_error_response  # noqa: E402,F401
+from backend.routes.forensics_and_memory import register_forensics_and_memory_routes, CalibrationObservationPayload, CalibrationAdjudicationPayload, JuryVotePayload, MediaAnalyzePayload, MAX_MEDIA_EVIDENCE, _MEDIA_MODES  # noqa: E402,F401
+from backend.routes.deterministic import register_deterministic_routes  # noqa: E402
+from backend.routes.company import register_company_routes  # noqa: E402
+
+register_openai_compat_routes(app)
+register_mission_runner_routes(app)
+register_vault_and_agents_routes(app)
+register_minor_gate_routes(app)
+register_experimental_routes(app)
+register_browser_routes(app)
+register_forensics_and_memory_routes(app)
+register_support_routes(app, get_room=get_room, principal_getter=_get_principal, require_vault_open=_require_vault_open, require_minor_clearance=_require_minor_clearance, broadcast_log=broadcast_log, broadcast_result=broadcast_result, broadcast_result_error=broadcast_result_error, lifecycle_registry=_lifecycle, rate_limit=rate_limit, rate_identity=_rate_identity)
+
+register_language_routes(
+    app,
+    rate_limit=rate_limit,
+    check_vault_interlock=_check_vault_interlock,
+    broadcast_log=broadcast_log,
+    flag_env=_flag_env,
+    rate_identity=_rate_identity,
+)
+
+register_company_routes(
+    app,
+    rate_limit=rate_limit,
+    check_vault_interlock=_check_vault_interlock,
+    broadcast_log=broadcast_log,
+    flag_env=_flag_env,
+    require_vault_open=_require_vault_open,
+    require_minor_clearance=lambda cid, subject="": _require_minor_clearance(cid, subject=subject),
+    rate_identity=_rate_identity,
+)
+
+register_mobile_coach_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=_room_gateway, require_minor_clearance=lambda client_id, subject="": _require_minor_clearance(client_id, subject=subject), require_vault_open=lambda client_id: _require_vault_open(client_id))
+register_hook_studio_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=_room_gateway, get_executor=get_executor, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
+register_lilith_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, gateway_provider=_room_gateway, get_executor=get_executor, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
+register_brain_hub_routes(app, rate_limit=rate_limit, rate_identity=_rate_identity, get_room=get_room, get_executor=get_executor, gateway_provider=_room_gateway, aspasia_provider=lambda: aspasia_chief, check_vault_interlock=_check_vault_interlock, require_vault_open=lambda client_id: _require_vault_open(client_id), require_minor_clearance=lambda client_id, subject: _require_minor_clearance(client_id, subject=subject))
+
+app.include_router(
+    build_speech_router(
+        rate_limit=rate_limit,
+        check_vault_interlock=lambda client_id="default": _check_vault_interlock(client_id),
+        broadcast_speech=broadcast_speech,
+        broadcast_log=broadcast_log,
+        speech_finished=_speech_finished,
+        rate_identity=_rate_identity,
+        require_room_seal=lambda client_id: _require_room_seal(client_id),
+    )
+)
+
+api_telemetry = build_telemetry_endpoint(
+    TelemetryDeps(
+        get_room=get_room,
+        check_vault_interlock=_check_vault_interlock,
+        scraper_capability=_scraper_capability,
+        delivery_status=_delivery_status,
+        lifecycle_metrics=lambda room: _lifecycle(room).metrics(),
+        x_sensor_ready=_x_sensor_ready,
+        is_real_key=_is_real_key,
+        agent_statuses_provider=_agent_statuses_snapshot,
+        runtime_status_provider=rust_core_status,
+    )
+)
+app.get("/api/telemetry")(api_telemetry)
+
 register_report_routes(
     app,
     get_room=get_room,
@@ -5702,6 +2336,18 @@ register_report_routes(
     broadcast_log=broadcast_log,
     flag_env=_flag_env,
     require_vault_open=_require_vault_open,
+    require_minor_clearance=lambda cid, subject="": _require_minor_clearance(cid, subject=subject),
+    rate_identity=_rate_identity,
+)
+
+register_deterministic_routes(
+    app,
+    get_room=get_room,
+    rate_limit=rate_limit,
+    rate_identity=_rate_identity,
+    require_minor_clearance=lambda cid, subject="": _require_minor_clearance(cid, subject=subject),
+    require_subject_consent=_require_subject_consent,
+    implicit_operator_room=_implicit_operator_room,
 )
 
 register_preflight_routes(
@@ -5728,13 +2374,6 @@ register_alternative_authorization_routes(
 # paylaşır; oraya eklenmeden 401 almaya devam eder (fail-closed).
 register_public_routes(app)
 
-
-# [2026-11-21] Statik arayüz YALNIZ frontend/dist'ten sunulur. Eskiden dist
-# yoksa montaj kaynağı "frontend/" idi — yani gerçek derleme yoksa ham kaynak
-# ağacı (src/, package.json, .env.example, configler) HTTP'ye açılıyordu;
-# ayrıca o sayfa çalışmazdı zaten (tarayıcı ham .ts'i koşturamaz). Dist yoksa
-# arayüz monte EDİLMEZ ve nedeni loglanır (arayüz içindir: cd frontend &&
-# npm run build); API uçları etkilenmez.
 static_dir = "frontend/dist" if os.path.isdir("frontend/dist") else None
 if static_dir is None:
     logger.warning(

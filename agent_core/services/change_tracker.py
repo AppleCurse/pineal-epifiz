@@ -149,10 +149,24 @@ def _digest(item: dict) -> str:
 
 def _iter_items(evidence: Any) -> list[dict]:
     if isinstance(evidence, dict):
-        evidence = evidence.get("evidence") or evidence.get("evidence_chain") or []
+        if isinstance(evidence.get("items"), list):
+            evidence = evidence["items"]
+        else:
+            evidence = evidence.get("evidence") or evidence.get("evidence_chain") or []
     if not isinstance(evidence, Sequence) or isinstance(evidence, (str, bytes)):
         return []
-    return [i for i in evidence if isinstance(i, dict)]
+    out: list[dict] = []
+    for entry in evidence:
+        if not isinstance(entry, dict):
+            continue
+        res_obj = entry.get("result")
+        if isinstance(res_obj, dict) and isinstance(res_obj.get("items"), list):
+            out.extend(x for x in res_obj["items"] if isinstance(x, dict))
+        elif isinstance(entry.get("items"), list) and "content" not in entry:
+            out.extend(x for x in entry["items"] if isinstance(x, dict))
+        else:
+            out.append(entry)
+    return out
 
 
 def build_snapshot(

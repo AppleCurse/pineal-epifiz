@@ -41,6 +41,7 @@ from agent_core.services.maigret_scanner import MaigretScanResult
 from agent_core.services.socid_enricher import SocidRecord
 from backend import api
 from backend.api import app
+from backend.routes import experimental_routes
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Envanter: deneysel MOTOR uçları ve her birinin motor kaynağı
@@ -279,6 +280,7 @@ def test_missing_shadow_module_is_503_not_200(monkeypatch):
 
 
 def test_missing_shadow_generate_module_is_503(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test-shadow-generate")
     monkeypatch.setattr(api, "shadow_executor", None)
     with TestClient(app) as client:
         r = client.post("/api/experimental/shadow/generate", json={"task": {"objective": "x"}})
@@ -287,6 +289,7 @@ def test_missing_shadow_generate_module_is_503(monkeypatch):
 
 
 def test_missing_dialogue_module_is_503(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test-dialogue-missing")
     monkeypatch.setattr(api, "dialogue_manager", None)
     with TestClient(app) as client:
         r = client.post(
@@ -314,13 +317,14 @@ def test_failed_dialogue_generation_is_not_a_200_success(monkeypatch):
         async def generate_response(self, *_a, **_k):  # pragma: no cover - erişilmez
             raise RuntimeError("llm_down")
 
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test-dialogue-boom")
     monkeypatch.setattr(api, "dialogue_manager", _Boom())
     with TestClient(app) as client:
         r = client.post(
             "/api/experimental/chat/respond",
             json={"task_id": "t2", "target_profile": {}, "user_profile": {}, "target_message": "selam"},
         )
-    assert r.status_code == 200, f"{r.status_code}: {r.text[:200]}"
+    assert r.status_code == 502, f"{r.status_code}: {r.text[:200]}"
     assert r.json()["error"]["code"] == "DIALOGUE_FAILED"
     assert r.json()["available"] is False
 
@@ -355,7 +359,7 @@ def test_module_gate_and_engine_gate_are_distinct_codes():
 
 def test_gate_helper_is_the_single_source():
     """Kapının tek sahibi `_engine_unavailable_response`; kural kopyalanmaz."""
-    source = inspect.getsource(api)
+    source = inspect.getsource(experimental_routes)
     assert "def _engine_unavailable_response(" in source
     assert "ENGINE_UNAVAILABLE_REASONS" in source
     assert "MOTOR_UNAVAILABLE" in source

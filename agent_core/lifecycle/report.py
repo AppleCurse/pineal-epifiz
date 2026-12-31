@@ -191,6 +191,7 @@ class LifeRuptureReport(BaseModel):
 
     evidence_timeline: Optional[EvidenceTimeline] = None
     evidence_entry_count: int = 0
+    short_horizon_exploratory: Optional[dict[str, Any]] = None
     diagnostics: dict[str, Any] = Field(default_factory=dict)
     config: dict[str, Any] = Field(default_factory=dict)
     machine_note: str = ""

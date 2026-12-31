@@ -728,7 +728,8 @@ async def _call_tools(
 
 
 @pytest.mark.asyncio
-async def test_operator_tool_endpoints_reach_their_capabilities(tools, reached, tmp_path):
+async def test_operator_tool_endpoints_reach_their_capabilities(tools, reached, tmp_path, monkeypatch):
+    monkeypatch.setenv("PINEAL_MEDIA_LOCAL_ROOTS", str(tmp_path))
     answers = await _call_tools(tools, tmp_path, unlock=True)
     for name, response in answers.items():
         assert response.status_code == 200, (name, response.status_code, response.text[:300])

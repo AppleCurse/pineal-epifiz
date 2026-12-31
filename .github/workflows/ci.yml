@@ -29,7 +29,7 @@ jobs:
         # requirements.txt'i taze çözüyordu -> prod ile test edilen ağaç
         # farklıydı (ölçülen: 20 paket sürüm farkı, 2 test skip/geçer farkı).
         run: |
-          pip install -r requirements.lock ruff pytest pytest-asyncio pytest-cov pytest-timeout
+          pip install -r requirements.lock ruff pytest pytest-asyncio pytest-cov pytest-timeout pytest-xdist
       - name: Lint with ruff
         run: ruff check .
       - name: Run backend tests with coverage gate
@@ -40,7 +40,7 @@ jobs:
         # kaydedilir; aşağıdaki "Architecture map" adımı bu koşudan her modülün /
         # ajanın / yeteneğin gerçekten yürüdüğünü (S2) ve ana zincirlerin aynı
         # testte birlikte çalıştığını (bağlantı kanıtı) ölçer — ek test koşusu yok.
-        run: PYTHONPATH=$GITHUB_WORKSPACE pytest -q -p no:cacheprovider --timeout=300 --durations=25 --cov=agent_core --cov=backend --cov-context=test --cov-report=term-missing:skip-covered --cov-fail-under=80
+        run: PYTHONPATH=$GITHUB_WORKSPACE pytest -n auto -q -p no:cacheprovider --timeout=300 --durations=25 --cov=agent_core --cov=backend --cov-context=test --cov-report=term-missing:skip-covered --cov-fail-under=80
       - name: Audit regression guard (E0 — 24 denetim bulgusu makine bekçisinde)
         # [FAZ E · E0] docs/reports/JULES_DENETIM_2026-10-06.md 24 bulgu üretti ve
         # her birine insan gözü için bir `DOĞRULA` komutu yazdı; hiçbiri makine
@@ -285,18 +285,22 @@ jobs:
           code=${PIPESTATUS[0]}
           # TEK annotation'da ham log kuyruğu: Actions annotation sayısı adım
           # başına sınırlı, ama annotation METNİ api.github.com'dan okunabilir.
-          blob=$(grep -nE 'error|warning: unused|-->|panicked' /tmp/cargo-check.log \
-                   | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          echo "::error title=cargo-check-failed::${blob}"
+          if [ "$code" -ne 0 ]; then
+            blob=$(grep -nE 'error|warning: unused|-->|panicked' /tmp/cargo-check.log \
+                     | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=cargo-check-failed::${blob}"
+          fi
           exit $code
       - name: Cargo test
         run: |
           set +e
           cargo test --locked 2>&1 | tee /tmp/cargo-test.log
           code=${PIPESTATUS[0]}
-          blob=$(grep -nE 'panicked at|^error|assertion|failures:|FAILED' /tmp/cargo-test.log \
-                   | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          echo "::error title=cargo-test-failed::${blob}"
+          if [ "$code" -ne 0 ]; then
+            blob=$(grep -nE 'panicked at|^error|assertion|failures:|FAILED' /tmp/cargo-test.log \
+                     | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=cargo-test-failed::${blob}"
+          fi
           exit $code
 
   android:

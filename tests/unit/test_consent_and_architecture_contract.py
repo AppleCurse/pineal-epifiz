@@ -60,7 +60,7 @@ def test_policy_kernel_enforces_consent_fail_closed():
 
 def test_http_initiation_routes_carry_subject_consent_gates():
     """Üç bireysel tarama giriş ucu da `subject_consent` kontrolü taşımalı."""
-    api_src = (REPO_ROOT / "backend" / "api.py").read_text(encoding="utf-8")
+    api_src = (REPO_ROOT / "backend" / "routes" / "mission_runner.py").read_text(encoding="utf-8")
     brain_src = (REPO_ROOT / "backend" / "routes" / "brain_hub.py").read_text(
         encoding="utf-8"
     )

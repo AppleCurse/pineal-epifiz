@@ -182,7 +182,13 @@ def _tokens(text: str) -> list:
     raw = _TOKEN_RE.findall(text)
     out = []
     for tok in raw:
-        folded = tok.casefold().replace("'", "").replace("’", "")
+        folded = (
+            tok.replace("İ", "i")
+            .casefold()
+            .replace("\u0307", "")
+            .replace("'", "")
+            .replace("’", "")
+        )
         if folded:
             out.append(folded)
     return out
@@ -200,9 +206,13 @@ def _score_languages(text: str, tokens: list, letters: int) -> Dict[str, float]:
             weighted = 0.0
             for ch, weight in markers.items():
                 weighted += text.count(ch) * weight
-                low = ch.lower()
-                if len(low) == 1 and low != ch:
-                    weighted += text.count(low) * weight
+                if ch != "İ":
+                    low = ch.lower()
+                    if len(low) == 1 and low != ch and low not in markers:
+                        weighted += text.count(low) * weight
+                up = ch.upper()
+                if len(up) == 1 and up != ch and ch != "ı" and up not in markers:
+                    weighted += text.count(up) * weight
             char_rate = weighted / letters
         scores[lang] = stop_rate + char_rate
     return scores
