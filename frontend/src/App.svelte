@@ -8,7 +8,7 @@
     agentStatusSource, supportRequests, supportTaskId, refreshSupport, mergeTaskSnapshot,
     activeViewMode
   } from './store';
-  import { uplinkState } from './lib/telemetry';
+  import { uplinkState, rawTelemetry } from './lib/telemetry';
   import UnifiedPinealCockpit from './components/UnifiedPinealCockpit.svelte';
   import NeuralTelemetryBoard from './components/visualizers/NeuralTelemetryBoard.svelte';
   import Icon from './components/Icon.svelte';
@@ -19,8 +19,6 @@
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
   let lastToken = currentApiToken();
-  let telemetryData: any = null;
-  let telemetryPoll: any = null;
 
   let activeSpeechAudio: HTMLAudioElement | null = null;
   let activeSpeechObjectUrl: string | null = null;
@@ -96,41 +94,6 @@
   // Varsayılan AÇIK; isteyen kullanıcı bilinçli olarak kapatabilir.
   let telemetryVisible = true;
   let tauriUnlisteners: (() => void)[] = [];
-
-  async function fetchTelemetry() {
-    // [RÖNTGEN 2026-09-23] Başarısız okumada telemetryData ESKİ değeriyle
-    // kalıyordu: pano "canlı" görünen BAYAT veriyi basmaya devam ediyordu.
-    // Sözleşme: okuma yoksa veri de yok (null) → pano OFFLINE basar.
-    try {
-      const res = await apiFetch('/api/telemetry');
-      if (!res.ok) throw new Error('http ' + res.status);
-      {
-        telemetryData = await res.json();
-        // Vault kilit durumu
-        if (telemetryData.vault_locked !== undefined) {
-          vaultLocked.set(telemetryData.vault_locked);
-        }
-        // Agent statuses - backend'den gelen toplu durum
-        if (telemetryData.agent_statuses && Object.keys(telemetryData.agent_statuses).length > 0) {
-          const mapped: Record<string, any> = {};
-          for (const [k, v] of Object.entries(telemetryData.agent_statuses)) {
-            const val: any = v;
-            mapped[k] = {
-              status: val.status || 'Wait',
-              updatedAt: Date.now(),
-              metadata: val.metadata || {}
-            };
-          }
-          // Sadece gerçek veri varsa güncelle
-          if (Object.keys(mapped).length > 0) {
-            agentStatuses.update(s => ({ ...s, ...mapped }));
-          }
-        }
-      }
-    } catch (_e) {
-      telemetryData = null;
-    }
-  }
 
   function recording(): boolean {
     return get(recordEngaged);
@@ -345,10 +308,6 @@
       }
     });
 
-    // Telemetri panosu canlı beslenir
-    fetchTelemetry();
-    telemetryPoll = setInterval(fetchTelemetry, 4000);
-
     // Agent status polling fallback - WS yoksa bile REST'ten besle
     const agentPoll = setInterval(async () => {
       try {
@@ -411,7 +370,6 @@
 
     return () => {
       disposed = true;
-      if (telemetryPoll) clearInterval(telemetryPoll);
       clearInterval(agentPoll);
       unsubToken();
       unsubPower();
@@ -443,7 +401,7 @@
 
   {#if telemetryVisible}
     <div class="telemetry-panel" id="neural-telemetry-panel">
-      <NeuralTelemetryBoard telemetry={telemetryData} />
+      <NeuralTelemetryBoard telemetry={$rawTelemetry} />
     </div>
   {/if}
 

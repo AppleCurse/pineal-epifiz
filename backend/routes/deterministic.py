@@ -126,6 +126,10 @@ def register_deterministic_routes(
                 manifest_name = pkg.manifest_path.split("/")[-1] if pkg.manifest_path else ""
                 if manifest_name:
                     record_new_task(room, f"report:{manifest_name}", None)
+                    record_new_task(room, f"report_file:{manifest_name}", None)
+                for art in pkg.artifacts:
+                    if art.available and art.name:
+                        record_new_task(room, f"report_file:{art.name}", None)
                 result["report_package"] = {
                     "manifest_name": manifest_name,
                     "manifest_sha256": pkg.manifest_sha256,

@@ -6805,7 +6805,8 @@
     ]
    },
    "tetikleyenler": [
-    "backend.api"
+    "backend.api",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte"
    ],
    "tetikledikleri": [
     "agent_core.pipeline.deterministic_core",
@@ -7045,6 +7046,7 @@
    "tetikleyenler": [
     "backend.api",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/components/cockpit/HistoryReportModal.svelte",
     "frontend/src/components/cockpit/ReportsMemoryTab.svelte"
    ],
@@ -7257,7 +7259,6 @@
    },
    "tetikleyenler": [
     "backend.api",
-    "frontend/src/App.svelte",
     "frontend/src/components/cockpit/SystemToolsTab.svelte",
     "frontend/src/lib/telemetry.ts"
    ],
@@ -7719,7 +7720,6 @@
    ],
    "tetikledikleri": [
     "backend.api",
-    "backend.routes.telemetry",
     "frontend/src/components/Icon.svelte",
     "frontend/src/components/SupportPanel.svelte",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
@@ -7749,6 +7749,7 @@
    "amac": "",
    "ek": {
     "dolayli_kanit": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts",
      "frontend/src/__tests__/modern-cockpit.test.ts",
      "frontend/src/__tests__/neural-telemetry-board.test.ts",
      "frontend/src/__tests__/phase-zero-regression.test.ts",
@@ -7769,6 +7770,7 @@
     "frontend/src/components/cockpit/CompanyTab.svelte",
     "frontend/src/components/cockpit/CrossScanTab.svelte",
     "frontend/src/components/cockpit/DemoAndTermsModal.svelte",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/components/cockpit/HistoryReportModal.svelte",
     "frontend/src/components/cockpit/HomeDashboardTab.svelte",
     "frontend/src/components/cockpit/JuryConsensusPanel.svelte",
@@ -7784,7 +7786,7 @@
     "S1_statik": [],
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts neural-telemetry-board.test.ts"
+    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts modern-cockpit.test.ts"
    }
   },
   {
@@ -8108,6 +8110,31 @@
    }
   },
   {
+   "id": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "amac": "",
+   "ek": {},
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+   ],
+   "tetikledikleri": [
+    "backend.routes.deterministic",
+    "backend.routes.reports",
+    "frontend/src/components/Icon.svelte",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts"
+    ],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts"
+   }
+  },
+  {
    "id": "frontend/src/components/cockpit/HistoryReportModal.svelte",
    "tur": "ui",
    "katman": "ui",
@@ -8163,7 +8190,10 @@
    "tetikledikleri": [
     "frontend/src/components/Icon.svelte",
     "frontend/src/components/TaskEvidence.svelte",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+    "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
     "frontend/src/lib/channelStatus.ts",
+    "frontend/src/lib/epistemic.ts",
     "frontend/src/lib/taskRunStatus.ts",
     "frontend/src/lib/theme.ts",
     "frontend/src/store.ts"
@@ -8205,6 +8235,28 @@
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
     "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+   "amac": "",
+   "ek": {},
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte"
+   ],
+   "tetikledikleri": [
+    "frontend/src/lib/epistemic.ts"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts"
+    ],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts"
    }
   },
   {
@@ -8401,37 +8453,6 @@
    }
   },
   {
-   "id": "frontend/src/i18n.ts",
-   "tur": "ui",
-   "katman": "ui",
-   "dosya": "frontend/src/i18n.ts",
-   "amac": "Header & Brand",
-   "ek": {
-    "dolayli_kanit": [
-     "frontend/src/__tests__/modern-cockpit.test.ts",
-     "frontend/src/__tests__/phase-zero-regression.test.ts",
-     "frontend/src/__tests__/support-resolution.test.ts",
-     "frontend/src/__tests__/task-evidence.test.ts",
-     "frontend/src/__tests__/unified-cockpit.contract.test.ts",
-     "tests/e2e/test_cross_stack_runtime.py",
-     "tests/integration/test_support_cockpit.py",
-     "tests/unit/test_frontend_agent_model_contract.py",
-     "tests/unit/test_status_source_honesty.py",
-     "tests/unit/test_wiring_guard.py"
-    ]
-   },
-   "tetikleyenler": [
-    "frontend/src/store.ts"
-   ],
-   "tetikledikleri": [],
-   "kanit": {
-    "S1_statik": [],
-    "S2_calisma_zamani": null,
-    "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
-   }
-  },
-  {
    "id": "frontend/src/lib/activeDossierBridge.ts",
    "tur": "ui",
    "katman": "ui",
@@ -8525,6 +8546,27 @@
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
     "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/lib/epistemic.ts",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/lib/epistemic.ts",
+   "amac": "============================================================",
+   "ek": {},
+   "tetikleyenler": [
+    "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+    "frontend/src/components/cockpit/LifeRuptureMatrix.svelte"
+   ],
+   "tetikledikleri": [],
+   "kanit": {
+    "S1_statik": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts"
+    ],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts"
    }
   },
   {
@@ -8710,6 +8752,7 @@
     "frontend/src/components/cockpit/CockpitHeader.svelte",
     "frontend/src/components/cockpit/CompanyTab.svelte",
     "frontend/src/components/cockpit/CrossScanTab.svelte",
+    "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
     "frontend/src/components/cockpit/HistoryReportModal.svelte",
     "frontend/src/components/cockpit/HomeDashboardTab.svelte",
     "frontend/src/components/cockpit/JuryConsensusPanel.svelte",
@@ -8723,11 +8766,11 @@
    "tetikledikleri": [
     "backend.api",
     "backend.routes.support",
-    "backend.routes.tasks",
-    "frontend/src/i18n.ts"
+    "backend.routes.tasks"
    ],
    "kanit": {
     "S1_statik": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts",
      "frontend/src/__tests__/modern-cockpit.test.ts",
      "frontend/src/__tests__/phase-zero-regression.test.ts",
      "frontend/src/__tests__/support-resolution.test.ts",
@@ -15197,12 +15240,6 @@
   },
   {
    "kaynak": "frontend/src/App.svelte",
-   "hedef": "backend.routes.telemetry",
-   "tur": "http",
-   "baglanti_kanitli": false
-  },
-  {
-   "kaynak": "frontend/src/App.svelte",
    "hedef": "frontend/src/components/Icon.svelte",
    "tur": "icerir",
    "baglanti_kanitli": false
@@ -15616,6 +15653,30 @@
    "baglanti_kanitli": false
   },
   {
+   "kaynak": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "hedef": "backend.routes.deterministic",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "hedef": "backend.routes.reports",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
    "kaynak": "frontend/src/components/cockpit/HistoryReportModal.svelte",
    "hedef": "backend.routes.reports",
    "tur": "http",
@@ -15653,7 +15714,25 @@
   },
   {
    "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+   "hedef": "frontend/src/components/cockpit/DeterministicWorkbench.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+   "hedef": "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
    "hedef": "frontend/src/lib/channelStatus.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/HomeDashboardTab.svelte",
+   "hedef": "frontend/src/lib/epistemic.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
@@ -15690,6 +15769,12 @@
   {
    "kaynak": "frontend/src/components/cockpit/JuryConsensusPanel.svelte",
    "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/cockpit/LifeRuptureMatrix.svelte",
+   "hedef": "frontend/src/lib/epistemic.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
   },
@@ -15925,12 +16010,6 @@
    "kaynak": "frontend/src/store.ts",
    "hedef": "backend.routes.tasks",
    "tur": "http",
-   "baglanti_kanitli": false
-  },
-  {
-   "kaynak": "frontend/src/store.ts",
-   "hedef": "frontend/src/i18n.ts",
-   "tur": "icerir",
    "baglanti_kanitli": false
   },
   {

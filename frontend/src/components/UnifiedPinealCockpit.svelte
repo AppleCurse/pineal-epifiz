@@ -1041,6 +1041,27 @@
     refreshVaultState();
     loadRoutingSnapshot();
     loadLegalNotice();
+
+    let elapsedTimer: ReturnType<typeof setInterval> | null = null;
+    let wasProcessing = false;
+    const unsubElapsed = isProcessing.subscribe((active) => {
+      if (active && !wasProcessing) {
+        missionElapsed.set(0);
+        if (elapsedTimer) clearInterval(elapsedTimer);
+        elapsedTimer = setInterval(() => {
+          missionElapsed.update((n) => (Number(n) || 0) + 1);
+        }, 1000);
+      } else if (!active && elapsedTimer) {
+        clearInterval(elapsedTimer);
+        elapsedTimer = null;
+      }
+      wasProcessing = active;
+    });
+
+    return () => {
+      unsubElapsed();
+      if (elapsedTimer) clearInterval(elapsedTimer);
+    };
   });
 
   onDestroy(() => {

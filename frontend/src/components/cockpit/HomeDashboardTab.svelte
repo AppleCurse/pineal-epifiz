@@ -2,6 +2,9 @@
   import { onMount } from 'svelte';
   import Icon from '../Icon.svelte';
   import TaskEvidence from '../TaskEvidence.svelte';
+  import DeterministicWorkbench from './DeterministicWorkbench.svelte';
+  import LifeRuptureMatrix from './LifeRuptureMatrix.svelte';
+  import { epistemicBadgeLabel, lifeRuptureStatusLabel } from '../../lib/epistemic';
   import {
     isProcessing,
     taskStatus,
@@ -156,47 +159,7 @@
     return s || e || 'Belirtilmedi';
   }
 
-  const COMPUTED_ENGINE_TOKENS = [
-    'frequency',
-    'seismos',
-    'void',
-    'strata',
-    'gravity',
-    'pulse',
-    'key',
-    'timing',
-    'media',
-    'resonance_calc',
-    'life_rupture',
-  ];
-
-  // [P0 · EPİSTEMİK KAPI] 'GÖZLEM' varsayılan DEĞİLDİR. GÖZLEM yalnız
-  // observation + en az bir kaynak referansı (provenance_refs / source_urls).
-  // Kaynaksız ajan iddiası (scope bayrağı) 'YORUM'; bayraksız ama referansı
-  // olmayan 'observation' 'KAYNAKSIZ' rozeti alır ve eksik kanıt sütununda görünür.
-  type EpistemicBadge = 'GÖZLEM' | 'ÖLÇÜM' | 'YORUM' | 'EKSİK' | 'KAYIT' | 'KAYNAKSIZ';
-  function hasSourceRefs(item: any): boolean {
-    const lists = [item?.provenance_refs, item?.provenance?.refs, item?.source_urls, item?.evidence_ids];
-    return lists.some((refs) => Array.isArray(refs) && refs.some((ref: unknown) => typeof ref === 'string' && ref.trim() !== ''));
-  }
-  function epistemicBadgeLabel(item: any): EpistemicBadge {
-    const ep = String(item?.epistemic_type || item?.evidence_type || '').toLowerCase();
-    const src = String(item?.provenance?.engine || item?.source_engine || item?.agent || '').toLowerCase();
-    if (ep === 'absence') return 'EKSİK';
-    if (ep === 'inference' || ep === 'hypothesis' || ep === 'agent_output') return 'YORUM';
-    if (COMPUTED_ENGINE_TOKENS.some((tok) => src.includes(tok))) return 'ÖLÇÜM';
-    const unreferenced =
-      item?.scope?.item_provenance === 'not_provided_by_agent_output' ||
-      item?.scope?.unreferenced_agent_assertion === true;
-    if (ep === 'observation') {
-      if (unreferenced) return 'YORUM';
-      return hasSourceRefs(item) ? 'GÖZLEM' : 'KAYNAKSIZ';
-    }
-    if (ep === 'canonical_evidence' || ep === 'verification' || ep === 'gate_decision') {
-      return 'KAYIT';
-    }
-    return 'YORUM';
-  }
+  let analysisMode: 'deterministic' | 'full_llm' = 'deterministic';
 
   $: keyEngineCoverageText = (() => {
     const kr = ($taskStatus as any)?.key_report || ($taskStatus as any)?.wave2?.key || null;
@@ -212,31 +175,6 @@
     }
     return '';
   })();
-
-  function lifeRuptureStatusLabel(rawStatus: string | undefined): string {
-    switch ((rawStatus || '').toUpperCase()) {
-      case 'CONFIRMED_CLUSTER':
-      case 'RUPTURE_CONFIRMED':
-        return 'Doğrulanmış Değişim Kümesi';
-      case 'CANDIDATE_CLUSTER':
-      case 'RUPTURE_CANDIDATE':
-        return 'Aday Değişim Kümesi';
-      case 'RUPTURE_CONFOUNDED_BY_MEDIUM_CHANGE':
-      case 'CONFOUNDED':
-        return 'Mecra / Üretim Biçimi Değişimiyle Karışık';
-      case 'NO_CLUSTER':
-      case 'NO_RUPTURE':
-        return 'Belirgin Kırılma Kümesi Yok';
-      case 'INSUFFICIENT_EVIDENCE':
-      case 'INSUFFICIENT_DATA':
-      case 'INSUFFICIENT_BASELINE':
-        return 'Yeterli Geçmiş Gözlem Yok';
-      case 'UNAVAILABLE':
-        return 'Ölçülemedi';
-      default:
-        return rawStatus || 'Değerlendiriliyor';
-    }
-  }
 
   $: rackSlotSummary = (() => {
     const values = Object.values($agentStatuses || {});
@@ -698,6 +636,13 @@
       </div>
     {/if}
 
+    <DeterministicWorkbench
+      bind:analysisMode
+      subjectHandle={targetUrl}
+      {isAdultDeclared}
+      onNotice={(n) => (launchNotice = n)}
+    />
+
     {#if isPhoneInput(targetUrl)}
       <div class="phone-action-strip">
         <label class="consent-check-label">
@@ -844,7 +789,9 @@
                 ? 'Dinliyor'
                 : $speechState === 'denied'
                   ? 'Ses Motoru Yok'
-                  : 'Sohbet durumu bilinmiyor'}
+                  : $speechState === 'interrupted'
+                    ? 'Kesildi'
+                    : 'Hazır'}
           </span>
         </div>
 
@@ -1212,42 +1159,10 @@
                 </p>
               {/if}
 
-              {#if lifeRupture}
-                <div class="life-rupture-inline" data-testid="life-rupture-card">
-                  <div class="section-head" style="margin-bottom: 4px;">
-                    <div>
-                      <strong style="font-size: 13px;">Yaşam Kırılması &amp; Zaman İçindeki Değişim</strong>
-                      <p class="ag-meta">
-                        Kişiyi başkalarıyla değil, kendi geçmiş gözlem çizgisiyle karşılaştırır; psikolojik teşhis veya neden iddiası üretmez.
-                      </p>
-                    </div>
-                    <span
-                      class="pill"
-                      class:pill-ok={['CONFIRMED_CLUSTER', 'RUPTURE_CONFIRMED', 'NO_CLUSTER', 'NO_RUPTURE'].includes(String(lifeRupture.status || '').toUpperCase())}
-                      class:pill-warn={['INSUFFICIENT_EVIDENCE', 'INSUFFICIENT_DATA', 'INSUFFICIENT_BASELINE', 'CANDIDATE_CLUSTER', 'RUPTURE_CANDIDATE', 'RUPTURE_CONFOUNDED_BY_MEDIUM_CHANGE'].includes(String(lifeRupture.status || '').toUpperCase())}
-                    >
-                      {lifeRuptureStatusLabel(lifeRupture.status)}
-                    </span>
-                  </div>
-                  <div class="rupture-metrics">
-                    <span>Bağımsız Sinyal: <strong>{lifeRupture.confirmed_independent_signal_count ?? 0}</strong></span>
-                    <span>İncelenen Eksen: <strong>{lifeRupture.family_count ?? 0}</strong></span>
-                    {#if lifeRupture.persistence_days != null}
-                      <span>Süreklilik: <strong>{lifeRupture.persistence_days} gün</strong></span>
-                    {/if}
-                    <span>Başlangıç Dönemi: <strong>{formatWindowRange(lifeRupture.baseline_window_start, lifeRupture.baseline_window_end)}</strong></span>
-                    <span>Sapma Dönemi: <strong>{formatWindowRange(lifeRupture.cluster_window_start || lifeRupture.target_window_start, lifeRupture.cluster_window_end || lifeRupture.target_window_end)}</strong></span>
-                  </div>
-                  {#if lifeRupture.decision_summary || lifeRupture.summary}
-                    <p class="rupture-summary">
-                      {lifeRupture.decision_summary || (Array.isArray(lifeRupture.summary) ? lifeRupture.summary.join(' ') : lifeRupture.summary)}
-                    </p>
-                  {/if}
-                  <p class="ag-meta" data-testid="life-rupture-nonclinical-strip" style="margin-top: 4px;">
-                    <strong>Sınır:</strong> İçsel neden bilinemez ({lifeRupture.root_cause || 'UNKNOWN'}) · Bu görünüm tıbbi veya psikolojik teşhis değildir; yalnızca zaman damgalı açık paylaşım ritmindeki sapmayı ölçer.
-                  </p>
-                </div>
-              {/if}
+              <LifeRuptureMatrix
+                {lifeRupture}
+                waveEngines={($taskStatus as any)?.wave_engines || null}
+              />
 
               {#if taskChanges?.available}
                 <div class="life-rupture-inline" data-testid="change-diff-box" style="margin-top: 8px;">
@@ -1361,7 +1276,7 @@
                   <span>Özeti Rapor Olarak Kaydet</span>
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" on:click={() => activeTab.set('aspasia')}>
-                  <Icon name="chat" size={0.85} />
+                  <Icon name="message" size={0.85} />
                   <span>Danışmanla Değerlendir</span>
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" on:click={() => activeTab.set('cross')}>

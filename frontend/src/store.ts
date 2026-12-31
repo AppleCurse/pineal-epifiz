@@ -91,18 +91,31 @@ export function wsUrl(clientId: string): string {
 }
 
 // Benzersiz bir istemci kimliği (session/tarayıcı boyunca sabit kalır)
+function randomClientSuffix(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(8);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch {
+    /* fallback below */
+  }
+  return Date.now().toString(16);
+}
+
 function getOrCreateClientId(): string {
   try {
     if (typeof localStorage !== 'undefined') {
       let stored = localStorage.getItem('pineal_client_id');
       if (!stored) {
-        stored = `client_${Math.random().toString(36).substring(2, 9)}`;
+        stored = `client_${randomClientSuffix()}`;
         localStorage.setItem('pineal_client_id', stored);
       }
       return stored;
     }
   } catch (_e) {}
-  return `client_${Math.random().toString(36).substring(2, 9)}`;
+  return `client_${randomClientSuffix()}`;
 }
 export const clientId = writable(getOrCreateClientId());
 
@@ -156,7 +169,7 @@ export type ViewMode = 'observatory' | 'atlas' | 'warroom' | 'cockpit' | 'contro
 export const activeViewMode = writable<ViewMode>('cockpit');
 export const inspectedAgentId = writable<string | null>(null);
 export const activeTargetUrl = writable<string>('');
-export const missionElapsed = writable<string>('00:00');
+export const missionElapsed = writable<number>(0);
 
 // Scraper vb. state'ler
 export const scrapedUsername = writable('');
@@ -175,9 +188,6 @@ export const keyUnlocked = writable<boolean>(false);
 // POWER: uplink (WebSocket) ana şalteri. Kapalıysa soket kapatılır ve
 // otomatik yeniden bağlanma durur (App.svelte abonesi yönetir).
 export const powerEngaged = writable<boolean>(true);
-
-// i18n köprüsü
-export { currentLang, type Language } from './i18n';
 
 
 // ── [B0 · DESTEK AKIŞI] Kokpitte açık destek talepleri ─────────────────────

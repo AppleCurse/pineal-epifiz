@@ -1,5 +1,5 @@
 import { writable, get } from 'svelte/store';
-import { apiFetch, clientId, vaultLocked } from '../store';
+import { apiFetch, clientId, vaultLocked, agentStatuses } from '../store';
 
 // ============================================================
 // CANLI SİSTEM TELEMETRİSİ — göstergelerin DÜRÜST veri kaynağı.
@@ -11,6 +11,7 @@ import { apiFetch, clientId, vaultLocked } from '../store';
 
 export type UplinkState = 'ONLINE' | 'OFFLINE';
 export const uplinkState = writable<UplinkState>('OFFLINE');
+export const rawTelemetry = writable<any>(null);
 
 // [P0 · DOĞRULAMA 2026-11-23] Sunucu "token gerekli" mi diyor, yoksa gerçekten
 // ulaşılamıyor mu? Eskiden ikisi de aynı `catch` bloğuna düşüyordu; sonuç:
@@ -121,20 +122,23 @@ async function pollOnce() {
 
     // 2) /api/telemetry — geçit/kazıyıcı/harcama bayrakları
     try {
-      const res = await apiFetch(`/api/telemetry?client_id=${get(clientId)}`);
+      const res = await apiFetch(`/api/telemetry?client_id=${encodeURIComponent(get(clientId) || 'default')}`);
       if (res.status === 401) {
         // 401 = kimlik doğrulaması gerekli; ağ hatası değildir.
         apiAuthRequired.set(true);
+        rawTelemetry.set(null);
         sysTelemetry.update((s) => ({ ...s, ok: false }));
         return;
       }
       if (!res.ok) {
         apiAuthRequired.set(healthAuthRequired);
+        rawTelemetry.set(null);
         sysTelemetry.update((s) => ({ ...s, ok: false }));
         return;
       }
       apiAuthRequired.set(healthAuthRequired);
       const t = await res.json();
+      rawTelemetry.set(t);
       sysTelemetry.set({
         ok: true,
         gateway: !!t.gateway,
@@ -153,7 +157,22 @@ async function pollOnce() {
       if (t.vault_locked !== undefined) {
         vaultLocked.set(!!t.vault_locked);
       }
+      if (t.agent_statuses && Object.keys(t.agent_statuses).length > 0) {
+        const mapped: Record<string, any> = {};
+        for (const [k, v] of Object.entries(t.agent_statuses)) {
+          const val: any = v;
+          mapped[k] = {
+            status: val?.status || 'Wait',
+            updatedAt: Date.now(),
+            metadata: val?.metadata || {},
+          };
+        }
+        if (Object.keys(mapped).length > 0) {
+          agentStatuses.update((s) => ({ ...s, ...mapped }));
+        }
+      }
     } catch {
+      rawTelemetry.set(null);
       sysTelemetry.update((s) => ({ ...s, ok: false }));
     }
   } finally {
