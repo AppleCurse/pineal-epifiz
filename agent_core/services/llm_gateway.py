@@ -59,7 +59,10 @@ from typing import Any, AsyncIterator, Iterator, List, Mapping, Optional, Type, 
 import httpcore
 from agent_core.capabilities.egress import open_client, httpx
 from httpcore._backends.auto import AutoBackend
-from openai import AsyncOpenAI
+try:
+    from openai import AsyncOpenAI
+except ImportError:  # deterministic-only runtime without LLM SDK
+    AsyncOpenAI = None  # type: ignore[assignment,misc]
 from pydantic import BaseModel, ValidationError
 
 from pathlib import Path

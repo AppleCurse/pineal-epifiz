@@ -29,7 +29,7 @@ jobs:
         # requirements.txt'i taze çözüyordu -> prod ile test edilen ağaç
         # farklıydı (ölçülen: 20 paket sürüm farkı, 2 test skip/geçer farkı).
         run: |
-          pip install -r requirements.lock ruff pytest pytest-asyncio pytest-cov pytest-timeout
+          pip install -r requirements.lock ruff pytest pytest-asyncio pytest-cov pytest-timeout pytest-xdist
       - name: Lint with ruff
         run: ruff check .
       - name: Run backend tests with coverage gate
@@ -40,7 +40,7 @@ jobs:
         # kaydedilir; aşağıdaki "Architecture map" adımı bu koşudan her modülün /
         # ajanın / yeteneğin gerçekten yürüdüğünü (S2) ve ana zincirlerin aynı
         # testte birlikte çalıştığını (bağlantı kanıtı) ölçer — ek test koşusu yok.
-        run: PYTHONPATH=$GITHUB_WORKSPACE pytest -q -p no:cacheprovider --timeout=300 --durations=25 --cov=agent_core --cov=backend --cov-context=test --cov-report=term-missing:skip-covered --cov-fail-under=80
+        run: PYTHONPATH=$GITHUB_WORKSPACE pytest -n auto -q -p no:cacheprovider --timeout=300 --durations=25 --cov=agent_core --cov=backend --cov-context=test --cov-report=term-missing:skip-covered --cov-fail-under=80
       - name: Audit regression guard (E0 — 24 denetim bulgusu makine bekçisinde)
         # [FAZ E · E0] docs/reports/JULES_DENETIM_2026-10-06.md 24 bulgu üretti ve
         # her birine insan gözü için bir `DOĞRULA` komutu yazdı; hiçbiri makine

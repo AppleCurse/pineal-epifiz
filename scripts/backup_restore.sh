@@ -22,7 +22,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
-MEMORY_DIR="${PINEAL_MEMORY_DIR:-$REPO_ROOT/memory}"
+MEMORY_DIR="${PINEAL_MEMORY_PATH:-${PINEAL_MEMORY_DIR:-$REPO_ROOT/memory}}"
 CACHE_DIR="${PINEAL_CACHE_DIR:-$REPO_ROOT/cache}"
 BACKUP_DIR="${PINEAL_BACKUP_DIR:-$REPO_ROOT/backups}"
 TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
@@ -86,10 +86,14 @@ case "$cmd" in
     log "Arşiv açılıyor: $ARCHIVE"
     tar -xzf "$ARCHIVE" -C "$RESTORE_TMP"
 
-    if [[ -d "$RESTORE_TMP/memory" ]]; then
+    MEM_SRC="$RESTORE_TMP/$(basename "$MEMORY_DIR")"
+    if [[ ! -d "$MEM_SRC" && -d "$RESTORE_TMP/memory" ]]; then
+      MEM_SRC="$RESTORE_TMP/memory"
+    fi
+    if [[ -d "$MEM_SRC" ]]; then
       mkdir -p "$MEMORY_DIR"
       find "$MEMORY_DIR" -mindepth 1 -delete
-      cp -a "$RESTORE_TMP/memory/." "$MEMORY_DIR/"
+      cp -a "$MEM_SRC/." "$MEMORY_DIR/"
       TASK_COUNT=$(find "$MEMORY_DIR" -maxdepth 1 -name "*.json" ! -name "learnings.json" 2>/dev/null | wc -l)
       log "✓ memory/ geri yüklendi. Görev sayısı: $TASK_COUNT"
     else
@@ -149,7 +153,7 @@ case "$cmd" in
     echo "  verify <dosya>    → Yedek bütünlüğünü doğrula"
     echo ""
     echo "Ortam değişkenleri:"
-    echo "  PINEAL_MEMORY_DIR  → varsayılan: ./memory"
+    echo "  PINEAL_MEMORY_PATH → varsayılan: ./memory (PINEAL_MEMORY_DIR alias)"
     echo "  PINEAL_CACHE_DIR   → varsayılan: ./cache"
     echo "  PINEAL_BACKUP_DIR  → varsayılan: ./backups"
     ;;

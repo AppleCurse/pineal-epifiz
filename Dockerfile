@@ -23,8 +23,8 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
-COPY requirements.lock ./
-RUN pip install --default-timeout=300 -r requirements.lock
+COPY requirements-deterministic.txt ./
+RUN pip install --default-timeout=300 -r requirements-deterministic.txt
 
 COPY VERSION ./VERSION
 COPY backend/ ./backend/
@@ -58,7 +58,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     wget gnupg ca-certificates fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements-osint.txt requirements-retina.txt ./
+COPY requirements.lock requirements-osint.txt requirements-retina.txt ./
+RUN pip install --default-timeout=300 -r requirements.lock
 ARG PINEAL_INSTALL_RETINA=1
 RUN if [ "$PINEAL_INSTALL_RETINA" = "1" ]; then \
         pip install --default-timeout=300 --upgrade-strategy only-if-needed \

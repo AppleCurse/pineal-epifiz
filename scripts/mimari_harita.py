@@ -32,6 +32,9 @@ Kanıt seviyeleri:
   * **S3 · uçtan uca**    — S2, uçtan uca (gerçek boru hattı) testlerinin içinde.
   * **Bağlantı kanıtı**   — bir kenarın iki ucu AYNI testin koşusunda birlikte yürüdü.
 
+Not: ``reports/mimari_kanit.json`` türetilmiş veridir; ham ``.coverage.mimari``
+dosyası depoya eklenmez ve ``--kanit-kos`` ile yenilenir.
+
 Kullanım::
 
     python scripts/mimari_harita.py                 # docs/MIMARI_HARITA.md + docs/mimari_harita.json üret
