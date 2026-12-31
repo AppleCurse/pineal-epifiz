@@ -103,7 +103,8 @@ REQUIRED_OPENROUTTER = {
     # değil. İkisi bilinçli olarak farklı kanallardır.
     # [2026-10-23 · CI 39881245895] Canlı katalog solar-pro4 için $0.15/$0.60 okudu.
     "upstage/solar-pro4": (0.15, 0.6),
-    "inclusionai/ling-3.0-flash": (0.021, 0.063),
+    # [2026-12-31 · CI 52922492620] `inclusionai/ling-3.0-flash` canlı OpenRouter
+    # kataloğundan kaldırıldığı için (missing) katalog ve kontrat listesinden düşürüldü.
     # [2026-10-15 · CI 38662205946] Çıktı son ölçümde $4.40/1M (önceki $7.00).
     # [2026-10-15 · CI 38664381599] Girdi son ölçümde $0.037/1M.
     # [2026-10-15 · CI 38665669314 + 38665674379] Çıktı yeniden $7/1M.
@@ -207,6 +208,8 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         # CI 46653935822 (PR #205) aynı durumu bağımsız okudu: girdi bilinen
         # durumla aynı, ÇIKTI 6.8'in altına indi; banda GİRMEZ (EXACT_ONLY).
         (0.007, 5.8),
+        # CI 52922492620 (PR #217, 2026-12-31) → $0.065/$5.2 (EXACT_ONLY).
+        (0.065, 5.2),
     ),
     # CI 38662205946 → $0.4679/$0.9358 · 38787820334 → $0.395328/$0.790656 ·
     # 38789947274 → $0.392022/$0.784044 · 38794722007/38833598719 →
@@ -266,6 +269,8 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
         # tavan/tabanı GENİŞLEMEZ; yalnız ~0.40-0.41 oranı bilinen oranlara girer.
         (0.63389, 1.5792),
         (0.62375, 1.5086),
+        # CI 52922492620 (PR #217, 2026-12-31) → $1.3/$2.6 (EXACT_ONLY).
+        (1.3, 2.6),
     ),
     # `deepseek/deepseek-v4-flash` iki sabit durum arasında GİDİP GELİYOR:
     #   * $0.09/$0.18 — ilk pin; CI 47017501022 (PR #206, 2026-12-03) yine okudu
@@ -281,8 +286,8 @@ OBSERVED_OPENROUTER_STATES: dict[str, tuple[tuple[float, float], ...]] = {
 # New measured endpoints are exact-only: adding them must not silently widen
 # the historical interpolation regime or grant an unobserved price ±2% jitter.
 EXACT_ONLY_OBSERVED_OPENROUTER_STATES = {
-    "deepseek/deepseek-v4-pro": frozenset({(1.6, 3.2), (1.28, 2.56)}),
-    "z-ai/glm-5.2": frozenset({(0.006, 6.8), (0.007, 6.8), (0.007, 5.8)}),
+    "deepseek/deepseek-v4-pro": frozenset({(1.6, 3.2), (1.28, 2.56), (1.3, 2.6)}),
+    "z-ai/glm-5.2": frozenset({(0.006, 6.8), (0.007, 6.8), (0.007, 5.8), (0.065, 5.2)}),
     "deepseek/deepseek-v4-flash": frozenset({(0.09, 0.18), (0.12, 0.17)}),
 }
 
@@ -325,6 +330,7 @@ def ratio_is_known(ratio: float, known: tuple[float, ...], tolerance: float = 0.
 UNCOVERED_PRICED_MODELS = frozenset({
     "openai/gpt-5.6-luna",
     "openai/gpt-oss-120b",
+    "inclusionai/ling-3.0-flash",  # CI 52922492620: OpenRouter'dan kaldırıldı; geçmiş muhasebe pini
 })
 
 # Nous FINAL-KARAR-MATRIX facts. These are verified locally, never against
