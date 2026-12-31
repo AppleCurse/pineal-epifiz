@@ -79,7 +79,8 @@ MEASURED_AFTER_SIXTH_SPLIT = 5760
 #: [API-BÖLME 4] Dördüncü bölmeden sonra 5.805'e indirildi.
 #: [API-BÖLME 5] Beşinci bölmeden sonra 5.772'ye indirildi.
 #: [API-BÖLME 6] Altıncı bölmeden sonra 5.760'a indirildi.
-MAX_LINES = 5760
+#: [GENESIS G4] 7 rota modülü çıkarıldıktan sonra 2.380 satıra indirildi.
+MAX_LINES = 2500
 
 
 def _line_count() -> int:
@@ -319,7 +320,7 @@ def test_aspasia_state_body_lives_in_its_own_module():
     import re
 
     assert re.search(
-        r"^from backend\.services\.aspasia_state import build_state_payload$",
+        r"^from backend\.services\.aspasia_state import build_state_payload(?:\s+#.*)?$",
         api_text,
         re.M,
     ), "api.py state modülünü içe aktarmıyor"

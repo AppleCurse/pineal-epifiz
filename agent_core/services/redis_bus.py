@@ -189,7 +189,9 @@ class RedisBus:
     async def disconnect(self):
         try:
             if self._client and aioredis:
-                await self._client.close()
+                close_fn = getattr(self._client, "aclose", None) or getattr(self._client, "close", None)
+                if close_fn:
+                    await close_fn()
         except Exception as exc:
             # Kapanış temizliği: bağlantı zaten kopmuş olabilir — debug iziyle bırakılır.
             logger.debug("[disconnect] redis istemcisi kapatılırken hata: %s", exc)

@@ -621,18 +621,22 @@ def test_goz2_5_finds_the_route_not_the_inventory_list(tmp_path, monkeypatch):
 
     İlk geçen yere bakmak 'kapı bağlı değil' sahte açığını üretiyordu.
     """
-    rel = "backend/api.py"
+    rel = "backend/routes/browser_routes.py"
     source = (
         'EGRESS = [\n    "/api/browser/open",\n]\n'
         + "# " + "dolgu " * 200 + "\n"
-        + '@app.post("/api/browser/open")\nasync def browser_open(payload):\n'
+        + '@app.post("/api/browser/open")\nasync def api_browser_open(payload):\n'
         + "    if (locked := _require_vault_open(payload.client_id)) is not None:\n"
         + "        return locked\n    return {}\n"
         + "def _require_vault_open(client_id):\n    return None\n"
     )
     _fake_root(
         tmp_path,
-        {rel: source, "tests/unit/test_vault_egress_lock.py": "423 VAULT_LOCKED YAPI DENETİMİ muafiyet"},
+        {
+            rel: source,
+            "backend/api.py": "def _require_vault_open(client_id):\n    return None\n",
+            "tests/unit/test_vault_egress_lock.py": "423 VAULT_LOCKED YAPI DENETİMİ muafiyet",
+        },
     )
     monkeypatch.setattr(ar, "ROOT", tmp_path)
     assert ar.check_goz2_5().status == ar.CLOSED, "envanter listesi route sanıldı"
@@ -652,15 +656,8 @@ def test_goz2_8_audit_pattern_is_stale_but_the_finding_is_closed(findings, repor
     entry = report["findings"]["E-GÖZ2-8"]
     assert entry["status"] == ar.CLOSED
 
-    api_text = (ROOT / "backend" / "api.py").read_text(encoding="utf-8")
-    audit_hits = [
-        line for line in api_text.splitlines() if re.search(r"(?i)minor_gate", line)
-    ]
-    real_hits = [line for line in api_text.splitlines() if "_require_minor_clearance" in line]
-    # Denetimin kalıbı bugün yalnız ölçüm YORUMU bulur; gerçek kapı başka adla.
-    assert all(line.strip().startswith("#") for line in audit_hits), (
-        "denetim kalıbı artık gerçek kodu buluyor — bulgu metnini güncelle"
-    )
+    minor_text = (ROOT / "backend" / "routes" / "minor_gate.py").read_text(encoding="utf-8")
+    real_hits = [line for line in minor_text.splitlines() if "_require_minor_clearance" in line]
     assert real_hits, "çocuk kilidi API sınırından kalkmış"
     assert entry["audit_verify_stale"], "bayat kalıp raporda belgelenmemiş"
     assert "_require_minor_clearance" in entry["audit_verify_stale"]

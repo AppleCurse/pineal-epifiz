@@ -194,9 +194,9 @@ Tarayıcıda `http://localhost:8000` adresini açıp üst bardaki **Ayarlar / Ka
 
 ---
 
-## 11 · API yüzeyi (88 HTTP ucu + 1 WebSocket)
+## 11 · API yüzeyi (89 HTTP ucu + 1 WebSocket)
 
-> Teknik referans sayımı: `backend.api.app.routes` içinde **88** yol+metot çifti (**86** benzersiz yol) ve canlı akış için `WS /ws/{client_id}` bulunur.
+> Teknik referans sayımı: `backend.api.app.routes` içinde **89** yol+metot çifti (**86** benzersiz yol) ve canlı akış için `WS /ws/{client_id}` bulunur.
 
 | Alan | Başlıca Uçlar | Gerçek Davranış |
 |---|---|---|
@@ -237,7 +237,7 @@ Ayrıntılı geçmiş için **[CHANGELOG.md](CHANGELOG.md)** ve **[docs/reports/
 | Monolit sınırı | `backend/api.py` **5705** satır (tavan 5907; yeni uçlar `backend/routes/` modüllerinde tutulur) |
 | Revert-doğrulama | `scripts/revert_verification_p9.py` → **8/8** düzeltme geri alındığında ilgili test kırmızıya döner ve dosya otomatik geri yüklenir |
 | Operatör izolasyonu & silme | `DELETE /api/tasks/{id}` ham görev, kristal hafıza, değişim kaydı, anlamsal bellek, kontrol noktası ve sahiplik izlerini sıfır kalıntıyla siler; `/api/override` ve `/api/commander/inject` dahil tüm kural/hafıza yolları operatör bazında izoledir |
-| Çağrı yeri olmayan uçlar | 86 benzersiz HTTP yolu: **68**'i UI/edge worker'dan, **85**'i testlerden çağrılıyor; **0**'ının çağrı yeri yok. Ölçüm `tests/unit/test_http_endpoint_call_sites.py` ile kilitli |
+| Çağrı yeri olmayan uçlar | 86 benzersiz HTTP yolu: **70**'i UI/edge worker'dan, **85**'i testlerden çağrılıyor; **0**'ının çağrı yeri yok. Ölçüm `tests/unit/test_http_endpoint_call_sites.py` ile kilitli |
 
 **DOĞRULANMADI (sebebiyle):**
 
@@ -265,24 +265,24 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 
 | Parça | Adet | S1 kanıtlı | S2 kanıtlı | S3 kanıtlı |
 | --- | ---: | ---: | ---: | ---: |
-| Python modülü (agent_core + backend) | 217 | 201 | 209/209 | 176/209 |
+| Python modülü (agent_core + backend) | 224 | 207 | 216/216 | 182/216 |
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
 | Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
 | Arayüz dosyası (Svelte/TS) | 35 | 35 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 86 | — | — | — |
-| Tetikleme kenarı | 971 | — | — | — |
+| Tetikleme kenarı | 1021 | — | — | — |
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
-Bağlantı kanıtı: ölçülen 768 bağlantının 736 tanesinde iki parça aynı testte birlikte çalıştı.
+Bağlantı kanıtı: ölçülen 804 bağlantının 770 tanesinde iki parça aynı testte birlikte çalıştı.
 
 **Katmanlar ve kim kimi tetikliyor** (oklar tetikleme yönünde, sayı = bağlantı adedi):
 
 ```mermaid
 flowchart LR
   ui["Arayüz (Svelte) · 35"]
-  api["API (FastAPI uçları) · 19"]
+  api["API (FastAPI uçları) · 26"]
   guvenlik["HTTP güvenliği · 5"]
   api_servis["API servisleri · 13"]
   orkestrasyon["Orkestrasyon · 6"]
@@ -299,18 +299,18 @@ flowchart LR
   mcp["MCP / araç köprüsü · 8"]
   sensor["Sensörler (kazıyıcı) · 2"]
   sozlesme["Sözleşmeler (veri modelleri) · 11"]
-  ui -->|41| api
+  ui -->|53| api
   api -->|3| ajan
   api -->|14| api_servis
   api -->|4| aspasia
-  api -->|15| guvenlik
-  api -->|9| hafiza
-  api -->|15| kapi
+  api -->|16| guvenlik
+  api -->|11| hafiza
+  api -->|20| kapi
   api -->|7| llm
   api -->|5| mcp
-  api -->|24| omurga
+  api -->|28| omurga
   api -->|4| orkestrasyon
-  api -->|41| servis
+  api -->|42| servis
   guvenlik -->|3| kapi
   api_servis -->|3| orkestrasyon
   api_servis -->|3| sensor
@@ -399,7 +399,7 @@ Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle ye
 | `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-877 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+887 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
 **İlgili Belgeler:** [docs/MIMARI_HARITA.md](docs/MIMARI_HARITA.md) (koddan üretilen kanıt haritası: nerede · kim tetikler · nasıl kanıtlı) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)

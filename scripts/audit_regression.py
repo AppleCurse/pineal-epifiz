@@ -723,9 +723,9 @@ def check_goz2_1() -> CheckResult:
 
 def check_goz2_2() -> CheckResult:
     """`/v1/models` yapılandırılmış modelleri gerçekten listeliyor mu?"""
-    rel = "backend/api.py"
+    rel = "backend/routes/openai_compat.py"
     impl = _hits(rel, r"executable_models\(gateway\)")
-    route = _hits(rel, r'@app\.get\("/v1/models"\)')
+    route = _hits(rel, r"app\.get\(['\"]/v1/models['\"]\)")
     owned = _hits(rel, r'"owned_by": owner')
     locked, lock_ev = _test_lock(
         "tests/e2e/test_openai_compatibility.py", ("/v1/models", "data")
@@ -858,40 +858,19 @@ def check_goz2_4() -> CheckResult:
 
 def check_goz2_5() -> CheckResult:
     """Tarayıcı uçları kasa kilitliyken sert reddediyor mu?"""
-    rel = "backend/api.py"
-    gate = _hits(rel, r"def _require_vault_open")
-    browser = _hits(rel, r'@app\.post\("/api/browser/open"\)')
-    # Kapının browser ucuna GERÇEKTEN bağlı olduğunu ölç. İKİ tuzak burada
-    # geliştirme sırasında yakalandı:
-    #   (a) yol adı dosyada birden çok geçer (dış-çıkış envanter listesi ~3361 +
-    #       route tanımı ~4350); ilk geçen yere bakmak sahte "bağlı değil" üretir.
-    #   (b) sabit karakter penceresi (900/1400) yetersiz: route gövdesi uzun
-    #       olduğunda kapı pencerenin dışında kalıyor, ya da tam tersine komşu
-    #       fonksiyondaki kapı pencereye girip KAPISIZ route'u "bağlı" gösteriyor.
-    # Doğru ölçüm: route dekoratöründen bir sonraki dekoratöre/`def` sınırına
-    # kadar olan FONKSİYON GÖVDESİNDE kapı çağrısı var mı.
+    rel = "backend/routes/browser_routes.py"
+    gate = _hits("backend/api.py", r"def _require_vault_open")
+    browser = _hits(rel, r"app\.post\(['\"]/api/browser/open['\"]\)")
     text = _read(rel)
     wired = False
     body_lines: List[str] = []
-    decorator = '@app.post("/api/browser/open")'
-    if decorator in text:
-        after = text[text.index(decorator) + len(decorator) :]
-        # (c) route'un KENDİ tanım satırını atla: `^def |^async def ` aramak
-        #     hemen ertesi satırdaki `async def api_browser_open(...)` üzerinde
-        #     durur ve gövde BOŞ kalır → kapı bağlı olsa bile "açık" denir.
-        #     (Bu da geliştirme sırasında ölçüldü: iki yanlış sınır, iki yönde
-        #     iki sahte hüküm üretti.)
-        own_def = re.match(r"\s*(?:async\s+)?def\s+\w+\([^\n]*\n", after)
-        tail = after[own_def.end() :] if own_def else after
-        # Sınır: bir sonraki ÜST-DÜZEY tanım (0. kolondaki `def`/`async def`/
-        # `class`) ya da bir sonraki route dekoratörü. Yalnız `^@app\.` aramak
-        # yetmez: komşu bir yardımcı fonksiyon (`def _require_vault_open`) gövdeye
-        # sızar ve KAPISIZ route'u "kapı bağlı" gösterir — sahte yeşil.
-        boundary = re.search(r"^(?:@app\.|def |async def |class )", tail, re.MULTILINE)
-        body = tail[: boundary.start()] if boundary else tail
+    fn_marker = "async def api_browser_open("
+    if fn_marker in text:
+        after = text[text.index(fn_marker) + len(fn_marker) :]
+        boundary = re.search(r"^(?:@app\.|def |async def |class )", after, re.MULTILINE)
+        body = after[: boundary.start()] if boundary else after
         body_lines = [
-            f"route gövdesi: {len(body.splitlines())} satır ölçüldü "
-            f"(tanım satırı atlandı: {bool(own_def)})"
+            f"route gövdesi: {len(body.splitlines())} satır ölçüldü"
         ]
         wired = "_require_vault_open" in body
     locked, lock_ev = _test_lock(
@@ -925,7 +904,7 @@ def check_goz2_5() -> CheckResult:
 
 def check_goz2_6() -> CheckResult:
     """`/api/agents/status` taşıyıcıyı dürüstçe beyan ediyor mu?"""
-    rel = "backend/api.py"
+    rel = "backend/routes/vault_and_agents.py"
     source = _hits(rel, r'"agents": agents, "source": source')
     state = _hits(rel, r"connection_state")
     fallback = _hits(rel, r'"source": "fallback"')
@@ -964,7 +943,7 @@ def check_goz2_6() -> CheckResult:
 
 def check_goz2_7() -> CheckResult:
     """Motor yokken deneysel uç 200 ile 'işledim' diyor mu?"""
-    rel = "backend/api.py"
+    rel = "backend/routes/experimental_routes.py"
     gate = _hits(rel, r'"code": "MOTOR_UNAVAILABLE"')
     status = _hits(rel, r"status_code=400")
     reasons = _hits(rel, r'"library_missing"')
@@ -999,13 +978,13 @@ def check_goz2_7() -> CheckResult:
 
 def check_goz2_8() -> CheckResult:
     """Çocuk kırmızı çizgisi API SINIRINDA zorlanıyor mu?"""
-    rel = "backend/api.py"
+    rel = "backend/routes/minor_gate.py"
     # Denetimin kalıbı bugünkü kodu YANLIŞ okur: onarım başka adla yapıldı.
     audit_pattern = _hits(rel, r"(?i)minor_gate")
     gate = _hits(rel, r"_require_minor_clearance")
     payload = _hits(rel, r"class MinorCasePayload")
     state = _hits(rel, r"app\.state\.minor_cases")
-    blocked = _hits(rel, r"MINOR_BLOCKED_MESSAGE")
+    blocked = _hits("backend/api.py", r"MINOR_BLOCKED_MESSAGE")
     # İşaretler ÇOCUK KİLİDİNE özgü olmalı. İlk sürümde ("minor", "423") iki
     # zayıf işaret vardı: `minor` her yerde geçer, `423` ise o test dosyasında
     # YALNIZ bir açıklama yorumunda geçiyordu (kasa kapısı 423, çocuk 451).
@@ -1291,7 +1270,7 @@ def check_goz3_6() -> CheckResult:
 
 def check_goz3_7() -> CheckResult:
     """Eksik bağımlılık dürüst `available:false + reason` olarak yüzeye çıkıyor mu?"""
-    rel = "backend/api.py"
+    rel = "backend/routes/experimental_routes.py"
     lib = _hits(rel, r'"library_missing"')
     broken = _hits(rel, r'"dependency_broken"')
     binary = _hits(rel, r"binary_missing")

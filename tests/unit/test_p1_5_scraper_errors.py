@@ -232,7 +232,7 @@ async def test_scraper_error_propagates_not_swallowed(monkeypatch, tmp_path):
     # kasa malzemesiyle yetkilendirilir (kapı devre dışı BIRAKILMAZ).
     vault = tmp_path / "vault.json"
     vault.write_text(
-        '{"pineal": {"vault": {"api_key": "sk-test-real-key-123"}}}',
+        '{"api_key": "sk-test-real-key-123"}',
         encoding="utf-8",
     )
     monkeypatch.setenv("PINEAL_VAULT_FILE", str(vault))

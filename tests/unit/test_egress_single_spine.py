@@ -140,7 +140,7 @@ async def test_production_open_vault_allows_and_records(
 ) -> None:
     vault = tmp_path / "vault.json"
     vault.write_text(
-        json.dumps({"pineal": {"vault": {"api_key": "sk-real-key-123456"}}})
+        json.dumps({"api_key": "sk-real-key-123456"})
     )
     monkeypatch.setenv("PINEAL_VAULT_FILE", str(vault))
     monkeypatch.setenv("PINEAL_ENV", "production")

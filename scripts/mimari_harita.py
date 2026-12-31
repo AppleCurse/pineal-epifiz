@@ -126,13 +126,13 @@ CHAINS: Dict[str, Dict[str, Any]] = {
             ("agent_core.task_executor", "agent_core.services.hindsight_memory"),
             ("agent_core.task_executor", "agent_core.services.change_tracker"),
             ("agent_core.task_executor", "agent_core.services.memory_injector"),
-            ("backend.api", "agent_core.services.memory_crystal"),
+            ("backend.routes.forensics_and_memory", "agent_core.services.memory_crystal"),
         ],
     },
     "yetenek": {
         "baslik": "Yetenek omurgası: koşucu → defter + politika kapısı → adaptör",
         "kenarlar": [
-            ("backend.api", "agent_core.capabilities.runner"),
+            ("backend.routes.forensics_and_memory", "agent_core.capabilities.runner"),
             ("agent_core.capabilities.runner", "agent_core.capabilities.registry"),
             ("agent_core.capabilities.runner", "agent_core.capabilities.policy"),
             ("agent_core.capabilities.runner", "agent_core.safety.minor_gate"),
@@ -143,8 +143,8 @@ CHAINS: Dict[str, Dict[str, Any]] = {
         "baslik": "Güvenlik kapıları HTTP girişinde: kasa + çocuk kilidi + rıza",
         "kenarlar": [
             ("backend.api", "agent_core.scraper.vault_gate"),
-            ("backend.api", "agent_core.safety.minor_gate"),
-            ("backend.api", "agent_core.services.consent_ledger"),
+            ("backend.routes.minor_gate", "agent_core.safety.minor_gate"),
+            ("backend.routes.mission_runner", "agent_core.services.consent_ledger"),
         ],
     },
     "aspasia": {

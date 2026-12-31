@@ -87,8 +87,9 @@ case "$cmd" in
     tar -xzf "$ARCHIVE" -C "$RESTORE_TMP"
 
     if [[ -d "$RESTORE_TMP/memory" ]]; then
-      rm -rf "$MEMORY_DIR"
-      mv "$RESTORE_TMP/memory" "$MEMORY_DIR"
+      mkdir -p "$MEMORY_DIR"
+      find "$MEMORY_DIR" -mindepth 1 -delete
+      cp -a "$RESTORE_TMP/memory/." "$MEMORY_DIR/"
       TASK_COUNT=$(find "$MEMORY_DIR" -maxdepth 1 -name "*.json" ! -name "learnings.json" 2>/dev/null | wc -l)
       log "✓ memory/ geri yüklendi. Görev sayısı: $TASK_COUNT"
     else
@@ -96,8 +97,9 @@ case "$cmd" in
     fi
 
     if [[ -d "$RESTORE_TMP/cache" ]]; then
-      rm -rf "$CACHE_DIR"
-      mv "$RESTORE_TMP/cache" "$CACHE_DIR"
+      mkdir -p "$CACHE_DIR"
+      find "$CACHE_DIR" -mindepth 1 -delete
+      cp -a "$RESTORE_TMP/cache/." "$CACHE_DIR/"
       log "✓ cache/ geri yüklendi."
     fi
 

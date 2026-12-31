@@ -141,10 +141,10 @@ def test_backend_app_exposes_all_permanent_brain_and_lilith_routes():
     missing = required - paths
     assert not missing, f"Backend FastAPI app'te eksik kritik uçlar: {sorted(missing)}"
 
-    api_src = (REPO_ROOT / "backend" / "api.py").read_text(encoding="utf-8")
-    cmd_start = api_src.index("async def aspasia_command(")
-    cmd_end = api_src.index("@app.get(\"/api/aspasia/state\")", cmd_start)
-    cmd_body = api_src[cmd_start:cmd_end]
+    exp_src = (REPO_ROOT / "backend" / "routes" / "experimental_routes.py").read_text(encoding="utf-8")
+    cmd_start = exp_src.index("async def aspasia_command(")
+    cmd_end = exp_src.index("async def aspasia_state(", cmd_start)
+    cmd_body = exp_src[cmd_start:cmd_end]
     assert "_require_minor_clearance(" in cmd_body, "/api/aspasia/command çocuk koruma kapısını çağırmıyor!"
     assert "_require_vault_open(" in cmd_body, "/api/aspasia/command kasa kilidi kapısını çağırmıyor!"
 

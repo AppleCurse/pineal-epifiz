@@ -23,10 +23,12 @@ def test_dockerfile_defaults_to_fail_closed_production_profile():
 
 def test_dockerfile_healthcheck_uses_public_startup_health_only():
     content = " ".join(line.strip() for line in _dockerfile_lines())
-    assert "http://127.0.0.1:8000/health" in content
+    assert "http://127.0.0.1:" in content and "/health" in content
     assert "/api/telemetry" not in content
-    assert "PINEAL_TOKEN" not in next(
-        line for line in _dockerfile_lines() if "CMD python -c" in line
+    assert all(
+        "PINEAL_TOKEN" not in line
+        for line in _dockerfile_lines()
+        if "CMD python -c" in line
     )
 
 
@@ -35,9 +37,9 @@ def test_dockerfile_healthcheck_uses_public_startup_health_only():
 def test_dockerfile_runs_as_non_root_user():
     lines = [line.strip() for line in _dockerfile_lines()]
     user_lines = [i for i, line in enumerate(lines) if line == "USER app"]
-    assert user_lines, "USER app yönergesi yok — imaj root koşar"
-    cmd_idx = next(i for i, line in enumerate(lines) if line.startswith("CMD "))
-    assert user_lines[-1] < cmd_idx, "USER app, CMD'den sonra — etkisiz"
+    cmd_lines = [i for i, line in enumerate(lines) if line.startswith("CMD ")]
+    assert user_lines and cmd_lines, "USER app veya CMD yönergesi yok — imaj root koşar"
+    assert user_lines[-1] < cmd_lines[-1], "USER app, son CMD'den sonra — etkisiz"
 
 
 def test_dockerfile_browsers_in_shared_path_for_non_root():

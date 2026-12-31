@@ -80,9 +80,12 @@ async def main() -> None:
     payload = {
         **build_user_context(rituals, playlist, envies),
         "target_profile": {"bio": "", "posts": [], "post_times": [], "images": []},
-        # [FAZ A] Operatör CLI'si kasa bilmez; omurga durumunu açıkça taşır
-        # (ajanlar kasa gerçeğini tahmin etmez, payload'dan okur).
-        "policy": {"vault_locked": False},
+        # [FAZ A] Operatör CLI'si kasa durumunu ortam değişkeninden veya
+        # açık politikadan okur (ajanlar kasa gerçeğini tahmin etmez).
+        "policy": {
+            "vault_locked": os.environ.get("PINEAL_VAULT_LOCKED", "").strip().lower()
+            in ("1", "true", "yes")
+        },
     }
 
     if url and platform == "x":

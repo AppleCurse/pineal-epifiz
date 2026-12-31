@@ -41,6 +41,7 @@ from agent_core.services.maigret_scanner import MaigretScanResult
 from agent_core.services.socid_enricher import SocidRecord
 from backend import api
 from backend.api import app
+from backend.routes import experimental_routes
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Envanter: deneysel MOTOR uçları ve her birinin motor kaynağı
@@ -358,7 +359,7 @@ def test_module_gate_and_engine_gate_are_distinct_codes():
 
 def test_gate_helper_is_the_single_source():
     """Kapının tek sahibi `_engine_unavailable_response`; kural kopyalanmaz."""
-    source = inspect.getsource(api)
+    source = inspect.getsource(experimental_routes)
     assert "def _engine_unavailable_response(" in source
     assert "ENGINE_UNAVAILABLE_REASONS" in source
     assert "MOTOR_UNAVAILABLE" in source
