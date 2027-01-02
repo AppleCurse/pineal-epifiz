@@ -337,7 +337,7 @@
 <div class="tab-wrap">
   <div class="section-head">
     <div>
-      <p class="atelier-kicker">ATÖLYE · YETENEKLER VE DOĞRULAMA</p>
+      <p class="atelier-kicker">PİNEAL EPİFİZ · YETENEKLER VE DOĞRULAMA</p>
       <h2 class="section-title">Tüm Yetenekler &amp; Araç Kutusu</h2>
       <p class="section-intro">
         Sistemdeki 28 yeteneğin hangilerinin kullanıma hazır olduğunu görün; jüri doğrulaması, çeviri ve diğer yardımcı araçları buradan kullanın.
