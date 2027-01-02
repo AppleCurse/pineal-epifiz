@@ -269,9 +269,9 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
 | Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
-| Arayüz dosyası (Svelte/TS) | 40 | 40 | — | — |
+| Arayüz dosyası (Svelte/TS) | 42 | 42 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 86 | — | — | — |
-| Tetikleme kenarı | 1040 | — | — | — |
+| Tetikleme kenarı | 1045 | — | — | — |
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
@@ -281,7 +281,7 @@ Bağlantı kanıtı: ölçülen 804 bağlantının 772 tanesinde iki parça ayn�
 
 ```mermaid
 flowchart LR
-  ui["Arayüz (Svelte) · 40"]
+  ui["Arayüz (Svelte) · 42"]
   api["API (FastAPI uçları) · 26"]
   guvenlik["HTTP güvenliği · 5"]
   api_servis["API servisleri · 13"]
@@ -299,7 +299,7 @@ flowchart LR
   mcp["MCP / araç köprüsü · 8"]
   sensor["Sensörler (kazıyıcı) · 2"]
   sozlesme["Sözleşmeler (veri modelleri) · 11"]
-  ui -->|53| api
+  ui -->|54| api
   api -->|3| ajan
   api -->|14| api_servis
   api -->|4| aspasia

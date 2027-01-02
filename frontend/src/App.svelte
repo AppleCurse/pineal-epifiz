@@ -10,9 +10,18 @@
   } from './store';
   import { uplinkState, rawTelemetry } from './lib/telemetry';
   import UnifiedPinealCockpit from './components/UnifiedPinealCockpit.svelte';
+  import WelcomeLanding from './components/WelcomeLanding.svelte';
   import NeuralTelemetryBoard from './components/visualizers/NeuralTelemetryBoard.svelte';
   import Icon from './components/Icon.svelte';
   import SupportPanel from './components/SupportPanel.svelte';
+
+  let showWelcome = (() => {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem('pineal_welcome_seen') !== '1';
+    } catch {
+      return true;
+    }
+  })();
 
   let ws: WebSocket | null = null;
   let reconnectAttempts = 0;
@@ -386,7 +395,11 @@
 </script>
 
 <main class="fullscreen-cockpit-viewport">
-  <UnifiedPinealCockpit />
+  {#if showWelcome}
+    <WelcomeLanding onEnter={() => (showWelcome = false)} />
+  {:else}
+    <UnifiedPinealCockpit />
+  {/if}
 
   <button
     class="telemetry-toggle"
