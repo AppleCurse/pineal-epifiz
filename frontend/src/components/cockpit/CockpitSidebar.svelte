@@ -111,7 +111,7 @@
   <div class="atelier-crest">
     <img src="/atelier/mark.webp" alt="Pineal Epifiz mührü" class="atelier-emblem" width="56" height="56" />
     <div class="crest-copy">
-      <span class="crest-sign">Atelier Épifiz</span>
+      <span class="crest-sign">Pineal Epifiz</span>
       <span class="atelier-kicker crest-kicker">İÇİNDEKİLER</span>
     </div>
   </div>
