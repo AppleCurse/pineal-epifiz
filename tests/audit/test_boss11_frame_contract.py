@@ -124,4 +124,4 @@ async def test_result_frame_uses_the_same_contract(monkeypatch):
     # (eski çıplak json.dumps burada TypeError verirdi).
     decoded = json.loads(api._ws_json(payload))
     assert decoded["type"] == "result"
-    assert decoded["telemetry"]["at"].startswith("2026-")
+    assert decoded["telemetry"]["at"].startswith(f"{datetime.now(timezone.utc).year}-")

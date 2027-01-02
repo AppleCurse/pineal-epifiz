@@ -428,8 +428,8 @@ def test_live_price_failure_uses_the_same_unit_on_both_sides(monkeypatch):
     failures, _warnings, unverified = oc.verify_live_openrouter("key")
     assert unverified is None
     assert failures == [
-        "google/gemini-3.7-flash: live input price $0.99/1M != $0.75/1M",
-        "google/gemini-3.7-flash: live output price $4.4/1M != $3.75/1M",
+        "google/gemini-3.7-flash: live input price $0.99/1M != $1.5/1M",
+        "google/gemini-3.7-flash: live output price $4.4/1M != $7.5/1M",
     ]
 
 

@@ -4,6 +4,7 @@ import { epistemicBadgeLabel } from '../lib/epistemic';
 import { clientId, taskStatus } from '../store';
 import DeterministicWorkbench from '../components/cockpit/DeterministicWorkbench.svelte';
 import LifeRuptureMatrix from '../components/cockpit/LifeRuptureMatrix.svelte';
+import WelcomeLanding from '../components/WelcomeLanding.svelte';
 import { get } from 'svelte/store';
 
 describe('G3 Epistemic Classifier & Client ID', () => {
@@ -146,5 +147,36 @@ describe('G3 DeterministicWorkbench & LifeRuptureMatrix', () => {
       const lines = fs.readFileSync(path.join(cockpitDir, file), 'utf-8').split('\n').length;
       expect(lines, `${file} exceeds temporary 900-line ceiling (${lines})`).toBeLessThanOrEqual(900);
     }
+    const welcomePath = path.resolve(__dirname, '../components/WelcomeLanding.svelte');
+    const welcomeLines = fs.readFileSync(welcomePath, 'utf-8').split('\n').length;
+    expect(welcomeLines, `WelcomeLanding.svelte exceeds 500 lines (${welcomeLines})`).toBeLessThanOrEqual(500);
+  });
+
+  it('WelcomeLanding runs 1-click sample deterministic demo and enters cockpit', async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          task_id: 'det_sample_01',
+          status: 'completed',
+          llm_calls: 0,
+          egress_calls: 0,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const onEnter = vi.fn();
+
+    const { getByTestId } = render(WelcomeLanding, { props: { onEnter } });
+    await fireEvent.click(getByTestId('welcome-demo-btn'));
+
+    await waitFor(() => {
+      expect(onEnter).toHaveBeenCalledTimes(1);
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/api/analyze/deterministic'),
+      expect.objectContaining({ method: 'POST' })
+    );
+    expect((get(taskStatus) as any)?.task_id).toBe('det_sample_01');
   });
 });

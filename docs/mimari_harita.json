@@ -6785,6 +6785,7 @@
    },
    "tetikleyenler": [
     "backend.api",
+    "frontend/src/components/WelcomeLanding.svelte",
     "frontend/src/components/cockpit/DeterministicWorkbench.svelte"
    ],
    "tetikledikleri": [
@@ -8063,6 +8064,7 @@
     "frontend/src/components/Icon.svelte",
     "frontend/src/components/SupportPanel.svelte",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
+    "frontend/src/components/WelcomeLanding.svelte",
     "frontend/src/components/visualizers/NeuralTelemetryBoard.svelte",
     "frontend/src/lib/telemetry.ts",
     "frontend/src/store.ts"
@@ -8103,6 +8105,7 @@
    "tetikleyenler": [
     "frontend/src/App.svelte",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
+    "frontend/src/components/WelcomeLanding.svelte",
     "frontend/src/components/cockpit/AspasiaChatTab.svelte",
     "frontend/src/components/cockpit/BrowserControlTab.svelte",
     "frontend/src/components/cockpit/CockpitHeader.svelte",
@@ -8242,6 +8245,31 @@
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
     "dogrula": "cd frontend && npx vitest run modern-cockpit.test.ts phase-zero-regression.test.ts"
+   }
+  },
+  {
+   "id": "frontend/src/components/WelcomeLanding.svelte",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/components/WelcomeLanding.svelte",
+   "amac": "",
+   "ek": {},
+   "tetikleyenler": [
+    "frontend/src/App.svelte"
+   ],
+   "tetikledikleri": [
+    "backend.routes.deterministic",
+    "frontend/src/components/Icon.svelte",
+    "frontend/src/lib/sampleDossier.ts",
+    "frontend/src/store.ts"
+   ],
+   "kanit": {
+    "S1_statik": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts"
+    ],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts"
    }
   },
   {
@@ -9111,6 +9139,28 @@
    }
   },
   {
+   "id": "frontend/src/lib/sampleDossier.ts",
+   "tur": "ui",
+   "katman": "ui",
+   "dosya": "frontend/src/lib/sampleDossier.ts",
+   "amac": "* Tek tıkla örnek deterministik inceleme için yerleşik, klinik olmayan",
+   "ek": {
+    "dolayli_kanit": [
+     "frontend/src/__tests__/deterministic-cockpit.test.ts"
+    ]
+   },
+   "tetikleyenler": [
+    "frontend/src/components/WelcomeLanding.svelte"
+   ],
+   "tetikledikleri": [],
+   "kanit": {
+    "S1_statik": [],
+    "S2_calisma_zamani": null,
+    "S3_uctan_uca": null,
+    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts"
+   }
+  },
+  {
    "id": "frontend/src/lib/taskRunStatus.ts",
    "tur": "ui",
    "katman": "ui",
@@ -9273,6 +9323,7 @@
     "frontend/src/App.svelte",
     "frontend/src/components/SupportPanel.svelte",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
+    "frontend/src/components/WelcomeLanding.svelte",
     "frontend/src/components/cockpit/AspasiaChatTab.svelte",
     "frontend/src/components/cockpit/BrowserControlTab.svelte",
     "frontend/src/components/cockpit/CockpitHeader.svelte",
@@ -16023,6 +16074,12 @@
   },
   {
    "kaynak": "frontend/src/App.svelte",
+   "hedef": "frontend/src/components/WelcomeLanding.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/App.svelte",
    "hedef": "frontend/src/components/visualizers/NeuralTelemetryBoard.svelte",
    "tur": "icerir",
    "baglanti_kanitli": false
@@ -16281,6 +16338,30 @@
   },
   {
    "kaynak": "frontend/src/components/UnifiedPinealCockpit.svelte",
+   "hedef": "frontend/src/store.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/WelcomeLanding.svelte",
+   "hedef": "backend.routes.deterministic",
+   "tur": "http",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/WelcomeLanding.svelte",
+   "hedef": "frontend/src/components/Icon.svelte",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/WelcomeLanding.svelte",
+   "hedef": "frontend/src/lib/sampleDossier.ts",
+   "tur": "icerir",
+   "baglanti_kanitli": false
+  },
+  {
+   "kaynak": "frontend/src/components/WelcomeLanding.svelte",
    "hedef": "frontend/src/store.ts",
    "tur": "icerir",
    "baglanti_kanitli": false

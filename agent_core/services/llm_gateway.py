@@ -812,7 +812,7 @@ class LLMGateway:
         # yeniden $0.95526/$1.91052'ye döndü (üç koşuda birebir aynı ölçüm).
         # CI 41398881323 and 41398888412 measured $1.60/$3.20 per 1M.
         "deepseek/deepseek-v4-pro": {"in": 1.28, "out": 2.56},
-        "google/gemini-3.7-flash": {"in": 0.75, "out": 3.75},
+        "google/gemini-3.7-flash": {"in": 1.5, "out": 7.5},
         # 2026-09-02 karar matrisi: Sonnet 5 $2/$10 (promo), Grok 4.6 $2/$6.
         # 2026-09-08 notu: Sonnet 5 promo'su 31.08.2026'da sona erdi; Anthropic
         # liste $3/$15'e taşındı. OR passthrough ve Nous kanalı ($1.6/$8,
