@@ -152,31 +152,45 @@ describe('G3 DeterministicWorkbench & LifeRuptureMatrix', () => {
     expect(welcomeLines, `WelcomeLanding.svelte exceeds 500 lines (${welcomeLines})`).toBeLessThanOrEqual(500);
   });
 
-  it('WelcomeLanding runs 1-click sample deterministic demo and enters cockpit', async () => {
-    const fetchMock = vi.fn(async () =>
-      new Response(
+  it('WelcomeLanding opens token-free public demo report and supports access-key entry', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/api/public/demo-reports')) {
+        return new Response(
+          JSON.stringify({
+            synthetic: true,
+            reports: [{ id: 'demo-01', title: 'Örnek İnceleme', scenario: 'Kurgu' }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
         JSON.stringify({
-          task_id: 'det_sample_01',
-          status: 'completed',
-          llm_calls: 0,
-          egress_calls: 0,
+          id: 'demo-01',
+          title: 'Örnek İnceleme',
+          subject_label: '@ornek (SENTETİK)',
+          scenario: 'Kurgu',
+          evidence_chain: [
+            { agent: 'verifier', result: { claim: 'Tarih eşleşti', quote: '2026-10-01', verification: 'DOĞRULANDI' } },
+          ],
+          limitations: ['Özel mesajlar incelenmedi.'],
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-    );
+      );
+    });
     vi.stubGlobal('fetch', fetchMock);
     const onEnter = vi.fn();
 
-    const { getByTestId } = render(WelcomeLanding, { props: { onEnter } });
-    await fireEvent.click(getByTestId('welcome-demo-btn'));
+    const { getByTestId, getByText } = render(WelcomeLanding, { props: { onEnter } });
+    expect(getByText('Bakmaz. Ölçer.')).toBeTruthy();
 
+    await fireEvent.click(getByTestId('welcome-demo-btn'));
     await waitFor(() => {
-      expect(onEnter).toHaveBeenCalledTimes(1);
+      expect(getByTestId('welcome-demo-report')).toBeTruthy();
     });
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining('/api/analyze/deterministic'),
-      expect.objectContaining({ method: 'POST' })
-    );
-    expect((get(taskStatus) as any)?.task_id).toBe('det_sample_01');
+    expect(onEnter).not.toHaveBeenCalled();
+
+    await fireEvent.click(getByTestId('welcome-enter-btn'));
+    expect(onEnter).toHaveBeenCalledTimes(1);
   });
 });
