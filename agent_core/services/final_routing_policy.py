@@ -110,7 +110,7 @@ ROUTES: Dict[str, RouteSpec] = {
     # (scripts/verify_openrouter_catalog.py) teyit eder; teyitsiz sabit
     # değiştirilmez (list değeri 2.00/10.00 = arşivlenen promo).
     "anthropic/claude-sonnet-5@nous-research": RouteSpec("anthropic/claude-sonnet-5", "nous-research", "paid", 1.60, 8.00, 1_048_576, frozenset({"chat","streaming","vision","tools","reasoning"}), "verified", 2.00, 10.00, "Nous 20% discount vs archived $2/$10 promo (liste 31.08.2026'da $3/$15'e taşındı)"),
-    "google/gemini-3.7-flash@openrouter": RouteSpec("google/gemini-3.7-flash", "openrouter", "paid", 0.75, 3.75, 1_048_576, frozenset({"chat","streaming","vision","tools"}), "verified"),
+    "google/gemini-3.7-flash@openrouter": RouteSpec("google/gemini-3.7-flash", "openrouter", "paid", 1.5, 7.5, 1_048_576, frozenset({"chat","streaming","vision","tools"}), "verified"),
     # FAZ-2-P4 (2026-09-08, sahip onayı): Google resmi OpenAI-uyumlu endpoint
     # (generativelanguage .../v1beta/openai/). Model kimliği Google'in kendi
     # adı (öneksiz "gemini-3.7-flash"); gateway model eşleşmesi OR'daki

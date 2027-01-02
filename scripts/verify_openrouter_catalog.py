@@ -57,7 +57,7 @@ CATALOG_PATH = REPO_ROOT / "config" / "provider_catalog.json"
 # OpenRouter models Pineal must be able to route through with exact prices
 # ($ per 1M tokens, input/output). Verified against the decision matrix.
 REQUIRED_OPENROUTTER = {
-    "google/gemini-3.7-flash": (0.75, 3.75),
+    "google/gemini-3.7-flash": (1.5, 7.5),
     # [2026-10-14 · canlı teyit] CI'ın canlı çapraz kontrolü sol-pro'yu $2/$10
     # pinliyken $4/$20 olarak okudu (iki ardışık koşuda aynı: main + dal).
     # [2026-11-28 · CI 46692874352] Canlı katalog $5/$30/1M okudu; depo politikası

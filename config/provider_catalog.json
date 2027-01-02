@@ -215,8 +215,8 @@
      ],
      "context_window": 1048576,
      "pricing": {
-      "input_per_million_usd": 0.75,
-      "output_per_million_usd": 3.75
+      "input_per_million_usd": 1.5,
+      "output_per_million_usd": 7.5
      }
     },
     {
