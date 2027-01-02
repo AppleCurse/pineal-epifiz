@@ -6785,7 +6785,6 @@
    },
    "tetikleyenler": [
     "backend.api",
-    "frontend/src/components/WelcomeLanding.svelte",
     "frontend/src/components/cockpit/DeterministicWorkbench.svelte"
    ],
    "tetikledikleri": [
@@ -7295,6 +7294,7 @@
    "tetikleyenler": [
     "backend.api",
     "frontend/src/components/UnifiedPinealCockpit.svelte",
+    "frontend/src/components/WelcomeLanding.svelte",
     "frontend/src/components/cockpit/ReportsMemoryTab.svelte"
    ],
    "tetikledikleri": [
@@ -8258,9 +8258,8 @@
     "frontend/src/App.svelte"
    ],
    "tetikledikleri": [
-    "backend.routes.deterministic",
+    "backend.routes.public_demo",
     "frontend/src/components/Icon.svelte",
-    "frontend/src/lib/sampleDossier.ts",
     "frontend/src/store.ts"
    ],
    "kanit": {
@@ -9136,28 +9135,6 @@
     "S2_calisma_zamani": null,
     "S3_uctan_uca": null,
     "dogrula": "cd frontend && npx vitest run evidence.test.ts"
-   }
-  },
-  {
-   "id": "frontend/src/lib/sampleDossier.ts",
-   "tur": "ui",
-   "katman": "ui",
-   "dosya": "frontend/src/lib/sampleDossier.ts",
-   "amac": "* Tek tıkla örnek deterministik inceleme için yerleşik, klinik olmayan",
-   "ek": {
-    "dolayli_kanit": [
-     "frontend/src/__tests__/deterministic-cockpit.test.ts"
-    ]
-   },
-   "tetikleyenler": [
-    "frontend/src/components/WelcomeLanding.svelte"
-   ],
-   "tetikledikleri": [],
-   "kanit": {
-    "S1_statik": [],
-    "S2_calisma_zamani": null,
-    "S3_uctan_uca": null,
-    "dogrula": "cd frontend && npx vitest run deterministic-cockpit.test.ts"
    }
   },
   {
@@ -16344,19 +16321,13 @@
   },
   {
    "kaynak": "frontend/src/components/WelcomeLanding.svelte",
-   "hedef": "backend.routes.deterministic",
+   "hedef": "backend.routes.public_demo",
    "tur": "http",
    "baglanti_kanitli": false
   },
   {
    "kaynak": "frontend/src/components/WelcomeLanding.svelte",
    "hedef": "frontend/src/components/Icon.svelte",
-   "tur": "icerir",
-   "baglanti_kanitli": false
-  },
-  {
-   "kaynak": "frontend/src/components/WelcomeLanding.svelte",
-   "hedef": "frontend/src/lib/sampleDossier.ts",
    "tur": "icerir",
    "baglanti_kanitli": false
   },

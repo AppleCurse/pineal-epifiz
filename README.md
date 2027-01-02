@@ -269,9 +269,9 @@ eklenip testsiz kalırsa ya da harita bayatlarsa otomatik kontrol (CI) kırmız�
 | Ajan (yürütücüye kayıtlı: 14 + 1 koşullu) | 15 | 15 | 15/15 | 13/15 |
 | Yetenek (defterde) | 28 | 28 | 28/28 | 28/28 |
 | Kapı (yerleşik + bayrak + çocuk kilidi) | 22 | 22 | — | — |
-| Arayüz dosyası (Svelte/TS) | 42 | 42 | — | — |
+| Arayüz dosyası (Svelte/TS) | 41 | 41 | — | — |
 | HTTP/WebSocket ucu (FastAPI rota tablosu) | 86 | — | — | — |
-| Tetikleme kenarı | 1045 | — | — | — |
+| Tetikleme kenarı | 1044 | — | — | — |
 
 *S1* = bir test bu parçayı hedefliyor · *S2* = parçanın kodu bir testte **gerçekten çalıştı** ·
 *S3* = gerçek boru hattı (uçtan uca) testinin içinde çalıştı.
@@ -281,7 +281,7 @@ Bağlantı kanıtı: ölçülen 804 bağlantının 772 tanesinde iki parça ayn�
 
 ```mermaid
 flowchart LR
-  ui["Arayüz (Svelte) · 42"]
+  ui["Arayüz (Svelte) · 41"]
   api["API (FastAPI uçları) · 26"]
   guvenlik["HTTP güvenliği · 5"]
   api_servis["API servisleri · 13"]
@@ -399,7 +399,7 @@ Tek parça sorgusu: `python scripts/mimari_harita.py nerede <ad>` · testiyle ye
 | `config/` | Model yönlendirme, sağlayıcı kataloğu ve karar eşikleri |
 
 **Tam ve aranabilir harita:** **[docs/envanter.html](docs/envanter.html)** —
-901 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
+900 dosya, klasör klasör, her dosyanın açıklaması; `python scripts/generate_inventory_page.py`
 ile yenilenir ve otomatik kontrolde tazeliği denetlenir.
 
 **İlgili Belgeler:** [docs/MIMARI_HARITA.md](docs/MIMARI_HARITA.md) (koddan üretilen kanıt haritası: nerede · kim tetikler · nasıl kanıtlı) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README_TECHNICAL.md](README_TECHNICAL.md) · [GO_LIVE.md](GO_LIVE.md) · [RUNBOOK.md](RUNBOOK.md) · [docs/PINEAL_TUZUK.md](docs/PINEAL_TUZUK.md)
